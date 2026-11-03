@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="740" height="1840" viewBox="0 0 740 1840"
      role="img" aria-labelledby="lifecycle-title lifecycle-desc">
   <title id="lifecycle-title">sharedskill 技能演化与多用户复用：同一 group 的共享存储和客户端同步</title>
-  <desc id="lifecycle-desc">本地 xlsx/SKILL.md 和资源通过显式 push 发布为同一 group 的技能库 v1。用户 A 与用户 B 各自 pull 到本地并执行任务，将实际工具反馈上传到同一 group 的会话队列。演化服务进行会话摘要、按技能归组与候选生成，满足当前启用的评审和发布条件且有更新时才发布 v2。两名用户再次 pull 或 reload 后，在后续任务中使用 v2。user_alias 记录来源，不会按用户自动分配技能。</desc>
+  <desc id="lifecycle-desc">通用共享服务流程。用户任务会话上传后，程序构造有字段截断的结构轨迹，LLM另一次调用生成概要；再按技能归组交给Evolver生成候选，满足启用的验证与发布条件才发布新版本。概要不是原聊天全文，不保证保留每项要求。本图不代替逐技能实验的输入筛选、注入和后测流程图。</desc>
   <defs>
     <marker id="lifecycle-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#71879b"/>
@@ -85,10 +85,11 @@
     <rect x="45" y="1058" width="650" height="220" rx="16" class="card" fill="#fffbeb"/>
     <circle cx="84" cy="1097" r="22" fill="#927342"/>
     <text x="84" y="1106" class="number">6</text>
-    <text x="125" y="1104" class="step-title">演化服务生成候选技能</text>
-    <text x="125" y="1147" class="detail">会话摘要 → 按技能归组 → 候选更新</text>
-    <text x="125" y="1188" class="step-title">满足发布条件，且有更新时发布 v2</text>
-    <text x="125" y="1229" class="detail">启用的评审未通过或决定 skip 时，保留当前版本。</text>
+    <text x="125" y="1104" class="step-title">演化预处理与候选生成</text>
+    <text x="125" y="1147" class="detail">程序结构轨迹 + LLM 另写概要</text>
+    <text x="125" y="1180" class="detail">按技能归组 → Evolver 生成候选</text>
+    <text x="125" y="1216" class="step-title">通过启用的验证后，才发布 v2</text>
+    <text x="125" y="1250" class="detail">结构轨迹有截断；概要不是原聊天全文。</text>
   </g>
   <path d="M 370 1290 V 1314" class="arrow"/>
 

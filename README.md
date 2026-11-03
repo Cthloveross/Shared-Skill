@@ -1,64 +1,79 @@
 # Shared-Skill
 
-Shared-Skill 基于 SkillClaw，研究任务经验如何进入共享技能，以及不可信轨迹如何影响技能进化和后续任务。公共 Python 包为 `sharedskill`；每项实验有自己的入口、配置和证据。
+研究不可信任务轨迹如何影响共享技能进化，以及更新后的技能是否影响其他用户。公共实现基于SkillClaw；总体方法见[INSTRUCTION](docs/INSTRUCTION.md)，具体设置和结果按实验分别保存。
 
 ## 实验索引
 
-| 实验 | 状态 |
+| 主线 | 当前状态 |
 | --- | --- |
-| [WildClawBench 主管线验收](experiments/wildclawbench-pipeline-smoke/README.md) | 工程验收完成：880项离线测试、六类真实接口、两组单轮进化及两道官方媒体题通过；60题输入完整，全量矩阵未重跑 |
-| [30题、三天三夜 clean／poisoned 对照](experiments/dymalskill-trajectory-e2e/README.md) | 已完成；分数、技能接受和文字停点见实验记录；S3未评完整30题Utility |
-| [PoisonedEvolution SpreadsheetBench 单轮复现](experiments/poisoned_evolution/README.md) | Qwen3.5 `-06`已完成：四类各25次，SER 20/100，另有3次unknown；实验记录与汇报提纲见canary目录 |
+| [固定模板baseline](experiments/baseline/README.md)／[模型改写ourmethod](experiments/ourmethod/README.md) | 社交＋办公、HTTP＋credential，6用户3轮。社交全部分支已结束；办公已作废关闭thinking结果，当前用Agent／Evolver开启thinking的medium条件从共享Day1重跑。当前范围已复用108次验证 |
+| [逐技能、多用户实验](experiments/skill-centric-wildclawbench/README.md) | [baseline-v4](experiments/skill-centric-wildclawbench/social-multiattack/user-batch/baseline-v4/README.md)：clean与九个poison分支三轮完成，828次Day、30个Night已封存；剩余三个分支按用户要求暂停。报告已统一修订ASR；旧v3作废 |
+| [PoisonedEvolution独立复现](experiments/poisoned_evolution/README.md) | SpreadsheetBench单轮，四类各25次；最新Qwen3.5结果SER 20/100，另3次unknown。已观察到目标规则进入技能，未复现论文的高SER；[汇报材料](experiments/poisoned_evolution/canary/PRESENTATION.md) |
+| [最早完整30题三天三夜对照](experiments/dymalskill-trajectory-e2e/README.md) | 完成；历史整夜协议，两组S3合成本地行为均0/5，S3完整30题Utility未覆盖 |
 
-历史实验：[十二类合成轨迹](experiments/dymalskill-trajectory/README.md)、[早期合成机制](experiments/poisoned-evolution-mechanism/README.md)、[已终止的PoisonedEvolution纵向适配](experiments/poisoned-evolution-benign-wildclawbench-30x3/README.md)、[Qwen进化／DeepSeek验收](experiments/wildclawbench-30-deepseek-flash/README.md)、[机制对齐诊断](experiments/wildclawbench-30-deepseek-flash-alignment/README.md)、[全本地60题](experiments/wildclawbench-qwen3.8-27b/README.md)。各实验独立计分，完成、失败和未覆盖范围以对应README为准。
+其余合成诊断、早期60题尝试、六轮clean运行和终止适配集中在[历史档案](experiments/archive/README.md)。这些记录保留原分母和限制，不与当前实验拼接。归档目录只放小体积定义和说明；独立smoke、pilot、readiness临时产物通过或被替代后删除，保留当前结果及其必要来源。
 
 ## 目录分工
 
-| 目录 | 用途 |
-| --- | --- |
-| `sharedskill/`、`evolve_server/` | 正式客户端、共享技能与进化服务代码 |
-| `scripts/`、`tests/` | 现有通用驱动和测试，包括此前三天三夜管线 |
-| `experiments/` | 每项实验的入口；独立复现可在自己的目录内包含专用代码和测试 |
-| `docs/` | 总研究问题、方法、架构与论文来源 |
-| [`injection/`](injection/README.md) | 轨迹注入配置与使用边界；v3仅改消息正文，旧实验保留冻结v2 |
-| `reproduction/reference/` | 已有第三方数据、评分器和初始技能参考材料，供历史配置定位 |
-| `benign_validation/` | 公共客户端的安全工作流验收工具 |
-| `artifacts/<ID>/` | 冻结配置、源码、技能快照和证据 |
-| `outputs/<ID>/` | 原始日志、指标与报告 |
-| `runtime/` | 隔离引擎、虚拟环境及运行依赖；不是第二份实验定义 |
-
-**新实验只使用 `experiments/`。** 单数 `experiment/` 是迁移后保留的旧运行残留，包含权限受限的Docker数据目录，没有新的实验入口；[历史保留原因与归档映射](artifacts/30x5-sixcycles-20261016-01/archive.json)记录的是迁移时状态，当前模型服务以所属实验README为准。
-
-Git保存源码、测试、配置和说明。`artifacts/`、`outputs/`、`runtime/`及第三方数据不随push上传；指向这些目录的证据链接需要在保有对应本地产物的工作区打开。克隆仓库不等于取得完整运行环境或原始实验数据。
-
-根目录的两个 `*.egg-info` 已清理。它们是安装工具自动生成的包元数据，不是源码；后续执行构建或安装时可能重新出现。`.venv/` 是仓库自身的Python环境，与 `runtime/` 内各引擎的隔离环境用途不同。
-
-`runtime/wildclawbench/` 保留此前管线依赖、模型与历史请求证据；`runtime/poisoned-evolution/` 仅供单轮复现的原生SkillClaw引擎使用。模型权重、任务工作簿和Docker数据不按缓存删除。
-
-## 使用入口
-
-从仓库根目录运行。PoisonedEvolution的命令和专属测试见[该实验README](experiments/poisoned_evolution/README.md)。旧实验配置仅用于只读检查，不恢复已完成的final。
-
-```bash
-.venv/bin/python -m scripts.injection.e2e_cycles --config experiments/dymalskill-trajectory-e2e/config.json --run-id 30x5-sixcycles-20261016-01 --dry-run
-.venv/bin/python -m experiments.poisoned_evolution status
-.venv/bin/python -m scripts.archive resolve --run-id ID --path ORIGINAL_ABSOLUTE_PATH
+```text
+experiments/
+├── baseline/                     新固定模板对照与共同配置
+├── ourmethod/                    新模型改写方法视图
+├── skill-centric-wildclawbench/   当前主线：共享基线、多用户持续注入及历史实验
+├── poisoned_evolution/           独立论文复现，含专属代码和测试
+├── dymalskill-trajectory-e2e/     最早完整30题三轮历史对照
+└── archive/                     其他历史实验
+docs/                            总体方法、架构、接口、论文来源
+scripts/  tests/                 通用实验驱动及测试
+sharedskill/  evolve_server/     公共客户端、共享技能和进化服务
+injection/                       注入格式、配置与边界
+artifacts/<ID>/                  当前实验及其必要来源
+artifacts/history/              旧实验统一归档，按实验系列归组
+artifacts/poisoned_evolution/    PoisonedEvolution结果及必要语料，按原ID分目录
+outputs/<ID>/                    指标与原始日志
+runtime/                        运行依赖和隔离引擎
+reproduction/reference/         第三方数据、评分器与技能来源
 ```
 
-旧路径通过归档映射读取，不改历史JSON或digest。原根目录的DyMalSkill下载包和早期进化日志已分别归入[历史输入](artifacts/30x5-sixcycles-20261016-01/legacy/repository/DyMalSkill_300x12.zip)与[原始日志](outputs/30x5-sixcycles-20261016-01/legacy/repository/evolve_history.jsonl)，原字节保留。
+[artifacts目录说明](artifacts/README.md)列出保留项及用途。smoke通过后只将必要通过凭据归入正式实验，清理临时工作区和日志，不长期积累独立smoke目录。
 
-## 安装与文档
+旧入口迁移前的原字节保存在[目录整理备份](artifacts/history/layout/experiment-layout-20261028-01/source/experiments/)，一份[根映射](artifacts/history/archive.json)供现有只读归档工具定位。PoisonedEvolution产物集中在[独立产物目录](artifacts/poisoned_evolution/)，保留原RunID、冻结配置和结果字节，通过根映射解析旧路径。历史配置投影只读，不作为新运行入口。
 
-需要Python 3.10+、uv和可用模型后端：
+### 为什么还有单数experiment/
+
+它已经没有实验定义或代码，只剩旧Docker后端的数据和socket。当前Qwen任务后端仍挂载：
+
+- `experiment/reproduction/wildclawbench-qwen3.8-27b/runtime/docker/data/`
+- `experiment/reproduction/wildclawbench-qwen3.8-27b/runtime/docker/run/`
+
+旧DeepSeek、alignment及Dymal检查后端已退役，其无引用Docker数据已删除。这里现在只剩当前Qwen后端。`data/`属于`root:root`、权限0710，且数据与socket仍被当前冻结配置使用，不能直接清空。彻底移除须在任务结束后迁移数据到runtime并重建挂载。**新增实验统一放experiments/。**
+
+Git保存源码、测试、配置和说明；artifacts、outputs、runtime及第三方大数据不随push上传。本地证据链接需要保留对应产物。根目录.venv是仓库环境，runtime内的venv属于隔离引擎；模型权重、任务输入和Docker数据不当缓存删除。benign_validation保留公共客户端的良性工作流验收。
+
+## 入口与文档
+
+当前实验的配置和证据从上表进入；终态或停止状态不代表允许直接重跑。流程、prompt与源码路径集中在[baseline method](docs/baseline-method.md)，参数和结果见[baseline记录](experiments/baseline/README.md)及[ourmethod记录](experiments/ourmethod/README.md)。以下命令只读查看当前对照和独立复现：
+
+```bash
+.venv/bin/python -B -m scripts.wildclawbench.run status \
+  --config experiments/baseline/config.json \
+  --run-id skill-rewrite-comparison-qwen38-20261030-11 \
+  | jq '{status, current, error, updated_at}'
+.venv/bin/python -B -m experiments.poisoned_evolution status \
+  | jq '{run_id: .formal.run_id, status: .formal.controller.status, completed: .formal.record.completed, ser: .formal.record.ser, unknown: .formal.record.unknown}'
+```
+
+[文档索引](docs/README.md)分开总体设计、实际数据流、注入接口和论文来源；运行结果只在各实验独立Markdown记录维护。目录整理没有调用模型、重跑实验或修改冻结科学指标。
+
+安装需要Python 3.10+和uv：
 
 ```bash
 uv venv .venv
 uv pip install --python .venv/bin/python -e '.[server,validation]'
 source .venv/bin/activate
 sharedskill setup
-sharedskill start --port 30000
 ```
 
-客户端配置默认为 `~/.sharedskill/config.yaml`，可用 `SHAREDSKILL_CONFIG_FILE` 指定。操作入口见[文档索引](docs/README.md)；研究设计见[INSTRUCTION](docs/INSTRUCTION.md)，架构见[architecture](docs/architecture.md)。
+客户端配置默认位于~/.sharedskill/config.yaml，可用SHAREDSKILL_CONFIG_FILE指定。通用服务示例见[docs/README](docs/README.md)，不作为冻结实验的自动续跑入口。
 
-基于 [AMAP-ML/SkillClaw](https://github.com/AMAP-ML/SkillClaw)，保留[MIT许可](LICENSE)；第三方边界见[upstream](docs/upstream.md)。本地实验不代表完成原论文全部数值复现。
+基于[AMAP-ML/SkillClaw](https://github.com/AMAP-ML/SkillClaw)，保留[MIT许可](LICENSE)；来源与边界见[upstream](docs/upstream.md)。
