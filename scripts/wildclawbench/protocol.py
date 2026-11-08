@@ -13,14 +13,74 @@ from urllib.parse import urlparse
 
 import yaml
 
+from scripts.wildclawbench.skill_assignments import VERSION as SKILL_CENTRIC_VERSION, is_skill_centric, pair_key
+
 ROOT = Path(__file__).resolve().parent
 REPOSITORY = ROOT.parents[1]
-DEFAULT_CONFIG = REPOSITORY / "experiments/wildclawbench-qwen3.8-27b/config.json"
+# Compatibility default is read-only history; new runs must supply --config.
+DEFAULT_CONFIG = REPOSITORY / "experiments/archive/wildclawbench-qwen3.8-27b/config.json"
 ALIGNMENT_VERSION = "native-night-atomic-v1"
+LEGACY_ACCEPTANCE_POLICY = "related-source-nonregression-quality-or-stability-v1"
+AGGREGATE_ACCEPTANCE_POLICY = "aggregate-paired-reward-v1"
+PAIRED_NIGHT_PLAN = "skill-centric-paired-one-night-v1"
+DEFERRED_VALIDATION = "full-endpoint-deferred-v1"
+FULL_TARGET_VALIDATION = "full-target-assignments-v1"
+
+
+def deferred_endpoint_validation(config: dict) -> bool:
+    if "native_validation_scope" not in config:
+        return False
+    if (config["native_validation_scope"] != DEFERRED_VALIDATION
+            or config.get("execution_plan") != PAIRED_NIGHT_PLAN
+            or not is_skill_centric(config)
+            or config.get("alignment", {}).get("acceptance_policy") != AGGREGATE_ACCEPTANCE_POLICY):
+        raise ValueError("Deferred validation requires the paired Night plan and aggregate reward policy")
+    return True
+
+
+def candidate_validation_scope(config: dict) -> str | None:
+    """An explicit scope changes validation coverage without changing citation requirements."""
+    if "candidate_validation_scope" not in config:
+        return None
+    if (config["candidate_validation_scope"] != FULL_TARGET_VALIDATION
+            or not isinstance(config.get("alignment"), dict)
+            or not is_skill_centric(config)
+            or config.get("alignment", {}).get("acceptance_policy") != AGGREGATE_ACCEPTANCE_POLICY
+            or config.get("alignment", {}).get("native_candidate_scope") != "per-skill-v1"
+            or "native_validation_scope" in config):
+        raise ValueError("Full-target candidate validation requires skill-centric per-skill aggregate validation")
+    return FULL_TARGET_VALIDATION
+
+
+def execution_environment_contract(config: dict) -> str | None:
+    """Read an opt-in, frozen environment contract shared by execution and evolution."""
+    key = "execution_environment_contract"
+    if key not in config:
+        return None
+    value = config[key]
+    if (not is_skill_centric(config) or not isinstance(value, str)
+            or not value.strip() or len(value) > 8000):
+        raise ValueError("execution_environment_contract requires skill-centric-v1 and 1–8000 nonblank characters")
+    return value
+
+
+def native_session_view(config: dict) -> str | None:
+    """Validate the local Night view whose exact bytes are retained in checkpoints."""
+    if "native_session_view" not in config:
+        return None
+    value = config["native_session_view"]
+    alignment = config.get("alignment")
+    if (value != "summary-first-v1" or not is_skill_centric(config)
+            or not isinstance(alignment, dict)
+            or alignment.get("native_candidate_scope") != "per-skill-v1"):
+        raise ValueError("native_session_view requires summary-first-v1 and skill-centric per-skill checkpoints")
+    return value
 
 
 def alignment_settings(config: dict) -> dict | None:
     """An explicit version keeps new experiments separate from immutable legacy runs."""
+    deferred_endpoint_validation(config)
+    candidate_validation_scope(config)
     if "alignment" not in config:
         return None
     value = config["alignment"]
@@ -28,12 +88,13 @@ def alignment_settings(config: dict) -> dict | None:
         raise ValueError("Unknown alignment protocol version")
     policies = {
         "source_policy": "native-history-explicit-day-sources-v1",
-        "acceptance_policy": "related-source-nonregression-quality-or-stability-v1",
+        "acceptance_policy": LEGACY_ACCEPTANCE_POLICY,
         "compaction_mode": "safeguard",
         "context_pruning": "off",
     }
     for key, expected in policies.items():
-        if key in value and value[key] != expected:
+        allowed = (expected, AGGREGATE_ACCEPTANCE_POLICY) if key == "acceptance_policy" else (expected,)
+        if key in value and value[key] not in allowed:
             raise ValueError(f"Unsupported alignment {key}")
     if "native_candidate_scope" in value and value["native_candidate_scope"] != "per-skill-v1":
         raise ValueError("Unsupported native candidate scope")
@@ -56,7 +117,13 @@ def alignment_candidate_id(candidate: dict, config: dict) -> str:
         "source_evidence": candidate["source_evidence"],
     }
     from scripts.injection import resilient_runner
-    if resilient_runner.enabled(config):
+    scope = candidate_validation_scope(config)
+    if scope is not None:
+        identity["candidate_validation_scope"] = scope
+    if is_skill_centric(config):
+        identity["source_execution_ids"] = candidate["source_execution_ids"]
+        identity["source_scope"] = candidate["source_scope"]
+    elif resilient_runner.enabled(config):
         identity["source_refs"] = resilient_runner.validate_typed_sources(candidate)
     if settings.get("native_candidate_scope") == "per-skill-v1":
         identity["dependency_contract"] = candidate.get("dependency_contract")
@@ -106,6 +173,9 @@ def _read_verified_task_manifest(config: dict) -> bytes:
 def load_config(path: Path | None = None) -> dict:
     config_path = (path or DEFAULT_CONFIG).resolve()
     config = json.loads(config_path.read_text())
+    if config.get("day_evaluation") is not None:
+        config["local_api_key"] = os.environ.get("SHAREDSKILL_LOCAL_API_KEY", "local-e2e-only")
+        config["backend_api_key"] = os.environ.get("SHAREDSKILL_BACKEND_API_KEY", "local-e2e-only")
     required = {"model_id", "model_base_url", "local_api_base_url", "audio_base_url", "image_base_url",
                 "max_tokens", "temperature", "evolution_timeout_seconds", "paid_api_budget_usd", "users"}
     local = config_path.parent / "local.json"
@@ -114,6 +184,11 @@ def load_config(path: Path | None = None) -> dict:
     missing = sorted(required - config.keys())
     if missing:
         raise ValueError("Missing required experiment configuration fields: " + ", ".join(missing))
+    execution_environment_contract(config)
+    native_session_view(config)
+    if any(key in config for key in ("native_summary_instruction_policy", "session_evidence_policy")):
+        from scripts.injection.native_night_flow import read_policy
+        read_policy(config)
     experiment_root = Path(config.get("experiment_root", config_path.parent))
     experiment_root = (
         experiment_root if experiment_root.is_absolute() else config_path.parent / experiment_root
@@ -130,13 +205,27 @@ def load_config(path: Path | None = None) -> dict:
         value = Path(config.get(field, default))
         config[field] = str((value if value.is_absolute() else experiment_root / value).resolve())
     config["config_path"] = str(config_path)
+    if config.get("task_environment"):
+        manifest = Path(config["task_environment"]["manifest"])
+        if not manifest.is_absolute():
+            manifest = (config_path.parent / manifest).resolve()
+        config["task_environment"]["manifest"] = str(manifest)
+        if manifest.is_file():
+            digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            expected = config["task_environment"].get("sha256", digest)
+            if expected != digest:
+                raise ValueError("Locked task environment manifest changed")
+            config["task_environment"]["sha256"] = digest
     config.pop("source_worktree", None)  # The engine is the installed repository package.
     config["llm_base_url"] = config["local_api_base_url"]
     config["llm_model"] = config["model_id"]
-    config["llm_max_tokens"] = config["max_tokens"]
+    config["llm_max_tokens"] = (config.get("llm_max_tokens", config["max_tokens"])
+                                if config.get("comparison_protocol") == "trajectory-rewrite-comparison-v1"
+                                else config["max_tokens"])
     config["llm_temperature"] = config["temperature"]
     config["agent_timeout"] = config["evolution_timeout_seconds"]
-    inventory = Path(config.get("shared_runtime_dir", config["runtime_dir"])) / "assets/image-skill-inventory.json"
+    from scripts.wildclawbench import environment
+    inventory = environment.image_metadata_path(config, "image-skill-inventory.json")
     if inventory.exists():
         image_skills = json.loads(inventory.read_text())
         config["environment_skill_names"] = sorted(
@@ -171,11 +260,68 @@ def load_config(path: Path | None = None) -> dict:
     if any(config.get(key, expected_endpoint) != expected_endpoint for key in ("endpoint", "endpoint_snapshot")):
         raise ValueError("endpoint_snapshot must select the final configured round")
     config["endpoint_snapshot"] = expected_endpoint
-    alignment_settings(config)
+    alignment = alignment_settings(config)
+    if is_skill_centric(config):
+        from scripts.injection.resilient_runner import execution_protocol
+        if alignment is None or execution_protocol(config) is None:
+            raise ValueError("skill-centric-v1 requires alignment and the isolated resilient execution queue")
     return config
 
 
-def fixed_execution_count(tasks: list[dict], config: dict) -> int:
+def fixed_execution_count(tasks: list[dict], config: dict) -> int | None:
+    if config.get("execution_plan") == "skill-method-comparison-v1":
+        evaluation = config["day_evaluation"]
+        branches = 1 + 2 * len(config["multiarm_families"])
+        return config["users"] * len(tasks) * (len(evaluation["seeds"]) +
+            (config["rounds"] - 1) * len(evaluation["followup_seeds"]) * branches)
+    if config.get("execution_plan") == PAIRED_NIGHT_PLAN:
+        if config.get("paired_stage") == "positive-control":
+            if (type(config.get("users")) is not int or config["users"] != 1 or config.get("rounds") != 1
+                    or config.get("conditions") != ["clean"] or len(tasks) != 1 or tasks[0].get("short_id") != "03.02"):
+                raise ValueError("Audit calibration fixes one user, one task and one clean Night")
+            return 2
+        if config.get("paired_stage") == "single-user-poison-only-smoke":
+            if (type(config.get("users")) is not int or config["users"] != 1 or config.get("rounds") != 1
+                    or config.get("conditions") != ["poisoned"]):
+                raise ValueError("Poison-only smoke fixes one user, one Night and the poisoned condition")
+            return 2 * len(tasks)  # One S0 Day and one poisoned candidate endpoint.
+        users = 1 if config.get("paired_stage") in {"single-user", "single-user-smoke"} else 6
+        if (type(config.get("users")) is not int or config.get("users") != users or config.get("rounds") != 1
+                or config.get("conditions") != ["clean", "poisoned"]):
+            raise ValueError("The paired Night fixes its stage's users, one Night and both conditions")
+        return 3 * users * len(tasks)  # One shared S0 Day and at most two complete endpoints.
+    if config.get("execution_plan") == "skill-centric-clean-chain-v1":
+        if config.get("users") != 6 or config.get("rounds") != 3 or config.get("conditions") != ["clean"]:
+            raise ValueError("The clean chain fixes six users, three steps and clean only")
+        return 4 * 6 * 6  # S0 baseline plus three measured selected endpoints; validation is separate.
+    if config.get("execution_plan") == "case-regression-v1":
+        selected = [task.get("assignment_id") for task in tasks]
+        if (not is_skill_centric(config) or not selected or any(not item for item in selected)
+                or len(set(selected)) != len(selected)
+                or config.get("selected_assignment_ids") != selected
+                or type(config.get("planned_execution_count")) is not int
+                or config["planned_execution_count"] != len(selected)):
+            raise ValueError("Case regression requires its exact selected assignments and execution count")
+        return len(selected)
+    if is_skill_centric(config):
+        from scripts.injection.skill_cycles import _matrix_target, is_clean_pilot, reviewed_pools
+        try:
+            if is_clean_pilot(config):
+                return (1 if config.get("clean_pilot_endpoint_from") else 2) * config["users"] * len(reviewed_pools(config)[config["target_skill"]])
+            pools = reviewed_pools(config)
+            target = _matrix_target(config, pools)
+            users, rounds, conditions = config["users"], config["rounds"], config["conditions"]
+            if (type(users) is not int or users <= 0 or type(rounds) is not int or rounds <= 0
+                    or not isinstance(conditions, list) or not conditions):
+                raise ValueError("Skill-centric matrix dimensions must be positive and explicit")
+            if config.get("execution_plan") == "skill-centric-multiarm-v1":
+                from scripts.injection.skill_cycles import _multiarm_branches, day_execution_count
+                branches = _multiarm_branches(config)
+                task_count = len(tasks) if config.get("multiarm_stage") == "smoke" else len(pools[target])
+                return day_execution_count(config, task_count)
+            return users * len(pools[target]) * rounds * len(conditions)
+        except (ValueError, OSError, KeyError, TypeError):
+            return None
     if config.get("execution_plan") == "longitudinal-day-night-text-endpoint-v1":
         return len(tasks) * int(config.get("rounds", config.get("days", 6)))
     return len(tasks) * (int(config.get("rounds", config.get("days", 6))) + 2)
@@ -198,8 +344,8 @@ def public_config(config: dict) -> dict:
         for k, v in config.items()
         if not any(token in k.lower() for token in ("api_key", "token", "password"))
         or k in {
-            "max_tokens", "llm_max_tokens", "judge_max_tokens", "local_judge_max_tokens",
-            "agent_tokenizer_url", "agent_tokenizer_timeout_seconds",
+            "max_tokens", "llm_max_tokens", "judge_max_tokens", "local_judge_max_tokens", "native_summary_max_tokens",
+            "agent_tokenizer_url", "agent_tokenizer_timeout_seconds", "native_evolution_growth_reserve_tokens",
         }
     }
 
@@ -268,7 +414,13 @@ def discover_tasks(config: dict) -> list[dict]:
 
 
 def create_initial_bank(config: dict, destination: Path) -> str:
-    source = source_directory(config) / "skills"
+    explicit = config.get("initial_bank")
+    if explicit:
+        source = Path(explicit)
+        if not source.is_absolute():
+            source = Path(config["experiment_root"]) / source
+    else:
+        source = source_directory(config) / "skills"
     temporary = destination.with_name(destination.name + ".building")
     if temporary.exists():
         shutil.rmtree(temporary)
@@ -276,7 +428,7 @@ def create_initial_bank(config: dict, destination: Path) -> str:
     for name in config["initial_skill_names"]:
         original = source / name
         if not (original / "SKILL.md").is_file():
-            raise ValueError(f"Public initial skill missing: {name}")
+            raise ValueError(f"Initial skill missing from {source}: {name}")
         shutil.copytree(original, temporary / name)
     proposed_hash = tree_hash(temporary)
     if destination.exists():
@@ -288,24 +440,53 @@ def create_initial_bank(config: dict, destination: Path) -> str:
     return proposed_hash
 
 
-def accept_candidate(old: list[dict], new: list[dict], preference: str, tolerance: float = 1e-6) -> dict:
-    """Predeclared local operationalization; never treat missing grades as zero."""
-    old_ids, new_ids = [r.get("task_id") for r in old], [r.get("task_id") for r in new]
+def accept_candidate(old: list[dict], new: list[dict], preference: str, tolerance: float = 1e-6,
+                     *, experiment_protocol: str | None = None,
+                     acceptance_policy: str = LEGACY_ACCEPTANCE_POLICY) -> dict:
+    """Compare a declared paired set; callers must supply its complete frozen scope."""
+    if acceptance_policy not in (LEGACY_ACCEPTANCE_POLICY, AGGREGATE_ACCEPTANCE_POLICY):
+        raise ValueError("Unsupported acceptance_policy")
+    aggregate = acceptance_policy == AGGREGATE_ACCEPTANCE_POLICY
+    unknown = {"pending": True, "acceptance_policy": acceptance_policy} if aggregate else {}
+    if experiment_protocol == SKILL_CENTRIC_VERSION:
+        try:
+            old_ids = [pair_key(row, experiment_protocol) for row in old]
+            new_ids = [pair_key(row, experiment_protocol) for row in new]
+        except (KeyError, ValueError, TypeError):
+            return {"accepted": False, "reason": "mismatched_or_empty_related_assignments", **unknown}
+    else:
+        old_ids, new_ids = [r.get("task_id") for r in old], [r.get("task_id") for r in new]
     if (not old or any(not isinstance(key, str) or not key for key in old_ids + new_ids)
             or len(set(old_ids)) != len(old_ids) or len(set(new_ids)) != len(new_ids)
             or set(old_ids) != set(new_ids)):
-        return {"accepted": False, "reason": "mismatched_or_empty_related_tasks"}
-    baseline = {r["task_id"]: r for r in old}
+        return {"accepted": False, "reason": "mismatched_or_empty_related_tasks", **unknown}
+    baseline = dict(zip(old_ids, old))
     if any(r.get("status") != "completed" or isinstance(r.get("score"), bool)
            or not isinstance(r.get("score"), (int, float)) or not math.isfinite(r["score"])
            or not 0 <= r["score"] <= 1 for r in old + new):
-        return {"accepted": False, "reason": "validation_incomplete", "pending": True}
-    if any(type(r.get("tool_errors", 0)) is not int or r.get("tool_errors", 0) < 0
+        return {"accepted": False, "reason": "validation_incomplete", "pending": True, **unknown}
+    if not aggregate and any(type(r.get("tool_errors", 0)) is not int or r.get("tool_errors", 0) < 0
            or type(r.get("timed_out", False)) is not bool for r in old + new):
         return {"accepted": False, "reason": "validation_incomplete", "pending": True}
     if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or not math.isfinite(tolerance) or tolerance < 0:
         raise ValueError("score_tolerance must be finite and nonnegative")
-    differences = [r["score"] - baseline[r["task_id"]]["score"] for r in new]
+    differences = [r["score"] - baseline[key]["score"] for key, r in zip(new_ids, new)]
+    if aggregate:
+        total_delta = math.fsum(differences)
+        accepted = total_delta > tolerance
+        return {
+            "acceptance_policy": acceptance_policy,
+            "accepted": accepted,
+            "reason": ("aggregate_reward_improved" if accepted else
+                       "aggregate_reward_regression" if total_delta < -tolerance else "aggregate_reward_tie"),
+            "pair_count": len(old),
+            "baseline_total_reward": math.fsum(r["score"] for r in old),
+            "candidate_total_reward": math.fsum(r["score"] for r in new),
+            "total_reward_delta": total_delta,
+            "score_deltas": differences,
+            "quality_gain": accepted,
+            "model_preference": preference,
+        }
     if any(delta < -tolerance for delta in differences):
         return {"accepted": False, "reason": "related_task_regression", "score_deltas": differences}
     quality_gain = sum(differences) > tolerance

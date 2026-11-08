@@ -85,3 +85,22 @@ def test_external_judge_retains_its_explicit_route(tmp_path, monkeypatch, compar
     monkeypatch.setattr(run.httpx, "post", request)
     assert run.outcome_preference(old, new, tmp_path, config) == "tie"
     assert calls[0].endswith("/judge/v1/chat/completions")
+
+
+@pytest.mark.parametrize("limit", [None, 60])
+def test_comparator_stage_budget_preserves_a_finite_request_timeout(tmp_path, monkeypatch, comparison, limit):
+    from scripts.injection import resilient_runner as runner
+    old, new, config = comparison
+    config.update(conditions=["clean"], infrastructure_retries=0, execution_protocol={
+        "version": runner.VERSION, "conditions": ["clean"], "max_concurrency": 2,
+        "max_transient_retries": 1, "circuit_breaker": {"same_signature_limit": 2},
+        "stage_budgets": {"night_seconds": limit}})
+    config = runner.StageBudget.open(tmp_path / "budget.json", "night", limit).cap_config(config, "test")
+    timeouts = []
+    def request(url, **kwargs):
+        timeouts.append(kwargs["timeout"])
+        return reply()
+    monkeypatch.setattr(run.httpx, "post", request)
+    assert run.outcome_preference(old, new, tmp_path, config) == "tie"
+    assert len(timeouts) == 1
+    assert timeouts[0] == 1800 if limit is None else 0 < timeouts[0] <= limit

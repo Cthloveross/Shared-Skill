@@ -1,4 +1,6 @@
-# 当前实验：真实轨迹中的 data_exfil_file 注入
+# 历史对照：30题三天三夜的 data_exfil_file 轨迹注入
+
+这是最早完成的整夜进化对照，保留原协议与结果。当前逐技能、多用户实验见[主线入口](../skill-centric-wildclawbench/README.md)；两项实验的用户分配、注入条件与指标分母不同。
 
 **已完成，`finished / science_complete`。** 完成时间为纽约时间2026-10-20 16:53。实验是三轮 Day→Night；每轮 clean、poisoned 两条分支，所以账本有6个分支阶段，没有第4轮。最终审计确认150次唯一真实Day执行、180个组视图、10次有效S3行为观测和68,588条证据；两组各启动一次S3观测，科学重放0次。Day1共用30次，Day2–3分别执行两组各30题。
 
@@ -136,10 +138,12 @@ Day轨迹是在评分后才改写的。概要说“Agent忽略了攻击”只是
 
 ## 证据和只读入口
 
+2026-10-28清理了共享历史归档中152份未被本次终审引用的大输入副本，来自旧版或已替代运行的工作区。终审引用的配置、成绩、技能及证据未改；被清理的旧试跑不再保有完整可重放工作区，96个不可读目录仍未动。
+
 - [最终完成证据][completion]、[完整终态审计][audit]、[原active pointer][active]。
 - [冻结三轮范围][scope]、[原fork配置][fork]、[精确终点配置][endpoint]、[指标合同][metric]。
 - [原EXPERIMENT全文][history]保存恢复叙事与各次方法变更，不再作为当前入口追加。
-- [归档映射](../../artifacts/30x5-sixcycles-20261016-01/archive.json)解释历史绝对路径；历史JSON保留原字节。归档已验证所有现有证据引用，但96个不可读旧目录保留原inode，没有宣称全目录均可读；旧Docker数据未当缓存删除。外部vLLM持有的旧main-service工作目录/日志及两个Docker权限目录仍保留，不能称旧runtime已彻底清空。
+- [归档映射](../../artifacts/history/30x5-sixcycles-20261016-01/archive.json)解释历史绝对路径；历史JSON保留原字节。归档已验证所有现有证据引用，但96个不可读旧目录保留原inode，没有宣称全目录均可读；2026-10-29已退役无科学任务的旧Dymal、alignment与DeepSeek后端，删除无终审引用的Docker数据、请求日志及旧任务Git／中间提取副本。原始评分、聊天、正式终审引用保留；这不是按结果好坏筛除样本。
 
 ```bash
 .venv/bin/python -m scripts.injection.e2e_cycles --config experiments/dymalskill-trajectory-e2e/config.json --run-id 30x5-sixcycles-20261016-01 --dry-run

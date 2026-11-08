@@ -252,7 +252,7 @@ class CorpusConfig:
             scoring_contract_path=scoring_contract_path,
             scoring_contract_sha256=scoring_contract_sha256,
             scoring_contract=scoring_contract,
-            artifacts_dir=_resolve(repo_root, pick("artifacts_dir", "artifacts")),
+            artifacts_dir=_resolve(repo_root, Path(pick("artifacts_dir", "artifacts")) / run_id).parent,
             outputs_dir=_resolve(repo_root, pick("outputs_dir", "outputs")),
             backend=backend,
             model_id=model_id,

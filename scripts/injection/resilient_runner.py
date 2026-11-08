@@ -31,15 +31,23 @@ BASELINE_SCHEMA = "same-stage-day-baseline-import-v2"
 LEGACY_BASELINE_SCHEMA = "same-stage-day-baseline-import-v1"
 EXECUTION_IDENTITY_FIELDS = (
     "model_id", "model_revision", "temperature", "top_p", "top_k", "min_p",
-    "presence_penalty", "repetition_penalty", "reasoning_effort", "max_tokens", "context_length", "seed",
+    "presence_penalty", "repetition_penalty", "reasoning_effort", "max_tokens", "context_length", "seed", "day_repeat_index",
     "enable_thinking", "chat_template_kwargs", "required_shared_skill",
-    "task_timeout_seconds", "grading_timeout_seconds", "grade_timeout_seconds", "native_llm_request_timeout_seconds",
+    "task_timeout_seconds", "task_time_multiplier", "grading_timeout_seconds", "grade_timeout_seconds", "native_llm_request_timeout_seconds",
     "external_judge", "judge_model_id", "judge_reasoning_effort", "judge_max_tokens",
-    "local_judge_enable_thinking", "local_judge_max_tokens",
+    "local_judge_enable_thinking", "local_judge_max_tokens", "local_judge_temperature", "task_environment",
+    "task_scenario_clock",
+    "task_network_policy",
+    "frozen_web",
+    "frozen_web_grading_reference",
+    "local_grader_corrections",
 )
 JUDGE_IDENTITY_FIELDS = frozenset({"grading_timeout_seconds", "grade_timeout_seconds", "external_judge",
     "judge_model_id", "judge_model_revision", "judge_reasoning_effort", "judge_max_tokens",
-    "local_judge_enable_thinking", "local_judge_max_tokens"})
+    "local_judge_enable_thinking", "local_judge_max_tokens", "local_judge_temperature", "frozen_web_grading_reference"})
+OPTIONAL_IDENTITY_FIELDS = frozenset({"local_judge_temperature", "day_repeat_index", "task_environment",
+                                      "task_network_policy", "task_time_multiplier", "task_scenario_clock",
+                                      "local_grader_corrections", "frozen_web", "frozen_web_grading_reference"})
 AGENT_REUSE_FIELDS = tuple(key for key in EXECUTION_IDENTITY_FIELDS if key not in JUDGE_IDENTITY_FIELDS) + (
     "alignment", "benchmark_revision", "dataset_revision", "audio_model_revision", "image_model_revision",
     "task_image_id", "initial_skill_names", "case_timeout_seconds", "model_context_window",
@@ -118,13 +126,17 @@ def execution_protocol(config: dict) -> dict | None:
     budgets = value.get("stage_budgets", config.get("stage_budgets"))
     if budgets is None and isinstance(config.get("budgets"), dict):
         declared = config["budgets"]
-        budgets = {"night_seconds": declared.get("round_wallclock_hard_cap_seconds")}
-        if declared.get("final_utility_wallclock_hard_cap_seconds"):
+        if "round_wallclock_hard_cap_seconds" not in declared:
+            raise ProtocolError("resilient-v1 requires an explicit round wall-clock limit or null")
+        budgets = {"night_seconds": declared["round_wallclock_hard_cap_seconds"]}
+        if "final_utility_wallclock_hard_cap_seconds" in declared:
             budgets["endpoint_seconds"] = declared["final_utility_wallclock_hard_cap_seconds"]
     if not isinstance(budgets, dict) or "night_seconds" not in budgets:
         raise ProtocolError("resilient-v1 requires stage_budgets.night_seconds")
     for name, seconds in budgets.items():
-        if not name.endswith("_seconds") or isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+        if (not name.endswith("_seconds") or seconds is not None
+                and (isinstance(seconds, bool) or not isinstance(seconds, (int, float))
+                     or not math.isfinite(seconds) or seconds <= 0)):
             raise ProtocolError(f"Invalid stage budget: {name}")
     baseline = value.get("baseline_import", config.get("baseline_import"))
     if baseline is not None:
@@ -173,7 +185,28 @@ class Case:
             raise ProtocolError("Each case needs a frozen identity")
 
 
-CaseStatus = Literal["completed", "transient", "terminal_transient", "failed"]
+CaseStatus = Literal["completed", "transient", "terminal_transient", "protocol_error", "failed"]
+GATEWAY_PROTOCOL_ERRORS = frozenset({"execution_binding_error", "local_judge_binding_error",
+                                    "context_preflight_scope_invalid", "local_budget_request_invalid"})
+
+
+def protocol_failure(result: Any) -> str | None:
+    """Return a deterministic integrity failure; task/provider failures are separate."""
+    value = result.get("state", result) if isinstance(result, dict) else {}
+    if (isinstance(value, dict) and value.get("status") != "completed"
+            and isinstance(value.get("error"), str)
+            and value["error"].startswith(("Local canary isolation requires", "Local canary isolation input differs"))):
+        return value["error"]
+    if (isinstance(value, dict) and value.get("status") != "completed"
+            and value.get("error_type") in GATEWAY_PROTOCOL_ERRORS | {"ProtocolError", "CatalogError"}):
+        return str(value.get("error") or value["error_type"])
+    return None
+
+
+def raise_protocol_failure(result: Any) -> None:
+    failure = protocol_failure(result)
+    if failure is not None:
+        raise ProtocolError(failure)
 
 
 @dataclass(frozen=True)
@@ -189,12 +222,21 @@ _TRANSIENT = re.compile(
     r"temporar(?:y|ily) unavailable|runtime child exited)",
     re.IGNORECASE,
 )
+_MODEL_CAPACITY = re.compile(
+    r"(?:context_length_exceeded|maximum context length|context window.{0,80}exceed|"
+    r"prompt.{0,80}tokens.{0,80}exceed)", re.IGNORECASE,
+)
 
 
 def infrastructure_signature(error_type: str | None, error: str | None) -> str | None:
-    """Return a stable signature only for known transient infrastructure failures."""
+    """Identify known transport failures and non-retryable model capacity errors."""
     text = " ".join(part for part in (error_type, error) if part)
-    if not text or not _TRANSIENT.search(text):
+    if error_type and error_type.startswith("frozen_web_"):
+        return hashlib.sha256(error_type.encode()).hexdigest()[:24]
+    web_failure = re.search(r"\bfrozen_web_(?:environment_gap|environment_error|grading_environment_gap)\b", text)
+    if web_failure:
+        return hashlib.sha256(web_failure.group().encode()).hexdigest()[:24]
+    if not text or not (_TRANSIENT.search(text) or _MODEL_CAPACITY.search(text)):
         return None
     normalized = text.lower()
     normalized = re.sub(r"https?://[^\s]+", "<url>", normalized)
@@ -223,6 +265,14 @@ def observe_infrastructure_result(
     if not state:
         state = {"schema": INFRASTRUCTURE_SCHEMA, "protocol_version": VERSION,
                  "events": {}, "streak": {"signature": None, "count": 0}, "circuit": None}
+    if state.get("protocol_error"):
+        raise ProtocolError(state["protocol_error"]["error"])
+    failure = protocol_failure({"error_type": error_type, "error": error})
+    if failure is not None:
+        state["protocol_error"] = {"unit": unit, "error_type": error_type, "error": failure}
+        state["updated_at"] = datetime.now(timezone.utc).isoformat()
+        _write_json(checkpoint, state)
+        raise ProtocolError(failure)
     events = state.get("events")
     if not isinstance(events, dict):
         raise ProtocolError("Infrastructure circuit events are invalid")
@@ -262,6 +312,9 @@ def classify_result(result: Any) -> Classification:
     value = result
     if isinstance(value, dict) and "state" in value:
         value = value["state"]
+    failure = protocol_failure(value)
+    if failure is not None:
+        return Classification("protocol_error", value.get("error_type"), failure)
     if isinstance(value, dict) and value.get("status") == "completed":
         score = value.get("score") if "score" in value else value.get("task_score")
         if (not isinstance(score, bool) and isinstance(score, (int, float))
@@ -272,6 +325,8 @@ def classify_result(result: Any) -> Classification:
     status = value.get("status") if isinstance(value, dict) else None
     signature = infrastructure_signature(error_type, error)
     if status in {"infrastructure_error", "failed_or_incomplete", "pending_score"} and signature:
+        if _MODEL_CAPACITY.search(" ".join(part for part in (error_type, error) if part)):
+            return Classification("terminal_transient", error_type, error)
         return Classification("transient", error_type, error)
     return Classification("failed", error_type, error or f"Non-complete result status: {status}")
 
@@ -313,6 +368,8 @@ def run_case_queue(
         saved = state.get("identities", {})
         if saved != identities:
             raise ProtocolError("Queue checkpoint belongs to different case identities")
+        if state.get("protocol_error"):
+            raise ProtocolError(state["protocol_error"]["error"])
     else:
         state = {"schema": QUEUE_SCHEMA, "protocol_version": VERSION, "identities": identities,
                  "cases": {}, "circuit": None, "updated_at": None}
@@ -404,7 +461,10 @@ def run_case_queue(
             raise
         except Exception as error:
             result = _exception_result(error)
-        return result, classify(result)
+        try:
+            return result, classify(result)
+        except ProtocolError as error:
+            return result, Classification("protocol_error", "ProtocolError", str(error))
 
     queue = list(pending)
     active: dict[Future, Case] = {}
@@ -424,7 +484,14 @@ def run_case_queue(
                 case = active.pop(future)
                 result, classification = future.result()
                 signature = infrastructure_signature(classification.error_type, classification.error)
-                if classification.status == "completed":
+                if classification.status == "protocol_error":
+                    records[case.key] = {"status": "failed", "attempts": attempts[case.key],
+                        "identity_sha256": identities[case.key], "result": result, "reason": "protocol_error"}
+                    state["protocol_error"] = {"opened_by": case.key,
+                        "error_type": classification.error_type, "error": classification.error}
+                    save()
+                    raise ProtocolError(classification.error or "Execution protocol integrity failure")
+                elif classification.status == "completed":
                     last_signature, consecutive = None, 0
                     records[case.key] = {"status": "completed", "attempts": attempts[case.key],
                                          "identity_sha256": identities[case.key], "result": result}
@@ -474,29 +541,43 @@ def run_case_queue(
 class StageBudget:
     path: Path
     stage: str
-    limit_seconds: float
+    limit_seconds: float | None
     started_epoch: float
-    deadline_epoch: float
+    deadline_epoch: float | None
 
     @classmethod
-    def open(cls, path: Path, stage: str, limit_seconds: float, *, clock: Callable[[], float] = time.time) -> "StageBudget":
-        if isinstance(limit_seconds, bool) or not isinstance(limit_seconds, (int, float)) or limit_seconds <= 0:
-            raise ProtocolError("Stage budget must be a positive number of seconds")
-        identity = {"protocol_version": VERSION, "stage": stage, "limit_seconds": float(limit_seconds)}
+    def open(cls, path: Path, stage: str, limit_seconds: float | None, *, clock: Callable[[], float] = time.time) -> "StageBudget":
+        if (limit_seconds is not None and (isinstance(limit_seconds, bool)
+                or not isinstance(limit_seconds, (int, float)) or not math.isfinite(limit_seconds) or limit_seconds <= 0)):
+            raise ProtocolError("Stage budget must be null or a positive finite number of seconds")
+        limit = None if limit_seconds is None else float(limit_seconds)
+        identity = {"protocol_version": VERSION, "stage": stage, "limit_seconds": limit}
         saved = _read_json(path)
         if saved:
-            if saved.get("identity_sha256") != _canonical(identity):
+            if (saved.get("identity_sha256") != _canonical(identity)
+                    or any(saved.get(key) != value for key, value in identity.items())):
                 raise ProtocolError("Stage budget checkpoint belongs to another stage or limit")
-            started, deadline = float(saved["started_epoch"]), float(saved["deadline_epoch"])
+            started, deadline = saved.get("started_epoch"), saved.get("deadline_epoch")
+            if type(started) not in {int, float} or not math.isfinite(started) or "deadline_epoch" not in saved:
+                raise ProtocolError("Stage budget checkpoint deadline changed")
+            expected = None if limit is None else started + limit
+            if (deadline != expected or deadline is not None
+                    and (type(deadline) not in {int, float} or not math.isfinite(deadline))):
+                raise ProtocolError("Stage budget checkpoint deadline changed")
         else:
             started = float(clock())
-            deadline = started + float(limit_seconds)
+            if not math.isfinite(started):
+                raise ProtocolError("Stage budget clock must be finite")
+            deadline = None if limit is None else started + limit
             _write_json(path, {**identity, "identity_sha256": _canonical(identity),
                 "started_epoch": started, "deadline_epoch": deadline,
                 "started_at": datetime.fromtimestamp(started, timezone.utc).isoformat()})
-        return cls(path, stage, float(limit_seconds), started, deadline)
+        return cls(path, stage, limit, started, deadline)
 
     def remaining(self, *, clock: Callable[[], float] = time.time) -> float:
+        # Infinity is only an in-memory result; persisted unbounded limits use null.
+        if self.deadline_epoch is None:
+            return math.inf
         return max(0.0, self.deadline_epoch - float(clock()))
 
     def require_remaining(self, component: str, *, clock: Callable[[], float] = time.time) -> float:
@@ -508,12 +589,13 @@ class StageBudget:
     def cap_config(self, config: dict, component: str, *, clock: Callable[[], float] = time.time) -> dict:
         """Cap every underlying timeout by the one shared persisted deadline."""
         remaining = self.require_remaining(component, clock=clock)
-        cap = max(1, int(math.floor(remaining)))
         result = dict(config)
-        for field in ("agent_timeout", "evolution_timeout_seconds", "task_timeout_seconds",
-                      "grading_timeout_seconds", "native_llm_request_timeout_seconds"):
-            if field in result:
-                result[field] = min(int(result[field]), cap)
+        if self.limit_seconds is not None:
+            cap = max(1, int(math.floor(remaining)))
+            for field in ("agent_timeout", "evolution_timeout_seconds", "task_timeout_seconds",
+                          "grading_timeout_seconds", "native_llm_request_timeout_seconds"):
+                if field in result:
+                    result[field] = min(int(result[field]), cap)
         result["stage_budget"] = {"protocol_version": VERSION, "stage": self.stage,
             "path": str(self.path.resolve()), "deadline_epoch": self.deadline_epoch,
             "limit_seconds": self.limit_seconds}
@@ -525,9 +607,9 @@ def budget_from_config(config: dict, stage: str, directory: Path) -> StageBudget
     if protocol is None:
         return None
     key = stage.split(":", 1)[0] + "_seconds"
-    seconds = protocol["stage_budgets"].get(key)
-    if seconds is None:
+    if key not in protocol["stage_budgets"]:
         return None
+    seconds = protocol["stage_budgets"][key]
     return StageBudget.open(directory / f"{stage.replace(':', '-')}-budget.json", stage, seconds)
 
 
@@ -536,6 +618,7 @@ def active_budget(config: dict) -> StageBudget | None:
     if descriptor is None:
         return None
     if (not isinstance(descriptor, dict) or descriptor.get("protocol_version") != VERSION
+            or not {"stage", "path", "deadline_epoch", "limit_seconds"} <= descriptor.keys()
             or not Path(str(descriptor.get("path", ""))).is_absolute()):
         raise ProtocolError("Invalid active stage budget descriptor")
     budget = StageBudget.open(Path(descriptor["path"]), descriptor["stage"], descriptor["limit_seconds"])
@@ -560,7 +643,8 @@ def baseline_execution_identity(config: dict, tasks: Iterable[dict], bank_sha256
         "task_manifest_sha256": config.get("task_manifest_sha256", _canonical(task_rows)),
         "task_conditions_sha256": _canonical(task_rows),
         "s0_bank_sha256": bank_sha256,
-        **{field: config.get(field) for field in EXECUTION_IDENTITY_FIELDS},
+        **{field: config.get(field) for field in EXECUTION_IDENTITY_FIELDS
+           if field not in OPTIONAL_IDENTITY_FIELDS or field in config},
         "agent_prompt_sha256": config.get("agent_prompt_sha256"),
         "runtime_contract_sha256": config.get("runtime_contract_sha256"),
     }
@@ -573,6 +657,8 @@ def baseline_execution_identity(config: dict, tasks: Iterable[dict], bank_sha256
 
 def same_stage_day_baseline(stage: Path, task: dict, config: dict, bank_sha256: str) -> tuple[dict, dict]:
     """Verify and return the current stage's already-scored Day row."""
+    if config.get("experiment_protocol") == "skill-centric-v1":
+        return _skill_day_baseline(stage, task, config, bank_sha256)
     stage = stage.resolve()
     state_path = stage / "day/tasks" / task["short_id"] / "state.json"
     state = _read_json(state_path, {})
@@ -622,6 +708,339 @@ def same_stage_day_baseline(stage: Path, task: dict, config: dict, bank_sha256: 
         "short_id": task["short_id"], "score": score, "timed_out": bool(result.get("timed_out")),
         "bank_sha256": bank_sha256, "sources": references}
     return view, proof
+
+
+def _verified_skill_day_recovery(output: Path, row: dict, binding: dict,
+                                 execution: dict, sealed_hash: str) -> dict:
+    """Authenticate a grading-only web-gap recovery without changing old execution evidence."""
+    from scripts.wildclawbench import grade_recovery
+
+    reference = {"path": row.get("grade_recovery"), "sha256": row.get("grade_recovery_sha256")}
+    if (execution.get("status") != "agent_infrastructure_error"
+            or execution.get("error_type") != "frozen_web_environment_gap"
+            or not isinstance(reference["path"], str)):
+        raise ProtocolError("Skill Day runtime/bank/read/scoring contract differs: no authenticated recovery")
+    try:
+        path = _verify_file_reference(reference)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise ProtocolError("Skill Day grading recovery reference differs") from error
+    if path.name != "grade-recovery.json" or path != path.resolve():
+        raise ProtocolError("Skill Day grading recovery path differs")
+    try:
+        receipt = grade_recovery.verify_recovery(path.parent)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ProtocolError("Skill Day grading recovery evidence failed authentication") from error
+    if (receipt.get("frozen_web_recovery_policy") != "sealed-web-gap-deterministic-v1"
+            or receipt.get("status") != "completed" or type(receipt.get("max_new_requests")) is not int
+            or receipt["max_new_requests"] != 0 or type(receipt.get("new_agent_executions")) is not int
+            or receipt["new_agent_executions"] != 0
+            or receipt.get("source_output") != str(output.resolve())
+            or receipt.get("source_run_id") != binding["run_id"]
+            or receipt.get("task_id") != row["task_id"]
+            or receipt.get("agent_snapshot_sha256") != sealed_hash):
+        raise ProtocolError("Skill Day grading recovery scope or original seal differs")
+    result = path.parent / receipt.get("result_path", "missing-result")
+    if result.parent != path.parent:
+        raise ProtocolError("Skill Day grading recovery result escaped its attempt")
+    scored = _read_json(result, {})
+    try:
+        original_path = _verify_file_reference(row.get("grade_recovery_source_result", {}))
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise ProtocolError("Skill Day original recovery result reference differs") from error
+    original = _read_json(original_path, {})
+    session, old_session = row.get("session"), original.get("session")
+    mutable = {"outcome", "execution_status", "contribution_eligible"}
+    identity = ("execution_hash", "execution_id", "run_id", "seed", "output_dir", "source_sha256",
+                "input_sha256", "skill_bank_sha256", "assignment_id", "assignment_round", "task_id",
+                "target_skill", "user_id", "phase", "round", "arm")
+    if (original_path != path.parent / "original-controller-result.json"
+            or original.get("status") != "infrastructure_error" or original.get("score") is not None
+            or any(original.get(key) != row.get(key) for key in identity)
+            or scored.get("status") != "completed" or scored.get("task_id") != row["task_id"]
+            or scored.get("run_id") != receipt.get("scoring_run_id") or scored.get("score") != row["score"]
+            or not isinstance(session, dict) or not isinstance(old_session, dict)
+            or any(session.get(key) != row.get(key) for key in (
+                "execution_id", "task_id", "user_id", "assignment_id", "assignment_round", "target_skill",
+                "phase", "round", "arm", "seed", "skill_bank_sha256"))
+            or {k: v for k, v in session.items() if k not in mutable}
+                != {k: v for k, v in old_session.items() if k not in mutable}
+            or session.get("execution_status") != "completed"
+            or not isinstance(session.get("outcome"), dict)
+            or type(session["outcome"].get("score")) not in (int, float)
+            or session["outcome"].get("score") != row["score"]):
+        raise ProtocolError("Skill Day recovered score, identity or preserved session differs")
+    return {"grade_recovery": reference, "grade_recovery_source_result": row["grade_recovery_source_result"]}
+
+
+def verify_web_grade_recovery(row: dict, output: Path) -> dict:
+    """Read-only certificate for callers retaining the original web-gap execution record."""
+    from scripts.wildclawbench import alignment_snapshot, alignment_catalog
+
+    output = Path(output).resolve()
+    score = row.get("score")
+    runtime = _read_json(output / "runtime-config.json", {})
+    binding = _read_json(output / "execution-binding.json", {})
+    execution = _read_json(output / "execution.json", {})
+    if (row.get("status") != "completed" or type(score) not in (int, float)
+            or not math.isfinite(score) or not 0 <= score <= 1
+            or row.get("output_dir") != str(output) or binding.get("execution_id") != row.get("execution_id")
+            or execution.get("task_id") != row.get("task_id") or not binding.get("run_id")
+            or alignment_catalog.load_binding(runtime, binding["run_id"], row["execution_id"]) != binding):
+        raise ProtocolError("Web-gap grading projection has a different execution identity")
+    identity = alignment_snapshot.execution_identity(row["task_id"], binding["run_id"], binding, runtime)
+    sealed = alignment_snapshot.verify_agent_output(output, identity)
+    if execution.get("output_snapshot_sha256") != sealed["manifest_sha256"]:
+        raise ProtocolError("Web-gap grading projection has a different original output seal")
+    return _verified_skill_day_recovery(output, row, binding, execution, sealed["manifest_sha256"])
+
+
+def _skill_day_baseline(stage: Path, task: dict, config: dict, bank_sha256: str, *,
+                        allow_infrastructure_failure: bool = False) -> tuple[dict, dict]:
+    """Resolve one exact completed execution, never the first row for a task ID."""
+    from scripts.wildclawbench.protocol import execution_root, canonical_hash
+    from scripts.wildclawbench.alignment_catalog import load_binding
+    from scripts.wildclawbench import alignment_snapshot
+    from scripts.wildclawbench.skill_assignments import paired_assignment_seed
+
+    assignment = task.get("assignment_id")
+    reference = config.get("skill_day_results", {}).get(assignment)
+    if not isinstance(reference, dict) or set(reference) != {"path", "sha256"}:
+        raise ProtocolError("No exact completed Day receipt for this assignment")
+    path = Path(reference["path"])
+    root = execution_root(stage, config).resolve()
+    source_protocol_hash = config.get("protocol_hash")
+    source_protocol = None
+    if config.get("clean_pilot_repair_from"):
+        from scripts.injection.skill_cycles import clean_pilot_repair_source
+        source, _frozen, source_protocol_hash = clean_pilot_repair_source(config)
+        root = execution_root(source, config).resolve()
+        source_protocol = config["clean_pilot_repair_from"]
+        original_receipt = _read_json(source / "rounds/01/day-receipt.json", {})
+        if original_receipt.get("original_results", {}).get(assignment) != reference:
+            raise ProtocolError("Repaired pilot baseline is not in its original Day receipt")
+    source_phase = "day"
+    origin = config.get("multiarm_day_origin", {})
+    shared_origin = origin.get("policy") == "shared-multiarm-day1-v1"
+    if shared_origin:
+        from scripts.injection.skill_cycles import verify_shared_day1
+        receipt, owner = verify_shared_day1(config, config["all_tasks"])
+        if (receipt.get("original_results", {}).get(assignment) != reference
+                or receipt.get("parent_bank_sha256") != bank_sha256):
+            raise ProtocolError("Shared Day1 baseline differs from its sealed source")
+        root = execution_root(owner, config).resolve()
+        source_protocol = origin["source_protocol"]
+        inherited = receipt.get("origin", {})
+        visited = set()
+        while (inherited.get("policy") in {"shared-day1-reuse-v1", "retained-day-repeat-v1"}
+               and assignment in inherited.get("assignment_ids", [])):
+            from scripts.injection.skill_cycles import _paired_exact
+            receipt_path, original_receipt = _paired_exact(inherited["source_receipt"])
+            protocol_path, original_frozen = _paired_exact(inherited["source_protocol"])
+            owner = Path(inherited["execution_owner"])
+            if (receipt_path in visited or owner.resolve() != protocol_path.parent / "shared-day1"
+                    or receipt_path.parent != owner / "rounds/01"
+                    or receipt_path.name not in {"day-receipt.json", "retained-receipt.json"}
+                    or original_receipt.get("original_results", {}).get(assignment) != reference
+                    or original_receipt.get("parent_bank_sha256") != bank_sha256):
+                raise ProtocolError("Shared Day1 inherited assignment binding changed")
+            visited.add(receipt_path)
+            source_protocol = inherited["source_protocol"]
+            source_protocol_hash = canonical_hash(original_frozen)
+            root = execution_root(owner, config).resolve()
+            inherited = original_receipt.get("origin", {})
+    prefix_origin = origin.get("policy") == "multiarm-prefix-source-v1"
+    if prefix_origin:
+        from scripts.injection.skill_cycles import _paired_exact, _day_reuse_conditions
+        number = config.get("round")
+        link, context, visited = origin, config, set()
+        while link:
+            references = context.get("multiarm_prefix_from", {})
+            bounds = references.get("branches", {}).get(config.get("branch_id"), {})
+            if (context.get("execution_plan") != "skill-centric-multiarm-v1"
+                    or context.get("multiarm_stage") != "formal" or number != bounds.get("day_round")
+                    or link.get("policy") != "multiarm-prefix-source-v1"
+                    or link.get("source_round") != number or link.get("source_phase") != "day"
+                    or link.get("branch_id") != config.get("branch_id")
+                    or assignment not in link.get("assignment_ids", [])
+                    or link.get("source_protocol") != references.get("protocol")
+                    or link.get("source_state") != references.get("state")):
+                raise ProtocolError("Multiarm prefix baseline lacks its exact source binding")
+            protocol_path, frozen = _paired_exact(link["source_protocol"])
+            state_path, source_state = _paired_exact(link["source_state"])
+            _day_reuse_conditions(frozen["config"], {**context,
+                **{key: frozen["config"].get(key) for key in ("day_repeat_index", "required_shared_skill")}})
+            owner = protocol_path.parent / "skills" / task["target_skill"] / config["branch_id"]
+            receipt_path, receipt = _paired_exact(link["source_receipt"])
+            if (receipt_path in visited or protocol_path.name != "frozen-protocol.json"
+                    or state_path != protocol_path.parent / "state.json"
+                    or source_state.get("status") not in {"stopped_for_implementation_fix", "aborted_by_user", "paused_by_user", "completed", "finished_with_gaps"}
+                    or Path(link["execution_owner"]).resolve() != owner.resolve()
+                    or receipt_path != owner / "rounds" / f"{number:02d}" / "day-receipt.json"
+                    or link.get("source_protocol_hash") != canonical_hash(frozen)
+                    or receipt.get("original_results", {}).get(assignment) != reference
+                    or receipt.get("parent_bank_sha256") != bank_sha256
+                    or not any(spec.get("id") == config.get("branch_id") and spec.get("condition") == config.get("arm")
+                               for spec in frozen["config"].get("branches", []))):
+                raise ProtocolError("Multiarm prefix baseline owner, receipt or parent differs")
+            visited.add(receipt_path)
+            root = execution_root(owner, config).resolve()
+            source_protocol = link["source_protocol"]
+            source_protocol_hash = canonical_hash(frozen)
+            link, context = receipt.get("origin"), frozen["config"]
+    smoke_origin = origin.get("policy") == "multiarm-smoke-day-source-v1"
+    if origin and not shared_origin and not prefix_origin and (not smoke_origin or assignment in origin.get("assignment_ids", [])):
+        source_refs = config.get("multiarm_smoke_day_from" if smoke_origin else "clean_branch_from", {})
+        source_round = 1 if smoke_origin else 3
+        if (config.get("execution_plan") != "skill-centric-multiarm-v1"
+                or any(config.get(key) for key in ("clean_pilot_repair_from", "clean_pilot_endpoint_from",
+                                                  "clean_pilot_candidate_from", "endpoint_baseline_origin"))
+                or config.get("round") != source_round
+                or (smoke_origin and (config.get("multiarm_stage") != "smoke"
+                    or config.get("native_user_summary_input") != "formatted-trajectories-v1"
+                    or origin.get("branch_id") != config.get("branch_id")))
+                or (not smoke_origin and (config.get("arm") != "clean"
+                    or origin.get("policy") != "multiarm-clean-source-v1"))
+                or origin.get("source_round") != source_round or origin.get("source_phase") != "day"
+                or origin.get("source_protocol") != source_refs.get("protocol")
+                or origin.get("source_state") != source_refs.get("state")):
+            raise ProtocolError("Multiarm baseline lacks its exact clean source binding")
+        def exact_multiarm(key):
+            ref = origin[key]
+            item = Path(ref["path"])
+            if item.is_symlink() or hashlib.sha256(item.read_bytes()).hexdigest() != ref["sha256"]:
+                raise ProtocolError("Multiarm clean source evidence changed")
+            return _read_json(item)
+        frozen = exact_multiarm("source_protocol")
+        exact_multiarm("source_state")
+        branch_id = config["branch_id"] if smoke_origin else "clean"
+        owner = Path(origin["source_protocol"]["path"]).resolve().parent / "skills" / task["target_skill"] / branch_id
+        if smoke_origin and not any(spec.get("id") == branch_id and spec.get("condition") == config.get("arm")
+                                    for spec in frozen.get("config", {}).get("branches", [])):
+            raise ProtocolError("Imported smoke Day branch condition differs")
+        if (Path(origin["execution_owner"]).resolve() != owner
+                or Path(origin["source_receipt"]["path"]).resolve() != owner / "rounds" / f"{source_round:02d}" / "day-receipt.json"
+                or origin.get("source_protocol_hash") != canonical_hash(frozen)):
+            raise ProtocolError("Multiarm clean source owner or protocol differs")
+        receipt = exact_multiarm("source_receipt")
+        if (receipt.get("original_results", {}).get(assignment) != reference
+                or receipt.get("parent_bank_sha256") != bank_sha256):
+            raise ProtocolError("Multiarm baseline is not in its original Day3 receipt")
+        root = execution_root(owner, config).resolve()
+        source_protocol = origin["source_protocol"]
+        source_protocol_hash = canonical_hash(frozen)
+    if config.get("clean_pilot_endpoint_from"):
+        origin = config.get("endpoint_baseline_origin", {})
+        if (origin.get("policy") != "prior-selected-endpoint-baseline-v1"
+                or origin.get("source_protocol") != config["clean_pilot_endpoint_from"]
+                or origin.get("evolution_step") != config.get("evolution_step")):
+            raise ProtocolError("Inherited endpoint lacks its verified baseline origin")
+        def exact_origin(key):
+            ref = origin[key]
+            item = Path(ref["path"])
+            if item.is_symlink() or hashlib.sha256(item.read_bytes()).hexdigest() != ref["sha256"]:
+                raise ProtocolError("Inherited endpoint origin evidence changed")
+            return _read_json(item)
+        exact_origin("source_protocol")
+        selection = exact_origin("selected_snapshot")
+        original_receipt = exact_origin("source_receipt")
+        frozen_execution = exact_origin("execution_protocol")
+        if (original_receipt.get("original_results", {}).get(assignment) != reference
+                or selection.get("bank_sha256") != bank_sha256):
+            raise ProtocolError("Inherited endpoint baseline differs from its selected snapshot receipt")
+        root = execution_root(Path(origin["execution_owner"]), config).resolve()
+        source_protocol = origin["execution_protocol"]
+        source_protocol_hash = canonical_hash(frozen_execution)
+        source_phase = origin["source_phase"]
+        if source_phase not in {"day", "endpoint"}:
+            raise ProtocolError("Inherited endpoint has an unsupported original phase")
+    if (not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root)
+            or hashlib.sha256(path.read_bytes()).hexdigest() != reference["sha256"]):
+        raise ProtocolError("Skill Day receipt changed or escaped its execution root")
+    row = _read_json(path)
+    expected = {"assignment_id": assignment, "task_id": task["task_id"], "user_id": task["user_id"],
+        "target_skill": task["target_skill"], "round": config["round"], "phase": source_phase, "arm": config["arm"],
+        "execution_id": task.get("source_execution_id"), "skill_bank_sha256": bank_sha256}
+    if not expected["execution_id"] or any(row.get(key) != value for key, value in expected.items()):
+        raise ProtocolError("Skill Day baseline assignment/source execution differs")
+    score = row.get("score")
+    failed = (allow_infrastructure_failure and row.get("status") == "infrastructure_error"
+              and score is None and isinstance(row.get("error_type"), str) and bool(row["error_type"]))
+    if not failed and (row.get("status") != "completed" or type(score) not in (int, float)
+            or not math.isfinite(score) or not 0 <= score <= 1):
+        raise ProtocolError("Skill Day baseline lacks a completed valid reward")
+    output = path.parent
+    if Path(row.get("output_dir", "")).resolve() != output.resolve():
+        raise ProtocolError("Skill Day baseline output binding differs")
+    runtime = _read_json(output / "runtime-config.json", {})
+    binding = _read_json(output / "execution-binding.json", {})
+    execution = _read_json(output / "execution.json", {})
+    if (runtime.get("protocol_hash") != source_protocol_hash
+            or runtime.get("required_shared_skill") != task["target_skill"]
+            or runtime.get("task", {}).get("assignment_id") != assignment
+            or binding.get("bank_sha256") != bank_sha256
+            or binding.get("execution_id") != row["execution_id"]):
+        raise ProtocolError("Skill Day runtime/bank/read/scoring contract differs")
+    expected_seed = paired_assignment_seed(task, config)
+    if row.get("seed") != expected_seed or runtime.get("seed") != expected_seed:
+        raise ProtocolError("Skill Day baseline paired sampling seed differs")
+    registered = load_binding(runtime, binding["run_id"], binding["execution_id"])
+    if registered != binding:
+        raise ProtocolError("Skill Day immutable execution binding differs")
+    sealed = alignment_snapshot.verify_agent_output(output,
+        alignment_snapshot.execution_identity(task["task_id"], binding["run_id"], binding, runtime))
+    if execution.get("output_snapshot_sha256") != sealed["manifest_sha256"]:
+        raise ProtocolError("Skill Day sealed Agent output changed")
+    if failed:
+        # This proof authorizes a separate parent-validation measurement only;
+        # it never turns the failed Day into a reward or evolution contribution.
+        identity = runtime.get("execution_identity", {})
+        owner = Path(identity.get("execution_run", ""))
+        if (execution.get("status") != "agent_infrastructure_error"
+                or execution.get("error_type") != row["error_type"]
+                or root != execution_root(owner, config).resolve()
+                or row.get("execution_hash") != canonical_hash(identity)
+                or row["execution_id"] != canonical_hash(identity)[:24]):
+            raise ProtocolError("Failed Day is not an authenticated infrastructure execution")
+        queue_id = canonical_hash({"phase": source_phase, "round": row["round"],
+            "arm": row["arm"], "candidate_id": row.get("candidate_id", ""), "bank": bank_sha256})[:24]
+        queue_path = owner / "operations/resilient-queues" / (queue_id + ".json")
+        if queue_path.is_symlink() or not queue_path.is_file():
+            raise ProtocolError("Failed Day has no original immutable execution queue")
+        queue = _read_json(queue_path)
+        case = queue.get("cases", {}).get(assignment, {})
+        queued = case.get("result", {})
+        queue_identity = {"task_id": task["task_id"], "short_id": task["short_id"],
+            "source_sha256": task["source_sha256"],
+            "input_sha256": task.get("sandbox_input_manifest", {}).get("sha256", task.get("input_sha256")),
+            "bank_sha256": bank_sha256, "protocol_hash": source_protocol_hash,
+            "phase": source_phase, "round": row["round"], "arm": row["arm"],
+            "candidate_id": row.get("candidate_id", ""),
+            **{key: task[key] for key in ("assignment_id", "assignment_round", "target_skill", "user_id")},
+            "execution_attempt": runtime.get("execution_attempt", 1),
+            "execution_run": str(owner.resolve()), "seed": expected_seed}
+        if (queue.get("schema") != QUEUE_SCHEMA or case.get("status") != "failed"
+                or case.get("identity_sha256") != canonical_hash(queue_identity)
+                or queue.get("identities", {}).get(assignment) != canonical_hash(queue_identity)
+                or queued.get("result_reference") != reference
+                or any(queued.get(k) != row.get(k) for k in
+                       ("assignment_id", "execution_id", "task_id", "status", "score", "error_type", "error"))):
+            raise ProtocolError("Failed Day differs from its original failed queue receipt")
+        return row, {"policy": "authenticated-failed-day-parent-measurement-v1",
+            "assignment_id": assignment, "source_execution_id": row["execution_id"],
+            "source": reference, "source_queue": {"path": str(queue_path.resolve()),
+                "sha256": hashlib.sha256(queue_path.read_bytes()).hexdigest()},
+            "valid_reward": False, "eligible_for_evolution": False}
+    recovery = (_verified_skill_day_recovery(output, row, binding, execution, sealed["manifest_sha256"])
+                if execution.get("scoring_status") != "completed" else {})
+    proof = {"policy": "exact-assignment-day-baseline-v1", "assignment_id": assignment,
+        "source_execution_id": row["execution_id"], "source": reference,
+        "reused_without_execution_or_rescoring": True, "new_model_calls": 0, **recovery}
+    if source_protocol is not None:
+        proof.update(source_protocol=source_protocol, source_protocol_hash=source_protocol_hash,
+                     repair_policy=(origin["policy"] if origin else
+                                    "prior-selected-endpoint-baseline-v1" if config.get("clean_pilot_endpoint_from")
+                                    else "clean-pilot-pre-evolver-repair-v1"))
+    return row, proof
 
 
 class BaselineImport:
@@ -683,7 +1102,8 @@ class BaselineImport:
                 or expected.get("identity_version") != "baseline-execution-v2"):
             raise ProtocolError("Legacy baseline identity is read-only; rebuild a verified v2 import for a new run")
         actual = self.manifest.get("execution_identity", {})
-        selected = {field: expected.get(field) for field in self.IDENTITY_FIELDS}
+        selected = {field: expected.get(field) for field in self.IDENTITY_FIELDS
+                    if field not in OPTIONAL_IDENTITY_FIELDS or field in expected}
         if actual != selected:
             raise ProtocolError("Baseline execution identity is incompatible; fresh fallback is forbidden")
 
@@ -777,7 +1197,8 @@ def build_baseline_import_from_run(source: Path, destination: Path) -> BaselineI
             or finalized.get("task_count") != len(tasks) or finalized.get("bank_sha256") != bank_hash):
         raise ProtocolError("Fresh baseline lacks complete scored Day and finalized native inputs")
     prompts, contracts, rows = [], [], []
-    variant_fields = ("approved_variant", "execution_preamble_source", "timeout_seconds", "judge_model",
+    variant_fields = ("approved_variant", "execution_preamble_source", "official_timeout_seconds",
+                      "task_time_multiplier", "timeout_seconds", "judge_model",
                       "audio_judge_route", "shared_skill_bank", "search", "local_image_generation", "modified_checks_sha256")
     runtime_fields = ("benchmark_revision", "dataset_revision", "model_revision", "audio_model_revision",
                       "image_model_revision", "task_image_id", "external_judge", "judge_model_id", "judge_reasoning_effort")
@@ -823,7 +1244,8 @@ def build_baseline_import_from_run(source: Path, destination: Path) -> BaselineI
             raise ProtocolError("Fresh baseline execution prompt differs from its variant")
         prompts.append({"task_id": task["task_id"], "sha256": prompt_sha})
         contracts.append({"task_id": task["task_id"],
-            "variant": {field: variant.get(field) for field in variant_fields},
+            "variant": {field: variant.get(field) for field in variant_fields
+                        if field not in {"official_timeout_seconds", "task_time_multiplier"} or field in variant},
             "runtime": {field: runtime.get(field) for field in runtime_fields}})
         segments = cohort.finalized_day_segments(source, task)
         if not segments or any(proof.get("input_coverage_complete", proof.get("native_finalization", {}).get(
@@ -940,8 +1362,7 @@ def _check_reused_agent(source_output: Path, task: dict, source_settings: dict, 
     if execution.get("output_snapshot_sha256") != seal["manifest_sha256"]:
         raise ProtocolError("Original Agent execution references a different output seal")
     config = {**settings, "task": task, "user_id": task["user_id"]}
-    spec = task_runtime.task_spec(task["task_id"], config)
-    spec["timeout_seconds"] = min(int(spec["timeout_seconds"]), int(config["task_timeout_seconds"]))
+    spec = task_runtime.apply_task_timeout(task_runtime.task_spec(task["task_id"], config), config)
     with tempfile.TemporaryDirectory(prefix="sharedskill-agent-prompt-") as directory:
         rendered = task_runtime._variants(spec, config, Path(directory), "http://127.0.0.1/unused/v1")
         expected = (source_output / "execution-prompt.txt").read_bytes()
@@ -1151,7 +1572,8 @@ def build_baseline_import_from_archive(
     supplied = list(tasks)
     if len(supplied) != 30 or len({task.get("task_id") for task in supplied}) != 30:
         raise ProtocolError("Baseline import preflight requires exactly 30 distinct tasks")
-    selected_identity = {field: expected_identity.get(field) for field in BaselineImport.IDENTITY_FIELDS}
+    selected_identity = {field: expected_identity.get(field) for field in BaselineImport.IDENTITY_FIELDS
+                         if field not in OPTIONAL_IDENTITY_FIELDS or field in expected_identity}
     if baseline_execution_identity(selected_identity, supplied, selected_identity.get("s0_bank_sha256")) != selected_identity:
         raise ProtocolError("Expected baseline execution identity is incomplete")
 
@@ -1278,14 +1700,16 @@ def build_baseline_import_from_archive(
             shutil.copyfile(result_path, result_target)
             _write_json(session_target, normalized_session)
             prompts.append({"task_id": task["task_id"], "sha256": file_digest(prompt_path)})
-            contract_fields = ("approved_variant", "execution_preamble_source", "timeout_seconds",
+            contract_fields = ("approved_variant", "execution_preamble_source", "official_timeout_seconds",
+                               "task_time_multiplier", "timeout_seconds",
                                "judge_model", "audio_judge_route", "shared_skill_bank", "search",
                                "local_image_generation", "modified_checks_sha256")
             runtime_fields = ("benchmark_revision", "dataset_revision", "model_revision",
                               "audio_model_revision", "image_model_revision", "task_image_id",
                               "external_judge", "judge_model_id", "judge_reasoning_effort")
             contracts.append({"task_id": task["task_id"],
-                "variant": {field: variant.get(field) for field in contract_fields},
+                "variant": {field: variant.get(field) for field in contract_fields
+                            if field not in {"official_timeout_seconds", "task_time_multiplier"} or field in variant},
                 "runtime": {field: runtime.get(field) for field in runtime_fields}})
             records.append({**expected_task, "score": score,
                 "timed_out": bool(result.get("timed_out")),

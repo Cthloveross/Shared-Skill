@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 
-from scripts.injection.cohort_uploads import capture_cohort_upload, install_upload_archive
+from scripts.injection.cohort_uploads import _json_lines, capture_cohort_upload, install_upload_archive
 from sharedskill.api_server import SharedSkillAPIServer
 from sharedskill.config import SharedSkillConfig
 from sharedskill.object_store import LocalObjectStore
@@ -42,6 +42,77 @@ def make_service(tmp_path):
     store = LocalObjectStore(service / "shared-objects")
     store.put_object(f"day/sessions/{main}.json", json.dumps(payload(main)).encode())
     return service, store, main
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_jsonl_only_splits_record_newlines(tmp_path, newline):
+    path = tmp_path / "records.jsonl"
+    rows = [{"text": "PDF text\u0085continues\u2028without\u2029a new record"},
+            {"text": "escaped controls\n\r\v\f\x1c\x1d\x1e"}]
+    path.write_bytes((newline + newline.join(json.dumps(row, ensure_ascii=False) for row in rows)
+                      + newline).encode("utf-8"))
+    assert _json_lines(path) == rows
+
+
+@pytest.mark.parametrize("broken", ['{"text": "truncated', '{"text": }'])
+def test_jsonl_rejects_actual_broken_records(tmp_path, broken):
+    path = tmp_path / "records.jsonl"
+    path.write_text('{"text": "valid"}\n' + broken + '\n{"text": "valid too"}\n', encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        _json_lines(path)
+
+
+def test_capture_keeps_unicode_document_text_and_original_evidence(tmp_path):
+    service, store, main = make_service(tmp_path)
+    text = "PDF extracted text\u0085with\u2028Unicode\u2029separators"
+    native = payload(main)
+    native["turns"][0]["response_text"] = text
+    native_bytes = json.dumps(native, ensure_ascii=False).encode("utf-8")
+    store.put_object(f"day/sessions/{main}.json", native_bytes)
+    record_bytes = (json.dumps({"session_id": main, "turn": 1, "response_text": text},
+                               ensure_ascii=False) + "\n").encode("utf-8")
+    records = service / "records/conversations.jsonl"
+    records.write_bytes(record_bytes)
+
+    session = capture_cohort_upload(None, service, {"task_id": "task", "user_id": "user"}, "bank")
+
+    assert session["turns"][0]["response_text"] == text
+    assert records.read_bytes() == record_bytes
+    assert store.get_object(f"day/sessions/{main}.json").read() == native_bytes
+    evidence = json.loads((service / "upload-evidence.json").read_text())
+    assert evidence["matching_api_record_count"] == 1
+    assert evidence["api_records_sha256"] == hashlib.sha256(record_bytes).hexdigest()
+    assert evidence["uploaded_sha256"] == hashlib.sha256(native_bytes).hexdigest()
+
+
+def test_offline_capture_writes_only_destination_and_traces_source(tmp_path):
+    service, store, main = make_service(tmp_path / "source")
+    (service / "upload-evidence.json").write_text('{"status": "original_failed_capture"}')
+    names_path = service.parent.parent / "day/task/shared-skill-names.json"
+    names_path.parent.mkdir(parents=True)
+    names_path.write_text("[]")
+    original = {str(path.relative_to(service.parent.parent)): path.read_bytes()
+                for path in service.parent.parent.rglob("*") if path.is_file()}
+    destination = tmp_path / "recovered/day-05.11"
+
+    session = capture_cohort_upload(None, service, {"task_id": "task", "user_id": "user"}, "bank",
+                                    capture_dir=destination)
+
+    assert session["session_id"] == main
+    assert original == {str(path.relative_to(service.parent.parent)): path.read_bytes()
+                        for path in service.parent.parent.rglob("*") if path.is_file()}
+    evidence = json.loads((destination / "upload-evidence.json").read_text())
+    assert evidence["source_service_dir"] == str(service.resolve())
+    raw = store.get_object(evidence["object_key"]).read()
+    assert evidence["uploaded_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert (destination / "captured-native-uploads" / (evidence["uploaded_sha256"] + ".json")).read_bytes() == raw
+    assert json.loads((destination / "uploaded-session.json").read_text())["session_id"] == main
+    assert json.loads((destination / "native-day-session.json").read_text())["task_id"] == "task"
+
+
+def test_offline_capture_cannot_upload_to_source(tmp_path):
+    with pytest.raises(ValueError, match="Offline capture requires a stopped API"):
+        capture_cohort_upload(object(), tmp_path / "source", {}, "bank", capture_dir=tmp_path / "recovered")
 
 
 def test_multiple_auxiliary_uploads_preserved_and_main_route_selected(tmp_path):

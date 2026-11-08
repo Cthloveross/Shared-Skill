@@ -268,7 +268,7 @@ def _protocol(config):
     return _hash(public), "public-config-sha256"
 
 
-def _document(config, run_id, execution_id, bank_dir, purpose):
+def _document(config, run_id, execution_id, bank_dir, purpose, *, execution_identity=None):
     if purpose != "agent":
         raise CatalogError("Catalog bindings are only valid for purpose=agent")
     bank = inspect_bank(bank_dir)
@@ -293,6 +293,31 @@ def _document(config, run_id, execution_id, bank_dir, purpose):
         "catalog_text": text,
         "catalog_sha256": hashlib.sha256(text.encode()).hexdigest(),
     }
+    from scripts.wildclawbench.skill_assignments import (
+        VERSION, assignment_metadata, assignment_seed, execution_seed_base, is_skill_centric,
+    )
+    if is_skill_centric(config):
+        identity = config.get("execution_identity", execution_identity)
+        try:
+            if not isinstance(identity, dict) or _hash(identity)[:24] != execution_id:
+                raise ValueError("Execution identity does not match its immutable execution ID")
+            metadata = assignment_metadata(identity)
+            seed = assignment_seed(identity, execution_seed_base(config, identity))
+            if (identity.get("experiment_protocol") != VERSION
+                    or identity.get("config") != protocol_hash
+                    or identity.get("bank") != bank["bank_sha256"]
+                    or identity.get("round") != metadata["assignment_round"]
+                    or identity.get("seed") != seed):
+                raise ValueError("Execution assignment, bank, protocol or derived seed changed")
+            if config.get("execution_identity") is not None:
+                if config["seed"] != seed or config.get("execution_id") != execution_id:
+                    raise ValueError("Runtime sampling differs from its execution identity")
+                if (assignment_metadata(config["task"]) != metadata
+                        or config["task"]["task_id"] != identity["task_id"]):
+                    raise ValueError("Runtime task differs from its execution assignment")
+            document.update(execution_identity=identity, execution_seed=seed)
+        except (KeyError, TypeError, ValueError) as error:
+            raise CatalogError(f"Invalid skill-centric execution sampling: {error}") from error
     return {**document, "binding_sha256": _hash(document)}
 
 
@@ -335,7 +360,8 @@ def load_binding(config: Mapping, run_id, execution_id) -> dict:
     path = _binding_path(config, run_id, execution_id)
     try:
         document = json.loads(path.read_text())
-        expected = _document(config, run_id, execution_id, document["bank_dir"], document["purpose"])
+        expected = _document(config, run_id, execution_id, document["bank_dir"], document["purpose"],
+                             execution_identity=document.get("execution_identity"))
     except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
         raise CatalogError(f"Invalid or missing execution binding: {path}") from error
     if document != expected:

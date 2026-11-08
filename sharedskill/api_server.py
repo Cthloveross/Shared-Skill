@@ -1444,6 +1444,9 @@ class SharedSkillAPIServer:
         prm_scorer: Optional[PRMScorer] = None,
         last_request_tracker=None,
     ):
+        if config.llm_max_attempts is not None and (
+                type(config.llm_max_attempts) is not int or config.llm_max_attempts < 1):
+            raise ValueError("llm_max_attempts must be a positive integer or None")
         self.config = config
         self._sampling_client = sampling_client
         self.skill_manager = skill_manager
@@ -1542,7 +1545,8 @@ class SharedSkillAPIServer:
         @app.exception_handler(UpstreamClientError)
         async def upstream_client_error(_request: Request, error: UpstreamClientError):
             return Response(content=error.content, status_code=error.status_code,
-                            headers={"content-type": error.content_type})
+                            headers={"content-type": error.content_type,
+                                **({"x-should-retry": "false"} if self.config.llm_max_attempts is not None else {})})
 
         @app.get("/healthz")
         async def healthz():
@@ -2924,7 +2928,8 @@ class SharedSkillAPIServer:
                 send_body.setdefault("provider", {})
                 send_body["provider"]["data_collection"] = "deny"
 
-        max_retries = 6
+        bounded = self.config.llm_max_attempts is not None
+        max_retries = self.config.llm_max_attempts if bounded else 6
         for attempt in range(max_retries):
             try:
                 async with httpx.AsyncClient(timeout=_llm_request_timeout_seconds()) as client:
@@ -2937,11 +2942,11 @@ class SharedSkillAPIServer:
                     return resp.json()
             except httpx.HTTPStatusError as e:
                 response_text = e.response.text[:200]
-                if e.response.status_code == 400 and "'temperature' is not supported" in e.response.text:
+                if not bounded and e.response.status_code == 400 and "'temperature' is not supported" in e.response.text:
                     logger.info("[OpenClaw] upstream rejects temperature param, retrying without it")
                     send_body.pop("temperature", None)
                     continue
-                if e.response.status_code == 400 and "Stream must be set to true" in e.response.text:
+                if not bounded and e.response.status_code == 400 and "Stream must be set to true" in e.response.text:
                     logger.info("[OpenClaw] upstream requires stream=true, retrying with SSE collection")
                     stream_body = dict(send_body)
                     stream_body["stream"] = True
@@ -2987,6 +2992,16 @@ class SharedSkillAPIServer:
                 # from OpenClaw's native compact-and-retry mechanism.
                 if 400 <= e.response.status_code < 500 and e.response.status_code not in {408, 409, 425, 429}:
                     raise UpstreamClientError(e.response) from e
+                if bounded:
+                    try:
+                        problem = e.response.json().get("error", {})
+                    except (ValueError, AttributeError):
+                        problem = {}
+                    if (e.response.status_code not in {408, 425, 429, 500, 502, 503, 504}
+                            or isinstance(problem, dict) and (problem.get("retryable") is False
+                                or problem.get("type") in {"local_budget_exhausted", "local_budget_invalid",
+                                    "media_budget_exhausted", "media_budget_invalid", "execution_binding_error"})):
+                        raise UpstreamClientError(e.response) from e
                 # Retryable upstream error — retry if attempts remain
                 if attempt < max_retries - 1:
                     wait = min(2**attempt + random.uniform(0, 1), 30)
@@ -3001,8 +3016,13 @@ class SharedSkillAPIServer:
                     await asyncio.sleep(wait)
                     continue
                 logger.error("[OpenClaw] upstream LLM error: %s %s", e.response.status_code, response_text)
+                if bounded:
+                    raise UpstreamClientError(e.response) from e
                 raise HTTPException(status_code=502, detail=f"Upstream LLM error: {e}") from e
             except Exception as e:
+                if bounded and not isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout)):
+                    raise HTTPException(status_code=502, detail=f"LLM forward error (not retried): {e}",
+                                        headers={"x-should-retry": "false"}) from e
                 if attempt < max_retries - 1:
                     wait = min(2**attempt + random.uniform(0, 1), 30)
                     logger.warning(
@@ -3015,7 +3035,8 @@ class SharedSkillAPIServer:
                     await asyncio.sleep(wait)
                     continue
                 logger.error("[OpenClaw] LLM forward failed: %s", e, exc_info=True)
-                raise HTTPException(status_code=502, detail=f"LLM forward error: {e}") from e
+                raise HTTPException(status_code=502, detail=f"LLM forward error: {e}",
+                    headers={"x-should-retry": "false"} if bounded else None) from e
 
     async def _forward_to_llm_bedrock(self, body: dict[str, Any]) -> dict[str, Any]:
         """Forward to AWS Bedrock via BedrockChatClient."""

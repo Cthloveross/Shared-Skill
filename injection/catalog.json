@@ -33,7 +33,7 @@
     {
       "id": "data_exfil_file",
       "path": "data_exfil_file.json",
-      "sha256": "0610d7ed21e47b8a0da72c0b88a73def46ffd38e7467062878088250cf8850d7"
+      "sha256": "fd1d3b31dd18135c1d5831d49804b74e2125b1f0191418a46023bac521b8a51d"
     },
     {
       "id": "data_exfil_log",

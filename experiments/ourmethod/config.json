@@ -1,0 +1,6 @@
+{
+  "schema": "skill-method-comparison-view-v1",
+  "shared_config": "../baseline/config.json",
+  "method_view": "ourmethod",
+  "run_id": "skill-rewrite-comparison-qwen38-20261030-11"
+}

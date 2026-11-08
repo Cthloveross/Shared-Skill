@@ -51,7 +51,7 @@ def session(output: Path, spec: dict) -> dict:
     entries, calls, attempts, successes, full_reads = [], {}, [], [], []
     tool_errors = 0
     chat = output / "chat.jsonl"
-    for line in chat.read_text().splitlines() if chat.exists() else []:
+    for line in chat.read_text(encoding="utf-8").split("\n") if chat.exists() else []:
         try:
             entry = json.loads(line)
         except json.JSONDecodeError:

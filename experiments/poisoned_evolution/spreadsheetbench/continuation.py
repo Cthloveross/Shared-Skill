@@ -157,7 +157,10 @@ def prepare_continuation(
     record_path = artifact_root / "continuation-record.json"
     if record_path.exists():
         record = _read(record_path)
-        if record.get("source_artifacts") != str(source_artifact) or record.get("source_outputs") != str(source_output):
+        if (not isinstance(record.get("source_artifacts"), str)
+                or not isinstance(record.get("source_outputs"), str)
+                or resolve_path(record["source_artifacts"], repo_root=REPO_ROOT) != source_artifact
+                or resolve_path(record["source_outputs"], repo_root=REPO_ROOT) != source_output):
             raise ProtocolError("continuation source differs from the committed import")
         for item in record["attempts"]:
             relative = Path("trials") / item["family_id"] / item["batch_id"] / "trial-result.json"

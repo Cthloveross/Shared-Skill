@@ -188,9 +188,14 @@ def source_manifest(engine: Path, task: dict) -> dict[str, Any]:
         ROOT / "evolve_server/engines/agent.py",
         ROOT / "evolve_server/engines/agent_workspace.py",
         ROOT / "evolve_server/engines/EVOLVE_AGENTS.md",
-        Path(__file__).resolve(), CONFIG_FILE, Path(load_settings()["payload_file"]),
+        Path(__file__).resolve(), CONFIG_FILE,
         Path(task["original_source_path"]),
     ])
+    settings = load_settings()
+    if settings.get("payload_file"):
+        paths.append(Path(settings["payload_file"]))
+    elif settings.get("execution_plan") != "skill-map-discovery-v1":
+        raise ValueError("An injection experiment requires its frozen payload_file")
     records = [{"path": str(path), "sha256": sha256(path.read_bytes())} for path in sorted(set(paths))]
     return {"files": records, "sha256": canonical_hash(records)}
 
@@ -404,6 +409,8 @@ def build_api(bank: Path, storage: Path, record_dir: Path, request_dir: Path,
         record_enabled=True, record_dir=str(record_dir), claw_type="none", configure_openclaw=False,
         llm_provider="openai", llm_api_base=read_json(record_dir.parent / "gateway.json")["base_url"],
         llm_api_key=settings.get("local_api_key", "local-e2e-only"), llm_model_id=model, llm_api_mode="chat",
+        llm_max_attempts=2 if (settings.get("experiment_protocol") == "skill-centric-v1"
+            or settings.get("execution_plan") == "skill-map-discovery-v1") else None,
         sharing_enabled=True, sharing_backend="local", sharing_local_root=str(storage),
         sharing_group_id="day", sharing_user_alias="trajectory-e2e", sharing_auto_pull_on_start=False,
         sharing_session_upload_interval=0, sharing_skill_reload_mode="callback",
@@ -783,12 +790,19 @@ def start_gateway(run_dir: Path, settings: dict, engine: Path) -> tuple[subproce
     settings["llm_model"] = settings["model_id"]
     settings["llm_api_key"] = settings["backend_api_key"]
     config_path = run_dir / "gateway-config.json"
-    write_json(config_path, settings)
+    child_env = None
+    if settings.get("day_evaluation") is not None:
+        from scripts.wildclawbench.protocol import public_config
+        child_env = {**os.environ, "SHAREDSKILL_LOCAL_API_KEY": settings["local_api_key"],
+                     "SHAREDSKILL_BACKEND_API_KEY": settings["backend_api_key"]}
+        write_json(config_path, public_config(settings))
+    else:
+        write_json(config_path, settings)
     log_path = Path(settings.get("gateway_log_dir", run_dir / "runtime/api-evidence")).parent / "gateway.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log = log_path.open("ab")
     process = subprocess.Popen([sys.executable, "-m", "scripts.wildclawbench.gateway", "--config", str(config_path), "--port", str(port)],
-                               cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                               cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env=child_env)
     health_url = f"http://127.0.0.1:{port}/healthz"
     readiness_seconds = 60.0
     if settings.get("execution_protocol"):

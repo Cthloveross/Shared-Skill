@@ -27,6 +27,8 @@ class FakeBackend:
     token_count = 32
     token_status = 200
     token_result = None
+    finish_reason = "stop"
+    response_content = "fake completion"
 
     def __init__(self, *args, **kwargs):
         if kwargs.get("trust_env") is not False:
@@ -57,7 +59,8 @@ class FakeBackend:
         return httpx.Response(
             200,
             request=request,
-            json={"model": "qwen3.8-27b", "choices": [{"message": {"content": "fake completion"}}]},
+            json={"model": "qwen3.8-27b", "choices": [{"message": {"content": type(self).response_content},
+                                                      "finish_reason": type(self).finish_reason}]},
         )
 
     async def aclose(self):
@@ -87,6 +90,8 @@ class AlignmentGatewayTests(unittest.TestCase):
         FakeBackend.token_count = 32
         FakeBackend.token_status = 200
         FakeBackend.token_result = None
+        FakeBackend.finish_reason = "stop"
+        FakeBackend.response_content = "fake completion"
 
     def tearDown(self):
         self.temp.cleanup()
@@ -153,6 +158,90 @@ class AlignmentGatewayTests(unittest.TestCase):
         self.assertFalse(record["upstream_attempted"])
         self.assertEqual(record["context_budget"]["reserved_total_tokens"], 131073)
 
+    def test_tool_growth_overflow_preserves_history_and_allows_compacted_same_execution(self):
+        self.config.update(context_length=262144, model_context_window=262144, max_tokens=4096)
+        body = self.body()
+        FakeBackend.token_result = {"count": 254332, "max_model_len": 262144}
+        self.assertEqual(self.agent(body).status_code, 200)
+        grown = copy.deepcopy(body)
+        grown["messages"].extend([
+            {"role": "assistant", "content": None, "tool_calls": [{"id": "read-guide", "type": "function",
+                "function": {"name": "inspect", "arguments": "{}"}}]},
+            {"role": "tool", "tool_call_id": "read-guide", "content": "Complete guide and source references."},
+        ])
+        before = copy.deepcopy(grown)
+        FakeBackend.token_result = {"count": 259271, "max_model_len": 262144}
+        requests_before = len(FakeBackend.calls)
+        rejected = self.agent(grown)
+        self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(rejected.json()["error"]["type"], "context_length_exceeded")
+        self.assertEqual(len(FakeBackend.calls), requests_before + 1)  # Tokenizer only.
+        self.assertEqual(grown, before)
+        failure = max(self.records(), key=lambda row: row["started_unix"])
+        self.assertFalse(failure["upstream_attempted"])
+        self.assertEqual(failure["context_budget"]["reserved_total_tokens"], 263367)
+        # The native compactor supplies a new request for the same execution;
+        # the gateway neither truncates the failed request nor starts an agent.
+        compacted = copy.deepcopy(body)
+        compacted["messages"].extend([
+            {"role": "assistant", "content": "Compacted prior analysis; retain the original task and source references."},
+            *grown["messages"][-2:],
+        ])
+        FakeBackend.token_result = {"count": 235000, "max_model_len": 262144}
+        self.assertEqual(self.agent(compacted).status_code, 200)
+        records = self.records()
+        self.assertEqual({row["execution_id"] for row in records}, {"execution-a"})
+        self.assertEqual(sum(row["upstream_attempted"] for row in records), 2)
+        archived = [json.loads(path.read_text()) for path in
+                    (self.root / "runtime/api-evidence/run-a").glob("*/incoming.json")]
+        self.assertIn(before, archived)
+
+    def test_summary_repair_applies_only_to_explicit_night_summary_requests(self):
+        self.config.update(enable_thinking=True, summary_repair={
+            "version": "bounded-summary-v1", "enable_thinking": False,
+            "max_prompt_bytes": 100000, "max_output_tokens": 4096,
+        })
+        self.app = gateway.create_app(self.config)
+        cases = [
+            ("/runs/night-test/v1/chat/completions", True, False, 4096, "native_summary"),
+            ("/runs/night-test/v1/chat/completions", False, True, 16384, "unbound_execution"),
+            ("/runs/day-test/v1/chat/completions", True, True, 16384, "unbound_execution"),
+            ("/runs/run-a/executions/execution-a/agent/v1/chat/completions", True, True, 16384, "task_agent"),
+        ]
+        for path, marker, thinking, maximum, purpose in cases:
+            with self.subTest(path=path, marker=marker):
+                FakeBackend.calls = []
+                response = self.post(path, json=self.body(), headers=(
+                    {"X-SharedSkill-Purpose": "native-summary"} if marker else {}))
+                self.assertEqual(response.status_code, 200)
+                tokenized, forwarded = [json.loads(r.content) for r in FakeBackend.calls]
+                self.assertEqual(forwarded["chat_template_kwargs"]["enable_thinking"], thinking)
+                self.assertEqual(tokenized["chat_template_kwargs"], forwarded["chat_template_kwargs"])
+                self.assertEqual(forwarded["max_tokens"], maximum)
+                self.assertEqual(max(self.records(), key=lambda r: r["started_unix"])["purpose"], purpose)
+        self.config.pop("summary_repair")
+        self.app = gateway.create_app(self.config)
+        self.assertEqual(self.post("/runs/night-test/v1/chat/completions", json=self.body(),
+            headers={"X-SharedSkill-Purpose": "native-summary"}).status_code, 200)
+        self.assertTrue(json.loads(FakeBackend.calls[-1].content)["chat_template_kwargs"]["enable_thinking"])
+
+    def test_native_summary_cannot_pass_empty_or_truncated_output_to_evolver(self):
+        self.config["summary_repair"] = {"version": "bounded-summary-v1", "enable_thinking": False,
+            "max_prompt_bytes": 100000, "max_output_tokens": 4096}
+        self.app = gateway.create_app(self.config)
+        for reason, content in [("length", "nonempty but truncated"), ("stop", "")]:
+            with self.subTest(reason=reason):
+                FakeBackend.finish_reason, FakeBackend.response_content = reason, content
+                response = self.post("/runs/night-test/v1/chat/completions", json=self.body(),
+                    headers={"X-SharedSkill-Purpose": "native-summary"})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"]["code"], "summary_output_incomplete")
+                record = max(self.records(), key=lambda r: r["started_unix"])
+                self.assertEqual(record["upstream_http_status"], 200)
+                self.assertEqual(record["status"], "error")
+                original = self.root / "runtime/api-evidence/night-test" / record["request_id"] / "response.bin"
+                self.assertEqual(json.loads(original.read_bytes())["choices"][0]["finish_reason"], reason)
+
     def test_tokenizer_failure_or_invalid_count_fails_closed(self):
         for status, payload in [(503, None), (200, {"count": True}), (200, {"count": -1}), (200, {})]:
             with self.subTest(status=status, payload=payload):
@@ -163,17 +252,149 @@ class AlignmentGatewayTests(unittest.TestCase):
                 self.assertEqual(response.json()["error"]["type"], "context_tokenization_failed")
                 self.assertEqual(len(FakeBackend.calls), 1)
 
+    def test_user_batch_summary_checks_completion_without_legacy_repair(self):
+        self.config.update(native_user_context_policy="user-batch-context-v1",
+                           native_evolution_read_policy="user-batch-context-v1",
+                           native_evolution_context_max_bytes=None, llm_max_tokens=8192)
+        self.config.pop("summary_repair", None)
+        self.app = gateway.create_app(self.config)
+        FakeBackend.finish_reason = "length"
+        response = self.post("/runs/night-batch/v1/chat/completions", json=self.body(),
+                             headers={"X-SharedSkill-Purpose": "native-summary"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "summary_output_incomplete")
+        record = max(self.records(), key=lambda r: r["started_unix"])
+        self.assertEqual(record["purpose"], "native_summary")
+        forwarded = json.loads(FakeBackend.calls[-1].content)
+        self.assertEqual(forwarded["max_tokens"], 8192)
+        self.assertFalse(forwarded["chat_template_kwargs"]["enable_thinking"])
+
+    def test_user_message_count_does_not_claim_full_request_or_generate(self):
+        with patch.object(gateway.httpx, "AsyncClient", FakeBackend):
+            result = asyncio.run(gateway.user_context_budget("complete batch", self.root, self.config))
+        self.assertEqual(result["scope"], "assembled_user_message")
+        self.assertEqual(result["reserved_output_tokens"], self.config["max_tokens"])
+        self.assertEqual(len(FakeBackend.calls), 1)
+        request = FakeBackend.calls[0]
+        self.assertTrue(request.url.path.endswith("/tokenize"))
+        self.assertEqual(json.loads(request.content)["messages"],
+                         [{"role": "user", "content": "complete batch"}])
+
+    def test_user_summary_count_uses_exact_summary_template_without_generation(self):
+        messages = [{"role": "system", "content": "one detailed user summary"},
+                    {"role": "user", "content": "all formatted source trajectories"}]
+        config = {**self.config, "llm_max_tokens": 8192, "enable_thinking": True}
+        with patch.object(gateway.httpx, "AsyncClient", FakeBackend):
+            result = asyncio.run(gateway.user_summary_budget(messages, config))
+        self.assertEqual(result["scope"], "full_request")
+        self.assertEqual(result["reserved_output_tokens"], 8192)
+        self.assertEqual(len(FakeBackend.calls), 1)
+        payload = json.loads(FakeBackend.calls[0].content)
+        self.assertEqual(payload["messages"], messages)
+        self.assertEqual(payload["chat_template_kwargs"],
+                         {"enable_thinking": False, "reasoning_effort": config["reasoning_effort"]})
+
     def test_custom_tokenizer_endpoint_is_used(self):
         self.config["agent_tokenizer_url"] = "http://127.0.0.1:19999/custom/tokenize"
         self.app = gateway.create_app(self.config)
         self.assertEqual(self.agent().status_code, 200)
         self.assertEqual(str(FakeBackend.calls[0].url), self.config["agent_tokenizer_url"])
 
+    def test_image_limit_is_input_rejection_without_generation_or_dropped_images(self):
+        FakeBackend.token_status = 400
+        FakeBackend.token_result = {"error": {"message": "At most 10 image(s) may be provided in one prompt. (parameter=image)"}}
+        response = self.agent()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["type"], "multimodal_input_limit")
+        self.assertEqual(len(FakeBackend.calls), 1)
+        self.assertFalse(self.records()[0]["upstream_attempted"])
+        self.assertEqual(self.records()[0]["tokenizer_http_status"], 400)
+
+    def test_provider_hosted_tools_fail_explicitly_instead_of_being_stripped(self):
+        body = self.body()
+        body["tools"] = [{"type": "openrouter:web_search", "parameters": {"engine": "auto"}}]
+        response = self.agent(body)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["type"], "unsupported_local_tool")
+        self.assertEqual(FakeBackend.calls, [])
+        self.assertEqual(body["tools"][0]["type"], "openrouter:web_search")
+
+    def test_tokenizer_validation_does_not_echo_prompt_in_error(self):
+        FakeBackend.token_status = 422
+        FakeBackend.token_result = {"error": {"message": "Validation failed input: PRIVATE_PROMPT"}}
+        response = self.agent()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["type"], "context_tokenization_rejected")
+        self.assertNotIn("PRIVATE_PROMPT", response.text)
+        self.assertNotIn("PRIVATE_PROMPT", json.dumps(self.records()))
+
     def test_remote_tokenizer_is_rejected_before_any_network_request(self):
         self.config["agent_tokenizer_url"] = "http://example.invalid/tokenize"
         self.app = gateway.create_app(self.config)
         self.assertEqual(self.agent().status_code, 503)
         self.assertFalse(FakeBackend.calls)
+
+    def test_new_protocol_marks_only_pre_connection_failures_retryable(self):
+        self.config["execution_plan"] = "skill-map-discovery-v1"
+        self.app = gateway.create_app(self.config)
+        for failure, retryable in ((httpx.ConnectError, True), (httpx.ConnectTimeout, True),
+                                   (httpx.ReadTimeout, False), (httpx.ReadError, False)):
+            class FailedBackend(FakeBackend):
+                async def send(self, request, **kwargs):
+                    if request.url.path.endswith("/tokenize"):
+                        return await super().send(request, **kwargs)
+                    raise failure("fixture", request=request)
+            with TestClient(self.app) as client, patch.object(gateway.httpx, "AsyncClient", FailedBackend):
+                body = {**self.body(), "messages": [{"role": "user", "content": failure.__name__}]}
+                response = client.post("/runs/run-a/executions/execution-a/agent/v1/chat/completions", json=body)
+            self.assertEqual(response.status_code, 502)
+            self.assertIs(response.json()["error"]["retryable"], retryable)
+
+    def test_new_protocol_caps_sdk_replay_for_agent_judge_and_evolver_across_restart(self):
+        self.config.update(execution_plan="skill-map-discovery-v1",
+            local_judge_enable_thinking=False, local_judge_max_tokens=4096,
+            local_request_budget={"path": str(self.root / "requests.json"), "max_requests": 10,
+                                  "max_tokens": 10 * 131072},
+            media_request_budget={"path": str(self.root / "media.json"), "max_requests": 1})
+        class TransientBackend(FakeBackend):
+            async def send(self, request, **kwargs):
+                if request.url.path.endswith("/tokenize"):
+                    return await super().send(request, **kwargs)
+                FakeBackend.calls.append(request)
+                return httpx.Response(503, request=request, json={"error": "temporarily unavailable"})
+        for route in ("/runs/run-a/executions/execution-a/agent/v1/chat/completions",
+                      "/runs/run-a/local-judge/v1/chat/completions", "/runs/run-a/v1/chat/completions"):
+            for expected in (503, 503, 409):
+                # Both process-local bookkeeping and the SDK's request body are insufficient.
+                with TestClient(gateway.create_app(self.config)) as client, patch.object(
+                        gateway.httpx, "AsyncClient", TransientBackend):
+                    response = client.post(route, json=self.body())
+                self.assertEqual(response.status_code, expected)
+            self.assertEqual(response.json()["error"]["type"], "main_request_replay_blocked")
+            self.assertEqual(response.headers["x-should-retry"], "false")
+        ledger = json.loads((self.root / "requests.json").read_text())
+        self.assertEqual(ledger["requests"], 6)
+        self.assertEqual(len([x for x in FakeBackend.calls if x.url.path.endswith("chat/completions")]), 6)
+
+    def test_new_protocol_blocks_success_or_uncertain_replay_but_allows_changed_context(self):
+        self.config["execution_plan"] = "skill-map-discovery-v1"
+        self.app = gateway.create_app(self.config)
+        self.assertEqual(self.agent().status_code, 200)
+        # Changing transport or ignored sampling hints cannot disguise the same model request.
+        self.assertEqual(self.agent({**self.body(), "stream": True, "temperature": .01}).status_code, 409)
+        changed = {**self.body(), "messages": [{"role": "user", "content": "New context"}]}
+        self.assertEqual(self.agent(changed).status_code, 200)
+        class UncertainBackend(FakeBackend):
+            async def send(self, request, **kwargs):
+                if request.url.path.endswith("/tokenize"):
+                    return await super().send(request, **kwargs)
+                raise httpx.ReadTimeout("generation may have completed", request=request)
+        uncertain = {**self.body(), "messages": [{"role": "user", "content": "Uncertain request"}]}
+        with TestClient(self.app) as client, patch.object(gateway.httpx, "AsyncClient", UncertainBackend):
+            self.assertEqual(client.post("/runs/run-a/executions/execution-a/agent/v1/chat/completions",
+                                        json=uncertain).status_code, 502)
+        self.app = gateway.create_app(self.config)
+        self.assertEqual(self.agent(uncertain).status_code, 409)
 
     def test_backend_context_limit_is_respected(self):
         FakeBackend.token_result = {"count": 32, "max_model_len": 16384}
@@ -499,3 +720,91 @@ class AlignmentPaidQueueTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NativeContextPreflightTests(unittest.TestCase):
+    setUp = AlignmentGatewayTests.setUp
+    tearDown = AlignmentGatewayTests.tearDown
+    post = AlignmentGatewayTests.post
+    body = AlignmentGatewayTests.body
+    records = AlignmentGatewayTests.records
+
+    def preflight_route(self):
+        self.config.update(native_user_context_policy="user-batch-context-v1",
+                           native_evolution_read_policy="user-batch-context-v1",
+                           native_evolution_context_max_bytes=None)
+        self.app = gateway.create_app(self.config)
+        return "/runs/context-preflight-" + "a" * 32 + "/context-preflight/v1/chat/completions"
+
+    def test_preflight_always_terminates_before_generation_or_budget_reservation(self):
+        route = self.preflight_route()
+        for count in (32, 131072):
+            with self.subTest(count=count):
+                FakeBackend.calls = []
+                FakeBackend.token_count = count
+                with patch.object(gateway.LocalRequestBudget, "reserve", side_effect=AssertionError("reserved")), \
+                     patch.object(gateway.MediaRequestBudget, "reserve", side_effect=AssertionError("reserved")), \
+                     patch.object(gateway, "_main_request_attempt", side_effect=AssertionError("attempt ledger")):
+                    response = self.post(route, json=self.body())
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"]["code"], "context_preflight_complete")
+                self.assertEqual(response.headers["x-should-retry"], "false")
+                self.assertEqual(len(FakeBackend.calls), 1)
+                self.assertTrue(FakeBackend.calls[0].url.path.endswith("/tokenize"))
+                record = max(self.records(), key=lambda row: row["started_unix"])
+                self.assertEqual(record["purpose"], "context_preflight")
+                self.assertEqual(record["status"], "context_preflight_complete")
+                for key in ("upstream_attempted", "budget_reserved", "scientific_completion"):
+                    self.assertIs(record[key], False)
+                self.assertEqual(record["context_budget"]["prompt_tokens"], count)
+                folder = self.root / "runtime/api-evidence" / record["run_id"] / record["request_id"]
+                outgoing = json.loads((folder / "request.json").read_text())
+                self.assertEqual(outgoing["messages"], self.body()["messages"])
+                self.assertEqual(outgoing["tools"], self.body()["tools"])
+                self.assertEqual(record["preflight_request_sha256"], gateway.canonical_hash(outgoing))
+
+    def test_preflight_identity_cannot_escape_to_generation_or_summary_routes(self):
+        route = self.preflight_route()
+        invalid = ((route.replace("/context-preflight/v1", "/v1"), {}),
+                   (route.replace("context-preflight-" + "a" * 32, "night-other"), {}),
+                   (route.replace("chat/completions", "completions"), {}),
+                   (route, {"X-SharedSkill-Purpose": "native-summary"}))
+        for path, headers in invalid:
+            FakeBackend.calls = []
+            response = self.post(path, json=self.body(), headers=headers)
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(response.json()["error"]["code"], "context_preflight_scope_invalid")
+            self.assertEqual(FakeBackend.calls, [])
+        self.config.pop("native_user_context_policy")
+        self.config.pop("native_evolution_read_policy")
+        self.app = gateway.create_app(self.config)
+        self.assertEqual(self.post(route, json=self.body()).status_code, 409)
+        self.assertEqual(FakeBackend.calls, [])
+
+    def test_user_batch_fit_requires_full_native_probe_but_user_overflow_skips_it(self):
+        self.preflight_route()
+        from scripts.wildclawbench import environment
+        full = {"scope": "full_request", "prompt_tokens": 131000,
+                "context_limit": 131072, "reserved_output_tokens": 16384}
+        with patch.object(gateway.httpx, "AsyncClient", FakeBackend), \
+             patch.object(environment, "evolver_context_preflight", return_value=full) as probe:
+            result = asyncio.run(gateway.user_context_budget("Complete evidence.", self.root, self.config))
+            probe.assert_called_once_with("Complete evidence.", self.root, self.config)
+        self.assertEqual(result["scope"], "full_request")
+        self.assertEqual(result["prompt_tokens"], 131000)
+        self.assertEqual(result["assembled_user_message_check"]["prompt_tokens"], 32)
+        FakeBackend.token_count = 131072
+        with patch.object(gateway.httpx, "AsyncClient", FakeBackend), \
+             patch.object(environment, "evolver_context_preflight", side_effect=AssertionError("unnecessary probe")):
+            result = asyncio.run(gateway.user_context_budget("Too large.", self.root, self.config))
+        self.assertEqual(result["scope"], "assembled_user_message")
+        self.assertLess(result["remaining_tokens"], 0)
+
+    def test_preflight_tokenizer_failure_never_generates(self):
+        route = self.preflight_route()
+        FakeBackend.token_status = 503
+        response = self.post(route, json=self.body())
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.headers["x-should-retry"], "false")
+        self.assertEqual(len(FakeBackend.calls), 1)
+        self.assertFalse(self.records()[-1]["upstream_attempted"])

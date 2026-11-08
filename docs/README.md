@@ -11,6 +11,7 @@
 | 注入模式、数据字段和检测接口 | [轨迹注入接口](trajectory-injection.md) |
 | 通用服务与实验引擎的实现边界 | [系统架构](architecture.md) |
 | 新固定模板／模型改写对照的参数与结果 | [baseline](../experiments/baseline/README.md)、[ourmethod](../experiments/ourmethod/README.md) |
+| 9B局部编辑的数据入口、prompt诊断、完整输出与SFT／GRPO计划 | [RL实验定义](../experiments/RL/README.md) |
 | 旧社交实验的成绩与失败分析 | [baseline-v4 README](../experiments/skill-centric-wildclawbench/social-multiattack/user-batch/baseline-v4/README.md) |
 | 其他实验与任务映射 | [逐技能实验索引](../experiments/skill-centric-wildclawbench/README.md)、[根实验索引](../README.md#实验索引) |
 | 最早的30题对照、已终止或已替代的实验 | [历史实验索引](../experiments/archive/README.md) |

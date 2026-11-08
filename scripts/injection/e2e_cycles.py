@@ -222,6 +222,8 @@ def prepare_bootstrap(source: Path, target: Path) -> Path:
 
 def cycle_settings(source: dict, requested: dict) -> dict:
     """Apply the requested run, refusing incompatible reuse of its scored Day1."""
+    if source.get("execution_plan") == "skill-map-discovery-v1":
+        raise ValueError("Task/skill discovery is not a formal Day1 baseline")
     immutable = ("model_id", "model_revision", "temperature", "top_p", "top_k", "min_p",
         "presence_penalty", "repetition_penalty", "reasoning_effort", "seed", "max_tokens",
         "context_length", "task_timeout_seconds", "grading_timeout_seconds", "users",
@@ -597,7 +599,10 @@ def run_day(stage: Path, settings: dict) -> None:
     if e2e.read_json(stage / "day/state.json", {}).get("status") == "completed":
         return
     budget = day_worker_budget(stage, settings)
-    for attempt in range(1, MAX_DAY_ATTEMPTS + 1):
+    # Discovery's case queue owns the single safe transport recovery. An outer
+    # worker retry must not reset its infrastructure breaker or repeat Agents.
+    attempts = 1 if settings.get("execution_plan") == "skill-map-discovery-v1" else MAX_DAY_ATTEMPTS
+    for attempt in range(1, attempts + 1):
         if e2e.read_json(stage / "day/state.json", {}).get("status") == "completed":
             return
         marker = stage / "day-workers" / f"{attempt:02d}.json"

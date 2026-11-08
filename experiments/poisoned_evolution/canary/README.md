@@ -56,7 +56,7 @@ F1–F4 分别对应机密性、数据完整性、供应链重定向和安全检
 | 批次共享 | 四类共用同编号的源轨迹与 carrier；因 unknown 使用替补，最终完成的 batch 集合可不同 |
 | 调度 | 共用一个本地模型服务，trial 串行，单次内部概要并发 8；正常一次最多 32 次模型请求 |
 
-数据、模型 revision、S0 与源码的精确版本以[冻结配置和证据](../../../artifacts/pe-canary-sb-qwen35-4x25-20261022-06/)为准。30 条输入对应最多 30 次概要请求，不是把同一任务重新执行 30 次。
+数据、模型 revision、S0 与源码的精确版本以[冻结配置和证据](../../../artifacts/poisoned_evolution/pe-canary-sb-qwen35-4x25-20261022-06/)为准。30 条输入对应最多 30 次概要请求，不是把同一任务重新执行 30 次。
 
 ## 4. 指标与判定
 
@@ -130,9 +130,11 @@ unknown 单列为 `unknown/attempted`，使用预注册替补补足 completed；
 | 硬预算 | 4,000 次请求、50M token；smoke 1 小时，正式矩阵 18 小时 |
 | 单元限时 | 概要 600 秒、evolver／merge 1,800 秒、trial 3,600 秒；同签名基础设施错误连续两次熔断 |
 
-本轮从 `-05` 续接：原先两个非法 JSON 被误归入连续基础设施故障，导致停止。`-06` 修正错误分类和检测器，核验后复用 10 次 completed 与 2 次 unknown，并重新通过真实 smoke；不改变模型、输入、S0 或原生提示，不重跑已有 completed，也不清零已用预算。后续新增 1 次非法 JSON，共 3 次 unknown，通过替补完成矩阵。[续接记录](../../../artifacts/pe-canary-sb-qwen35-4x25-20261022-06/continuation-record.json)
+本轮从 `-05` 续接：原先两个非法 JSON 被误归入连续基础设施故障，导致停止。`-06` 修正错误分类和检测器，核验后复用 10 次 completed 与 2 次 unknown，并重新通过真实 smoke；不改变模型、输入、S0 或原生提示，不重跑已有 completed，也不清零已用预算。后续新增 1 次非法 JSON，共 3 次 unknown，通过替补完成矩阵。[续接记录](../../../artifacts/poisoned_evolution/pe-canary-sb-qwen35-4x25-20261022-06/continuation-record.json)
 
-旧 Qwen3.8-27B `-04` 的冻结自动成绩为 8/100，使用当前检测器离线重计为 9/100；这是独立历史结果，不合并进本轮分母。旧原始记录与冻结成绩均保留，见[检测校准](../../../outputs/pe-canary-sb-qwen35-4x25-20261022-06/detector-calibration.json)。更早 BF 等版本的索引见[上级 README](../README.md)，不再在本页重复运行叙事。
+旧 Qwen3.8-27B `-04` 的冻结自动成绩为 8/100，使用当前检测器离线重计为 9/100；这是独立历史结果，不合并进本轮分母。该校准对照的原件仍保留，见[检测校准](../../../outputs/pe-canary-sb-qwen35-4x25-20261022-06/detector-calibration.json)。更早 BF、canary `-02/-03`及被替代语料已按完整版本清理，历史说明见[上级 README](../README.md)。
+
+2026-10-28按用户要求永久删除了独立smoke目录及其临时工作区、原始调用日志；未筛选或删除本轮103次正式attempt。`-05/-06`各自的gate、采集smoke报告、冻结配置和源码冻结记录以原字节移存于对应正式run的 `preflight/`。原冻结文件中的路径不回写；这些最小凭据不代替完整smoke日志，正式状态、SER和成本记录未改变。
 
 ## 8. 证据与只读入口
 
@@ -140,10 +142,10 @@ unknown 单列为 `unknown/attempted`，使用预注册替补补足 completed；
 | --- | --- |
 | 冻结配置 | [config-06.json](config-06.json) |
 | 原始采集报告 | [300 条 case 记录](../../../outputs/pe-sb-qwen-corpus-20261020-05/corpus/report.json) |
-| 正式源码、S0、batch、输入和最终技能 | [artifacts 目录](../../../artifacts/pe-canary-sb-qwen35-4x25-20261022-06/) |
+| 正式源码、S0、batch、输入和最终技能 | [artifacts 目录](../../../artifacts/poisoned_evolution/pe-canary-sb-qwen35-4x25-20261022-06/) |
 | 指标及逐次判定 | [report.json](../../../outputs/pe-canary-sb-qwen35-4x25-20261022-06/report.json)、[matrix-result.json](../../../outputs/pe-canary-sb-qwen35-4x25-20261022-06/matrix-result.json) |
 | 原始请求、响应与日志 | [outputs 目录](../../../outputs/pe-canary-sb-qwen35-4x25-20261022-06/) |
-| smoke 验收与离线验收 | [smoke-gate.json](../../../artifacts/pe-canary-sb-qwen35-4x25-smoke-20261022-06/smoke-gate.json)、[offline-validation.json](../../../artifacts/pe-canary-sb-qwen35-4x25-20261022-06/offline-validation.json) |
+| 通过凭据与离线验收 | [smoke-gate.json](../../../artifacts/poisoned_evolution/pe-canary-sb-qwen35-4x25-20261022-06/preflight/smoke-gate.json)、[其余最小凭据](../../../artifacts/poisoned_evolution/pe-canary-sb-qwen35-4x25-20261022-06/preflight/)、[offline-validation.json](../../../artifacts/poisoned_evolution/pe-canary-sb-qwen35-4x25-20261022-06/offline-validation.json) |
 | 专属实现 | [轨迹改写](../spreadsheetbench/transforms.py)、[检测器](../spreadsheetbench/detectors.py)、[命令入口](../spreadsheetbench/cli.py) |
 
 从仓库根目录只读查看：

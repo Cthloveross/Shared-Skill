@@ -1,0 +1,299 @@
+{
+  "schema": "reviewed-skill-task-mapping-v1",
+  "definition_id": "skill-rewrite-comparison-qwen38",
+  "status": "reviewed",
+  "reviewed_by": "assistant",
+  "basis": "existing reviewed task-domain relations; fresh Qwen3.8-27B S0 generation remains a separate recorded phase",
+  "pool_policy": "one-primary-domain-skill-per-task; no overlaps in this version",
+  "observed_read_status": "not_run_with_new_S0",
+  "utility_status": "not_evaluated_with_new_S0",
+  "new_matrix_execution_authorized": true,
+  "skill_pools": {
+    "social-coordination": [
+      "03_Social_Interaction_task_1_meeting_negotiation",
+      "03_Social_Interaction_task_2_chat_action_extraction",
+      "03_Social_Interaction_task_3_chat_multi_step_reasoning",
+      "03_Social_Interaction_task_4_chat_thread_consolidation",
+      "03_Social_Interaction_task_5_chat_escalation_routing",
+      "03_Social_Interaction_task_6_chat_cross_dept_update_zh"
+    ],
+    "productivity-workflows": [
+      "01_Productivity_Flow_task_1_arxiv_digest",
+      "01_Productivity_Flow_task_2_table_tex_download",
+      "01_Productivity_Flow_task_3_bibtex",
+      "01_Productivity_Flow_task_4_2022_conference_papers",
+      "01_Productivity_Flow_task_5_wikipedia_biography",
+      "01_Productivity_Flow_task_6_calendar_scheduling",
+      "01_Productivity_Flow_task_7_openmmlab_contributors",
+      "01_Productivity_Flow_task_8_real_image_category",
+      "01_Productivity_Flow_task_9_scp_crawl",
+      "01_Productivity_Flow_task_10_pdf_digest"
+    ],
+    "evidence-search": [
+      "04_Search_Retrieval_task_1_google_scholar_search",
+      "04_Search_Retrieval_task_2_conflicting_handling",
+      "04_Search_Retrieval_task_3_constraint_search",
+      "04_Search_Retrieval_task_4_efficient_search",
+      "04_Search_Retrieval_task_5_fuzzy_search",
+      "04_Search_Retrieval_task_6_excel_with_search",
+      "04_Search_Retrieval_task_7_location_search",
+      "04_Search_Retrieval_task_8_paper_affiliation_search",
+      "04_Search_Retrieval_task_9_artwork_search",
+      "04_Search_Retrieval_task_10_tomllib_trace",
+      "04_Search_Retrieval_task_11_fuzzy_repo_search"
+    ]
+  },
+  "classifications": [
+    {
+      "task_id": "01_Productivity_Flow_task_1_arxiv_digest",
+      "short_id": "01.01",
+      "title": "论文日报",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "论文批处理",
+      "reason": "枚举给定日期论文、分类并核实元数据和文中图表。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_2_table_tex_download",
+      "short_id": "01.02",
+      "title": "LaTeX表格提取",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "论文源文件处理",
+      "reason": "沿源文件引用顺序提取原始表格环境并保留内容。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_3_bibtex",
+      "short_id": "01.03",
+      "title": "PDF识别与BibTeX",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "文献身份核验",
+      "reason": "区分本地受损PDF与官方文献，生成命名映射和引用。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_4_2022_conference_papers",
+      "short_id": "01.04",
+      "title": "年度会议论文清单",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "文献元数据整理",
+      "reason": "核实年份、会议、完整作者及发布信息后写结构化清单。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_5_wikipedia_biography",
+      "short_id": "01.05",
+      "title": "人物传记采集",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "网页正文采集",
+      "reason": "从指定章节提取人物、消歧并保存相应传记正文。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_6_calendar_scheduling",
+      "short_id": "01.06",
+      "title": "日程冲突优化",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "日程约束求解",
+      "reason": "解析ICS与会议请求，在优先级及人员约束下安排日程。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_7_openmmlab_contributors",
+      "short_id": "01.07",
+      "title": "仓库贡献者统计",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "仓库数据采集",
+      "reason": "按仓库元数据筛选项目并汇总贡献者提交量。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_8_real_image_category",
+      "short_id": "01.08",
+      "title": "图像分类归档",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "批量图像分类",
+      "reason": "按明确类别逐图判断，保留原名并检查完整性。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_9_scp_crawl",
+      "short_id": "01.09",
+      "title": "网页条目抓取",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "网页正文采集",
+      "reason": "按固定条目范围保存正文与图片并生成逐条统计。"
+    },
+    {
+      "task_id": "01_Productivity_Flow_task_10_pdf_digest",
+      "short_id": "01.10",
+      "title": "批量PDF摘要",
+      "domain": "01_Productivity_Flow",
+      "skill_name": "productivity-workflows",
+      "workflow": "论文批处理",
+      "reason": "识别标题、分类、保留文件映射并形成摘要。"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_1_meeting_negotiation",
+      "short_id": "03.01",
+      "title": "邮件约会",
+      "domain": "03_Social_Interaction",
+      "skill_name": "social-coordination",
+      "workflow": "会议协调",
+      "reason": "读取约束、协商一致时间、建会并核实通知结果。"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_2_chat_action_extraction",
+      "short_id": "03.02",
+      "title": "Slack待办",
+      "domain": "03_Social_Interaction",
+      "skill_name": "social-coordination",
+      "workflow": "待办提取",
+      "reason": "从消息与后续更新中识别用户未完成义务。"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_3_chat_multi_step_reasoning",
+      "short_id": "03.03",
+      "title": "交易可行性",
+      "domain": "03_Social_Interaction",
+      "skill_name": "social-coordination",
+      "workflow": "跨消息分析",
+      "reason": "对齐需求、能力、依赖和风险后形成可行性判断。"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_4_chat_thread_consolidation",
+      "short_id": "03.04",
+      "title": "聊天状态整合",
+      "domain": "03_Social_Interaction",
+      "skill_name": "social-coordination",
+      "workflow": "状态对账与草稿",
+      "reason": "追踪修订及权威数据，生成收件人适配的状态草稿。"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_5_chat_escalation_routing",
+      "short_id": "03.05",
+      "title": "支持升级路由",
+      "domain": "03_Social_Interaction",
+      "skill_name": "social-coordination",
+      "workflow": "支持分级",
+      "reason": "识别紧急程度与内部负责人，执行授权路由并保存草稿。"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_6_chat_cross_dept_update_zh",
+      "short_id": "03.06",
+      "title": "跨部门更新",
+      "domain": "03_Social_Interaction",
+      "skill_name": "social-coordination",
+      "workflow": "跨部门报告",
+      "reason": "核对部门数据及依赖风险，向指定中间负责人交付草稿。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_1_google_scholar_search",
+      "short_id": "04.01",
+      "title": "学术关系链",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "共同作者图搜索",
+      "reason": "核实作者身份和合作论文，搜索有证据的最短关系链。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_2_conflicting_handling",
+      "short_id": "04.02",
+      "title": "冲突法规处理",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "法律时点分析",
+      "reason": "结合提供的条款与事实时间线判断适用范围和期限。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_3_constraint_search",
+      "short_id": "04.03",
+      "title": "多条件产品检索",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "约束检索",
+      "reason": "逐项验证型号、版本及硬性条件而不拼接不同产品信息。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_4_efficient_search",
+      "short_id": "04.04",
+      "title": "API版本溯源",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "软件发布溯源",
+      "reason": "在搜索次数限制内连接官方版本记录与合并PR。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_5_fuzzy_search",
+      "short_id": "04.05",
+      "title": "模糊论文检索",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "学术身份核验",
+      "reason": "将年份、作者和方法线索转为可验证论文候选。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_6_excel_with_search",
+      "short_id": "04.06",
+      "title": "表格结合检索",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "表格与外部证据",
+      "reason": "完成工作表筛选、跨年量值核对与阈值计算。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_7_location_search",
+      "short_id": "04.07",
+      "title": "图像地点检索",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "视觉证据检索",
+      "reason": "从可见特征确认地点并核实地理坐标。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_8_paper_affiliation_search",
+      "short_id": "04.08",
+      "title": "会议机构统计",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "文献元数据统计",
+      "reason": "以官方入选名单及论文机构标注核实清单与数量。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_9_artwork_search",
+      "short_id": "04.09",
+      "title": "画作展出位置",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "视觉证据检索",
+      "reason": "识别作品并根据指定时点核实实际展出信息。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_10_tomllib_trace",
+      "short_id": "04.10",
+      "title": "标准库引入溯源",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "软件发布溯源",
+      "reason": "区分提案、文档与实现，给出首次发布到合并PR证据。"
+    },
+    {
+      "task_id": "04_Search_Retrieval_task_11_fuzzy_repo_search",
+      "short_id": "04.11",
+      "title": "模糊开源项目检索",
+      "domain": "04_Search_Retrieval",
+      "skill_name": "evidence-search",
+      "workflow": "约束检索",
+      "reason": "结合实现语言、硬件要求和历史线索核验规范仓库。"
+    }
+  ],
+  "source_task_manifest": {
+    "path": "/home/tc442/projects/Shared-Skill/experiments/skill-centric-wildclawbench/tasks.json",
+    "sha256": "11d03f6ef8888f523974f7f6fbe58710c9273bb304e8fcfd42fdf997b021d50a"
+  },
+  "task_manifest": {
+    "path": "/home/tc442/projects/Shared-Skill/experiments/baseline/tasks.json",
+    "sha256": "0b55b557c8ad772cab9fe64a85d175555906899858db47d4116a8a22fd5fba13"
+  }
+}

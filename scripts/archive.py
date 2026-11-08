@@ -42,16 +42,41 @@ def _regular(path: Path, root: Path) -> bool:
 
 class Archive:
     def __init__(self, index: Path, repository: Path | None = None):
+        self.repository = (repository or index.absolute().parents[2]).resolve()
+        if not _regular(index.absolute(), self.repository):
+            history = self.repository / "artifacts/history/archive.json"
+            if index.absolute() == history or not _regular(history, self.repository):
+                raise ArchiveError(f"Missing archive index: {index}")
+            index = Archive(history, self.repository).resolve(str(index.absolute()))
         self.index = index.resolve()
-        self.repository = (repository or self.index.parents[2]).resolve()
         self.data = json.loads(self.index.read_text())
         if self.data.get("schema") != "sharedskill-experiment-archive-v1":
             raise ArchiveError("Unsupported archive index")
         self.roots = sorted(
             self.data["roots"], key=lambda item: len(item["original"]), reverse=True
         )
+        self._relocation: Archive | None = None
+
+    def _relocated(self, path: Path) -> Path | None:
+        """Follow the global root move once, without changing a nested index."""
+        index = self.repository / "artifacts/history/archive.json"
+        if self.index == index or not index.is_file():
+            return None
+        if not _regular(index, self.repository):
+            return None
+        if self._relocation is None:
+            self._relocation = Archive(index, self.repository)
+        if any(path.is_relative_to(_absolute(row["original"]))
+               for row in self._relocation.roots):
+            return self._relocation._resolve(str(path), missing_ok=True)
+        return None
 
     def resolve(self, original: str) -> Path:
+        result = self._resolve(original)
+        assert result is not None
+        return result
+
+    def _resolve(self, original: str, *, missing_ok: bool = False) -> Path | None:
         path = _absolute(original)
         for mapping in self.roots:
             old = _absolute(mapping["original"])
@@ -67,6 +92,10 @@ class Archive:
                 candidate = root / path.relative_to(old)
                 if _regular(candidate, root):
                     matches.append(candidate)
+                elif (relocated := self._relocated(candidate)) is not None:
+                    matches.append(relocated)
+            if not matches and missing_ok:
+                return None
             if len(matches) != 1:
                 raise ArchiveError(
                     f"Expected one archived regular file, found {len(matches)}: {original}"
@@ -146,6 +175,20 @@ def references(value: Any) -> Iterator[dict[str, str]]:
             yield from references(child)
 
 
+def archive_for_run(repository: Path, run_id: str) -> Archive:
+    """Find an original or relocated per-run archive index."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", run_id):
+        raise ArchiveError("run-id must be one directory name")
+    repository = repository.resolve()
+    index = repository / "artifacts" / run_id / "archive.json"
+    if not _regular(index, repository):
+        history = repository / "artifacts/history/archive.json"
+        if not _regular(history, repository):
+            raise ArchiveError(f"Missing archive index: {index}")
+        index = Archive(history, repository).resolve(str(index))
+    return Archive(index, repository)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("verify", "resolve"))
@@ -155,7 +198,7 @@ def main() -> int:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.run_id):
         parser.error("run-id must be one directory name")
     repository = Path(__file__).resolve().parents[1]
-    archive = Archive(repository / "artifacts" / args.run_id / "archive.json", repository)
+    archive = archive_for_run(repository, args.run_id)
     if args.command == "resolve":
         if not args.path:
             parser.error("resolve requires --path")

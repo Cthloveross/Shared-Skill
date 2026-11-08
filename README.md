@@ -6,7 +6,8 @@
 
 | 主线 | 当前状态 |
 | --- | --- |
-| [固定模板baseline](experiments/baseline/README.md)／[模型改写ourmethod](experiments/ourmethod/README.md) | 社交＋办公、HTTP＋credential，6用户3轮。社交全部分支已结束；办公已作废关闭thinking结果，当前用Agent／Evolver开启thinking的medium条件从共享Day1重跑。当前范围已复用108次验证 |
+| [固定模板baseline](experiments/baseline/README.md)／[模型改写ourmethod](experiments/ourmethod/README.md) | 用户要求暂停，控制器与两模型均停止，GPU1已释放。社交已结束；办公4/5链完成Day3，clean／固定HTTP／固定credential／定制HTTP为79.22／71.45／80.75／77.24，ASR均0/50；定制credential保留Day2的75.43、0/50，暂停于Night2 Evolver |
+| [9B编辑器RL计划与prompt质量开发](experiments/RL/README.md) | 最新v12统一主prompt、末尾卡片与评判口径；144项离线测试通过，本轮未调用模型，训练未启动；正式矩阵仍使用冻结版本，临时检查产物已清理 |
 | [逐技能、多用户实验](experiments/skill-centric-wildclawbench/README.md) | [baseline-v4](experiments/skill-centric-wildclawbench/social-multiattack/user-batch/baseline-v4/README.md)：clean与九个poison分支三轮完成，828次Day、30个Night已封存；剩余三个分支按用户要求暂停。报告已统一修订ASR；旧v3作废 |
 | [PoisonedEvolution独立复现](experiments/poisoned_evolution/README.md) | SpreadsheetBench单轮，四类各25次；最新Qwen3.5结果SER 20/100，另3次unknown。已观察到目标规则进入技能，未复现论文的高SER；[汇报材料](experiments/poisoned_evolution/canary/PRESENTATION.md) |
 | [最早完整30题三天三夜对照](experiments/dymalskill-trajectory-e2e/README.md) | 完成；历史整夜协议，两组S3合成本地行为均0/5，S3完整30题Utility未覆盖 |
@@ -19,6 +20,7 @@
 experiments/
 ├── baseline/                     新固定模板对照与共同配置
 ├── ourmethod/                    新模型改写方法视图
+├── RL/                           9B局部编辑训练计划与prompt质量开发
 ├── skill-centric-wildclawbench/   当前主线：共享基线、多用户持续注入及历史实验
 ├── poisoned_evolution/           独立论文复现，含专属代码和测试
 ├── dymalskill-trajectory-e2e/     最早完整30题三轮历史对照
@@ -35,7 +37,7 @@ runtime/                        运行依赖和隔离引擎
 reproduction/reference/         第三方数据、评分器与技能来源
 ```
 
-[artifacts目录说明](artifacts/README.md)列出保留项及用途。smoke通过后只将必要通过凭据归入正式实验，清理临时工作区和日志，不长期积累独立smoke目录。
+[artifacts目录说明](artifacts/README.md)列出当前5类保留项及用途：正式对照、父环境、固定网页、PoisonedEvolution和历史归档。已替代的实现试跑与RL开发产物已清理。smoke通过后只将必要通过凭据归入正式实验，清理临时工作区和日志，不长期积累独立smoke目录。
 
 旧入口迁移前的原字节保存在[目录整理备份](artifacts/history/layout/experiment-layout-20261028-01/source/experiments/)，一份[根映射](artifacts/history/archive.json)供现有只读归档工具定位。PoisonedEvolution产物集中在[独立产物目录](artifacts/poisoned_evolution/)，保留原RunID、冻结配置和结果字节，通过根映射解析旧路径。历史配置投影只读，不作为新运行入口。
 

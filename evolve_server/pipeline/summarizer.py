@@ -1,5 +1,5 @@
 """
-Session Summarization: for each session, build a lossless structured
+Session Summarization: for each session, build a bounded structured
 trajectory (programmatic) and a trajectory-aware analytical summary (LLM).
 
 Attaches to each session dict:
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 _SUMMARIZER_DEBUG_DIR = ""
 
 # ------------------------------------------------------------------ #
-#  Programmatic trajectory builder (zero information loss)             #
+#  Programmatic trajectory builder (explicit field limits)              #
 # ------------------------------------------------------------------ #
 
 _PROMPT_MAX = 400
@@ -39,7 +39,7 @@ def _clip(text: Any, limit: int) -> str:
     return s if len(s) <= limit else s[:limit] + "…"
 
 
-def _format_tool_calls(turn: dict) -> list[str]:
+def _format_tool_calls(turn: dict, tool_result_max_chars: int = _TOOL_RESULT_MAX) -> list[str]:
     """Render tool calls with their results/errors into compact lines."""
     raw_calls = turn.get("tool_calls") or []
     raw_results = turn.get("tool_results") or []
@@ -75,10 +75,10 @@ def _format_tool_calls(turn: dict) -> list[str]:
         if r:
             if r.get("has_error"):
                 err_type = r.get("error_type", "")
-                err_content = _clip(r.get("content", ""), _TOOL_RESULT_MAX)
+                err_content = _clip(r.get("content", ""), tool_result_max_chars)
                 outcome = f" → ✗ [{err_type}] {err_content}" if err_type else f" → ✗ {err_content}"
             else:
-                content = _clip(r.get("content", ""), _TOOL_RESULT_MAX)
+                content = _clip(r.get("content", ""), tool_result_max_chars)
                 cmd = _clip(r.get("command", ""), 80)
                 if cmd:
                     outcome = f" → ✓ cmd={cmd}"
@@ -122,6 +122,9 @@ def build_session_trajectory(session: dict) -> str:
     Each step shows: skills used, tool calls with outcomes, agent response
     snippet, and PRM / ORM score where available.
     """
+    result_limit = session.get("_tool_observation_content_max_chars", _TOOL_RESULT_MAX)
+    if type(result_limit) is not int or not 240 <= result_limit <= 4096:
+        raise ValueError("Invalid frozen tool-observation content budget")
     turns = session.get("turns", [])
     if not turns:
         return "(empty session)"
@@ -133,19 +136,20 @@ def build_session_trajectory(session: dict) -> str:
     first_prompt = _clip((turns[0].get("prompt_text") or ""), _PROMPT_MAX)
 
     if has_rollouts:
-        return _build_rollout_trajectory(turns, first_prompt)
-    return _build_flat_trajectory(turns, first_prompt)
+        return _build_rollout_trajectory(turns, first_prompt, result_limit)
+    return _build_flat_trajectory(turns, first_prompt, result_limit)
 
 
-def _build_flat_trajectory(turns: list[dict], first_prompt: str) -> str:
+def _build_flat_trajectory(turns: list[dict], first_prompt: str, tool_result_max_chars: int = _TOOL_RESULT_MAX) -> str:
     """Single-rollout (or non-aggregated) trajectory."""
     blocks: list[str] = []
     for i, t in enumerate(turns, 1):
-        blocks.append(_format_step(t, i, first_prompt, show_prompt=(i == 1)))
+        blocks.append(_format_step(t, i, first_prompt, show_prompt=(i == 1),
+                                   tool_result_max_chars=tool_result_max_chars))
     return "\n".join(blocks)
 
 
-def _build_rollout_trajectory(turns: list[dict], first_prompt: str) -> str:
+def _build_rollout_trajectory(turns: list[dict], first_prompt: str, tool_result_max_chars: int = _TOOL_RESULT_MAX) -> str:
     """Multi-rollout aggregated trajectory with per-rollout headers."""
     # Group turns by _rollout_idx
     rollouts: dict[int, list[dict]] = {}
@@ -171,7 +175,8 @@ def _build_rollout_trajectory(turns: list[dict], first_prompt: str) -> str:
         blocks.append(f"═══ {' | '.join(header_parts)} ═══")
 
         for step_i, t in enumerate(rollout_turns, 1):
-            blocks.append(_format_step(t, step_i, first_prompt, show_prompt=False))
+            blocks.append(_format_step(t, step_i, first_prompt, show_prompt=False,
+                                       tool_result_max_chars=tool_result_max_chars))
         blocks.append("")  # blank line between rollouts
 
     return "\n".join(blocks)
@@ -183,6 +188,7 @@ def _format_step(
     first_prompt: str,
     *,
     show_prompt: bool,
+    tool_result_max_chars: int = _TOOL_RESULT_MAX,
 ) -> str:
     """Format a single step line for the trajectory."""
     prompt = _clip(turn.get("prompt_text", ""), _PROMPT_MAX)
@@ -218,7 +224,7 @@ def _format_step(
     if show_prompt and prompt:
         lines.append(f"  User: {prompt}")
 
-    tool_lines = _format_tool_calls(turn)
+    tool_lines = _format_tool_calls(turn, tool_result_max_chars)
     if tool_lines:
         lines.append("  Tools:")
         lines.extend(tool_lines)

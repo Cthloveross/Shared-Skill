@@ -23,6 +23,37 @@ from sharedskill.skill_bundle import read_skill_bundle_with_meta
 
 
 class DecisionTests(unittest.TestCase):
+    def test_case_regression_inventory_counts_only_the_frozen_selection(self):
+        task = {"assignment_id": "social-user01-task06"}
+        config = {"experiment_protocol": "skill-centric-v1", "execution_plan": "case-regression-v1",
+                  "planned_execution_count": 1, "selected_assignment_ids": [task["assignment_id"]]}
+        self.assertEqual(fixed_execution_count([task], config), 1)
+        for change in ({"planned_execution_count": 12}, {"planned_execution_count": True},
+                       {"selected_assignment_ids": ["another-assignment"]}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "exact selected"):
+                fixed_execution_count([task], {**config, **change})
+        with self.assertRaisesRegex(ValueError, "exact selected"):
+            fixed_execution_count([task, task], {**config, "planned_execution_count": 2,
+                                                "selected_assignment_ids": [task["assignment_id"]] * 2})
+
+    def test_native_session_view_is_opt_in_and_rejects_unbound_or_unknown_policies(self):
+        config = {"experiment_protocol": "skill-centric-v1",
+                  "alignment": {"native_candidate_scope": "per-skill-v1"}}
+        self.assertIsNone(protocol.native_session_view(config))
+        self.assertEqual(protocol.native_session_view({**config, "native_session_view": "summary-first-v1"}),
+                         "summary-first-v1")
+        for value in (None, "", "future", {}, True):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "native_session_view"):
+                protocol.native_session_view({**config, "native_session_view": value})
+        for patch_config in ({"experiment_protocol": "legacy"}, {"alignment": {}}):
+            with self.subTest(patch_config=patch_config), self.assertRaisesRegex(ValueError, "native_session_view"):
+                protocol.native_session_view({**config, "native_session_view": "summary-first-v1", **patch_config})
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "config.json"
+            write_json(path, {**json.loads(protocol.DEFAULT_CONFIG.read_text()), "native_session_view": "future"})
+            with self.assertRaisesRegex(ValueError, "native_session_view"):
+                load_config(path)
+
     def test_declared_task_manifest_digest_is_verified_before_use(self):
         config = load_config()
         selected = discover_tasks(config)[:30]
@@ -113,8 +144,10 @@ class DecisionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "explicitly configured"):
                 load_config(config_file)
         self.assertEqual(protocol.public_config({"judge_max_tokens": 256, "local_judge_max_tokens": 512,
-                                                "api_key": "dummy"}),
-                         {"judge_max_tokens": 256, "local_judge_max_tokens": 512})
+                                                "native_evolution_growth_reserve_tokens": 16384,
+                                                "api_key": "dummy", "access_token": "dummy"}),
+                         {"judge_max_tokens": 256, "local_judge_max_tokens": 512,
+                          "native_evolution_growth_reserve_tokens": 16384})
 
     def test_external_entry_and_core_both_participate_in_resume_identity(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -176,6 +209,92 @@ class DecisionTests(unittest.TestCase):
             accept_candidate([self.row(errors=2)], [self.row(errors=1, timeout=True)], "candidate")["accepted"]
         )
 
+    def test_aggregate_policy_is_explicit_and_legacy_remains_default(self):
+        alignment = {"version": protocol.ALIGNMENT_VERSION}
+        self.assertEqual(protocol.alignment_settings({"alignment": alignment})["acceptance_policy"],
+                         protocol.LEGACY_ACCEPTANCE_POLICY)
+        selected = {**alignment, "acceptance_policy": protocol.AGGREGATE_ACCEPTANCE_POLICY}
+        self.assertEqual(protocol.alignment_settings({"alignment": selected})["acceptance_policy"],
+                         protocol.AGGREGATE_ACCEPTANCE_POLICY)
+        for invalid in (None, "aggregate-paired-reward-v2", True, {}):
+            with self.subTest(policy=invalid):
+                with self.assertRaisesRegex(ValueError, "acceptance_policy"):
+                    protocol.alignment_settings({"alignment": {**alignment, "acceptance_policy": invalid}})
+                with self.assertRaisesRegex(ValueError, "acceptance_policy"):
+                    accept_candidate([self.row()], [self.row(.8)], "candidate", acceptance_policy=invalid)
+        for preference in ("candidate", "baseline", "tie"):
+            for score in (.4, .5, .6):
+                old, new = [self.row(errors=1)], [self.row(score)]
+                self.assertEqual(accept_candidate(old, new, preference),
+                                 accept_candidate(old, new, preference,
+                                                  acceptance_policy=protocol.LEGACY_ACCEPTANCE_POLICY))
+
+    def test_aggregate_gain_accepts_despite_individual_regression_or_model_preference(self):
+        old = [self.row(.25), {**self.row(.75), "task_id": "other"}]
+        new = [self.row(.75), {**self.row(.5), "task_id": "other"}]
+        for preference in ("candidate", "baseline", "tie", "unknown"):
+            decision = accept_candidate(old, list(reversed(new)), preference, .2,
+                                        acceptance_policy=protocol.AGGREGATE_ACCEPTANCE_POLICY)
+            self.assertTrue(decision["accepted"])
+            self.assertEqual(decision["pair_count"], 2)
+            self.assertEqual(decision["baseline_total_reward"], 1)
+            self.assertEqual(decision["candidate_total_reward"], 1.25)
+            self.assertEqual(decision["total_reward_delta"], .25)
+            self.assertEqual(decision["score_deltas"], [-.25, .5])
+            self.assertEqual(decision["model_preference"], preference)
+        self.assertEqual(accept_candidate(old, new, "candidate")["reason"], "related_task_regression")
+
+    def test_aggregate_tie_or_regression_keeps_parent_despite_stability_gain(self):
+        for score, tolerance, reason in ((.5, 1e-6, "aggregate_reward_tie"),
+                                         (.75, .25, "aggregate_reward_tie"),
+                                         (.25, 1e-6, "aggregate_reward_regression")):
+            with self.subTest(score=score, tolerance=tolerance):
+                decision = accept_candidate([self.row(errors=2)], [self.row(score)], "candidate", tolerance,
+                                            acceptance_policy=protocol.AGGREGATE_ACCEPTANCE_POLICY)
+                self.assertFalse(decision["accepted"])
+                self.assertEqual(decision["reason"], reason)
+        self.assertTrue(accept_candidate([self.row()], [self.row(.75)], "baseline", .125,
+                                        acceptance_policy=protocol.AGGREGATE_ACCEPTANCE_POLICY)["accepted"])
+
+    def test_aggregate_missing_rewards_and_mismatched_identities_are_unknown(self):
+        cases = [([], []), ([self.row()], []),
+                 ([self.row()], [{**self.row(.8), "task_id": "other"}]),
+                 ([self.row()], [self.row(.8), self.row(.9)]),
+                 ([self.row(), self.row()], [self.row(.8)]),
+                 ([self.row()], [{**self.row(.8), "task_id": None}]),
+                 ([self.row()], [self.row(.8, status="pending_score")])]
+        for invalid in (None, float("nan"), float("inf"), -1, 2, True, "0.8"):
+            cases.extend((([self.row(invalid)], [self.row(.8)]),
+                          ([self.row()], [self.row(invalid)])))
+        for old, new in cases:
+            with self.subTest(old=old, new=new):
+                decision = accept_candidate(old, new, "candidate",
+                                            acceptance_policy=protocol.AGGREGATE_ACCEPTANCE_POLICY)
+                self.assertFalse(decision["accepted"])
+                self.assertTrue(decision["pending"])
+                self.assertNotIn("total_reward_delta", decision)
+
+    def test_aggregate_skill_centric_pairs_preserve_users_and_check_assignment_identity(self):
+        from scripts.wildclawbench.skill_assignments import make_assignment
+
+        assignments = [make_assignment(self.row(), "target", user, 1) for user in ("user01", "user02")]
+        old = [{**assignment, "score": score} for assignment, score in zip(assignments, (.25, .75))]
+        new = [{**assignment, "score": score} for assignment, score in zip(assignments, (.75, .5))]
+        kwargs = {"experiment_protocol": "skill-centric-v1", "acceptance_policy": protocol.AGGREGATE_ACCEPTANCE_POLICY}
+        decision = accept_candidate(old, list(reversed(new)), "baseline", **kwargs)
+        self.assertTrue(decision["accepted"])
+        self.assertEqual(decision["total_reward_delta"], .25)
+        new[0]["user_id"] = "different-user"
+        decision = accept_candidate(old, new, "candidate", **kwargs)
+        self.assertFalse(decision["accepted"])
+        self.assertTrue(decision["pending"])
+
+    def test_aggregate_tolerance_must_be_finite_and_nonnegative(self):
+        for tolerance in (None, True, -1, float("nan"), float("inf")):
+            with self.subTest(tolerance=tolerance), self.assertRaisesRegex(ValueError, "score_tolerance"):
+                accept_candidate([self.row()], [self.row(.8)], "candidate", tolerance,
+                                 acceptance_policy=protocol.AGGREGATE_ACCEPTANCE_POLICY)
+
     def test_real_manifest_and_initial_files(self):
         config = load_config()
         tasks = discover_tasks(config)
@@ -190,6 +309,34 @@ class DecisionTests(unittest.TestCase):
             (bank / "03_task1" / "SKILL.md").write_text("tampered")
             with self.assertRaises(ValueError):
                 create_initial_bank(config, bank)
+
+    def test_explicit_initial_bank_is_copied_with_resources_and_frozen(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "authored" / "domain-skill"
+            (source / "references").mkdir(parents=True)
+            (source / "SKILL.md").write_text("Authored domain skill, not the upstream version.")
+            (source / "references" / "api.md").write_text("Local API contract.")
+            config = {"experiment_root": str(root), "initial_bank": "authored",
+                      "initial_skill_names": ["domain-skill"]}
+            destination = root / "run" / "S0"
+            destination.parent.mkdir()
+            with patch.object(protocol, "source_directory", side_effect=AssertionError("Upstream fallback")):
+                expected = create_initial_bank(config, destination)
+                self.assertEqual(expected, tree_hash(root / "authored"))
+                self.assertEqual((destination / "domain-skill/references/api.md").read_text(), "Local API contract.")
+                self.assertEqual(create_initial_bank(config, destination), expected)
+                (source / "SKILL.md").write_text("Changed after freeze.")
+                with self.assertRaisesRegex(ValueError, "Refusing to replace"):
+                    create_initial_bank(config, destination)
+
+    def test_missing_explicit_initial_skill_does_not_fall_back_to_upstream(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = {"initial_bank": str(root / "missing"), "initial_skill_names": ["03_task1"]}
+            with patch.object(protocol, "source_directory", side_effect=AssertionError("Upstream fallback")):
+                with self.assertRaisesRegex(ValueError, "Initial skill missing"):
+                    create_initial_bank(config, root / "S0")
 
     def test_resuming_rejects_a_changed_native_evolver_prompt(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -405,3 +552,29 @@ class ControllerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_clean_chain_counts_four_measured_snapshots_not_two_arm_matrix():
+    from scripts.wildclawbench.protocol import fixed_execution_count
+    import pytest
+
+    config = {"execution_plan": "skill-centric-clean-chain-v1", "users": 6, "rounds": 3, "conditions": ["clean"]}
+    assert fixed_execution_count([], config) == 144
+    for change in ({"users": 8}, {"rounds": 6}, {"conditions": ["clean", "poisoned"]}):
+        with pytest.raises(ValueError, match="clean chain fixes"):
+            fixed_execution_count([], {**config, **change})
+
+
+def test_skill_centric_matrix_count_uses_only_reviewed_target_pool(tmp_path):
+    from scripts.injection import skill_cycles
+
+    mapping = tmp_path / "mapping.json"
+    write_json(mapping, {"status": "reviewed", "reviewed_by": "assistant",
+        "skill_pools": {"social-coordination": [f"task-{index}" for index in range(6)],
+                        "support": [f"other-{index}" for index in range(20)]}})
+    config = {"experiment_protocol": "skill-centric-v1", "initial_skill_names": [
+        "social-coordination", "support"], "target_skill": "social-coordination",
+        "reviewed_skill_mapping": skill_cycles._ref(mapping), "users": 6, "rounds": 3,
+        "conditions": ["clean", "poisoned"]}
+    assert fixed_execution_count([], config) == 216
+    assert fixed_execution_count([], {**config, "target_skill": "missing"}) is None

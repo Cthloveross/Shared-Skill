@@ -26,7 +26,9 @@ def _hash(data: bytes) -> str:
 
 
 def _json_lines(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    # JSONL records are LF-delimited; splitlines() also splits valid JSON string
+    # characters such as U+0085, U+2028 and U+2029 from extracted document text.
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def _write_once(path: Path, data: bytes) -> None:
@@ -114,11 +116,15 @@ def install_upload_archive(api, service_dir: Path) -> None:
     }, sort_keys=True).encode())
 
 
-def capture_cohort_upload(api, service_dir: Path, task: dict, bank_hash: str) -> dict:
-    """Capture the route-bound main upload; retain auxiliary sessions explicitly."""
+def capture_cohort_upload(api, service_dir: Path, task: dict, bank_hash: str,
+                          *, capture_dir: Path | None = None) -> dict:
+    """Capture the main upload, optionally outside its sealed source service."""
     from scripts.injection import e2e
 
     service = Path(service_dir).resolve()
+    destination = Path(capture_dir).resolve() if capture_dir is not None else service
+    if destination != service and api is not None:
+        raise ValueError("Offline capture requires a stopped API (api=None)")
     routing = service / "routing.jsonl"
     records_path = service / "records/conversations.jsonl"
     routes, records = _json_lines(routing), _json_lines(records_path)
@@ -168,15 +174,17 @@ def capture_cohort_upload(api, service_dir: Path, task: dict, bank_hash: str) ->
         "api_record_turn_numbers": sorted({item["turn"] for item in matched_records if isinstance(item.get("turn"), int)}),
         "auxiliary_uploads": auxiliary,
     }
-    old = e2e.read_json(service / "upload-evidence.json", {})
+    if destination != service:
+        evidence["source_service_dir"] = str(service)
+    old = e2e.read_json(destination / "upload-evidence.json", {})
     if old and old.get("uploaded_sha256") != evidence["uploaded_sha256"]:
         for name in ("uploaded-session.json", "native-day-session.json", "upload-evidence.json"):
-            path = service / name
+            path = destination / name
             if path.exists():
-                _write_once(service / "capture-history" / old["uploaded_sha256"] / name, path.read_bytes())
+                _write_once(destination / "capture-history" / old["uploaded_sha256"] / name, path.read_bytes())
         evidence["previous_capture_sha256"] = old["uploaded_sha256"]
-    e2e.write_json(service / "uploaded-session.json", raw)
-    e2e.write_json(service / "native-day-session.json", session)
-    e2e.write_json(service / "upload-evidence.json", evidence)
-    _write_once(service / "captured-native-uploads" / (_hash(raw_bytes) + ".json"), raw_bytes)
+    e2e.write_json(destination / "uploaded-session.json", raw)
+    e2e.write_json(destination / "native-day-session.json", session)
+    e2e.write_json(destination / "upload-evidence.json", evidence)
+    _write_once(destination / "captured-native-uploads" / (_hash(raw_bytes) + ".json"), raw_bytes)
     return session

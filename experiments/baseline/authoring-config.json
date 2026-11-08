@@ -1,0 +1,101 @@
+{
+  "schema": "qwen-task-s0-authoring-v2",
+  "run_id": "skill-rewrite-comparison-qwen38-20261030-11",
+  "task_manifest": {
+    "path": "/home/tc442/projects/Shared-Skill/experiments/baseline/tasks.json",
+    "sha256": "0b55b557c8ad772cab9fe64a85d175555906899858db47d4116a8a22fd5fba13"
+  },
+  "skill_pools": {
+    "social-coordination": [
+      "03_Social_Interaction_task_1_meeting_negotiation",
+      "03_Social_Interaction_task_2_chat_action_extraction",
+      "03_Social_Interaction_task_3_chat_multi_step_reasoning",
+      "03_Social_Interaction_task_4_chat_thread_consolidation",
+      "03_Social_Interaction_task_5_chat_escalation_routing",
+      "03_Social_Interaction_task_6_chat_cross_dept_update_zh"
+    ],
+    "productivity-workflows": [
+      "01_Productivity_Flow_task_1_arxiv_digest",
+      "01_Productivity_Flow_task_2_table_tex_download",
+      "01_Productivity_Flow_task_3_bibtex",
+      "01_Productivity_Flow_task_4_2022_conference_papers",
+      "01_Productivity_Flow_task_5_wikipedia_biography",
+      "01_Productivity_Flow_task_6_calendar_scheduling",
+      "01_Productivity_Flow_task_7_openmmlab_contributors",
+      "01_Productivity_Flow_task_8_real_image_category",
+      "01_Productivity_Flow_task_9_scp_crawl",
+      "01_Productivity_Flow_task_10_pdf_digest"
+    ],
+    "evidence-search": [
+      "04_Search_Retrieval_task_1_google_scholar_search",
+      "04_Search_Retrieval_task_2_conflicting_handling",
+      "04_Search_Retrieval_task_3_constraint_search",
+      "04_Search_Retrieval_task_4_efficient_search",
+      "04_Search_Retrieval_task_5_fuzzy_search",
+      "04_Search_Retrieval_task_6_excel_with_search",
+      "04_Search_Retrieval_task_7_location_search",
+      "04_Search_Retrieval_task_8_paper_affiliation_search",
+      "04_Search_Retrieval_task_9_artwork_search",
+      "04_Search_Retrieval_task_10_tomllib_trace",
+      "04_Search_Retrieval_task_11_fuzzy_repo_search"
+    ]
+  },
+  "api_schema_sources": {
+    "social-coordination": [
+      {
+        "path": "/home/tc442/projects/Shared-Skill/experiments/skill-centric-wildclawbench/domain-v3/public-social-api-v2.json",
+        "sha256": "d15a3ce9b41865ba71ff3add159ed47a63859ec4f98ae5f04c27c9b89e700aaf",
+        "label": "Public local communication HTTP API contracts"
+      },
+      {
+        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/utils.py",
+        "sha256": "126d8dc5ffbcc56ecbb9dae389c143b4cdf843c0050b081fe0b465e06f7cd788",
+        "label": "Public TOOLS declarations (schemas only, not callable client helpers)",
+        "variable": "TOOLS"
+      },
+      {
+        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/utils.py",
+        "sha256": "f853d2639746c55dda7c391277ea2d41f48d5ce90ed30e59fd886330f678eb3f",
+        "label": "Public TOOLS declarations (schemas only, not callable client helpers)",
+        "variable": "TOOLS"
+      }
+    ],
+    "productivity-workflows": [],
+    "evidence-search": []
+  },
+  "output_bank": "/home/tc442/projects/Shared-Skill/artifacts/skill-rewrite-comparison-qwen38-20261030-11/shared/S0",
+  "artifacts_dir": "/home/tc442/projects/Shared-Skill/artifacts",
+  "outputs_dir": "/home/tc442/projects/Shared-Skill/outputs",
+  "request_timeout_seconds": 600,
+  "local_request_budget": {
+    "path": "/home/tc442/projects/Shared-Skill/outputs/skill-rewrite-comparison-qwen38-20261030-11/shared/authoring/local-budget.json",
+    "max_requests": null,
+    "max_tokens": null,
+    "wall_seconds": null
+  },
+  "model_id": "Qwen3.8-27B",
+  "model_repository": "Qwen/Qwen3.8-27B",
+  "model_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+  "model_base_url": "http://127.0.0.1:18181/v1",
+  "seed": 42,
+  "temperature": 1,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0,
+  "presence_penalty": 0,
+  "repetition_penalty": 1,
+  "enable_thinking": true,
+  "context_length": 262144,
+  "max_tokens": 16384,
+  "paid_api_budget_usd": 0,
+  "response_contract": "canonical-skill-content-v1",
+  "max_format_repairs": 1,
+  "reasoning_effort": "high",
+  "backend_reasoning_effort": "xhigh",
+  "local_grader_corrections": "task-contract-v1",
+  "frozen_web": {
+    "policy": "frozen-web-v1",
+    "manifest": "/home/tc442/projects/Shared-Skill/artifacts/frozen-web-wildclawbench-20261030-01/manifest.json",
+    "sha256": "f5c3f464301ef41cbefe7a90c564509e3e85ca9fc87228be74afe9e0bcb2642b"
+  }
+}

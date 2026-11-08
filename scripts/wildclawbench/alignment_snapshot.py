@@ -35,6 +35,9 @@ _EVIDENCE = (
     "shared-skill-names.json",
     "openclaw-config.json",
     "local-tools.md",
+    "frozen-web-evidence.json",
+    "frozen-web-requests.jsonl",
+    "agent-search-count.json",
 )
 
 

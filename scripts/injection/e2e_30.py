@@ -483,8 +483,17 @@ def run_day_task(run_dir: Path, settings: dict, task: dict, task_runtime,
     if previous_attempt:
         metadata["previous_attempt"] = previous_attempt
     e2e.write_json(state_path, {"status": "started", "at": e2e.now(), "task_id": task["task_id"], **metadata})
+    api_stop_attempted = False
     try:
         config = copy.deepcopy(settings)
+        if settings.get("execution_plan") == "skill-map-discovery-v1":
+            # Exploration uses each official task's Agent time limit, not the
+            # short engineering-smoke limit from the parent configuration.
+            limit = task.get("timeout_seconds")
+            if type(limit) is not int or limit <= 0:
+                raise ValueError("Discovery requires each official task timeout")
+            config.update(task_timeout_seconds=limit, grading_timeout_seconds=300,
+                          case_timeout_seconds=limit + 360)
         if resilient_runner.enabled(config):
             budget = resilient_runner.active_budget(config)
             if budget is not None:
@@ -513,7 +522,11 @@ def run_day_task(run_dir: Path, settings: dict, task: dict, task_runtime,
             e2e.write_json(state_path, {"status": "started", "at": e2e.now(), "task_id": task["task_id"], **metadata})
             result = task_runtime.execute_task(task["task_id"], run_dir / "banks/S0", output, config)
         e2e.write_json(output / "experiment-result.json", result)
-        session = cohort_uploads.capture_cohort_upload(api, service_dir, task, tree_hash(run_dir / "banks/S0"))
+        # Runtime scoring can finish while the proxy is still writing its final
+        # record. Drain the actual writer before reading JSONL or native uploads.
+        api_stop_attempted = True
+        e2e.stop_api(api)
+        session = cohort_uploads.capture_cohort_upload(None, service_dir, task, tree_hash(run_dir / "banks/S0"))
         session["outcome"] = {"score": result.get("score"), "timed_out": bool(result.get("timed_out")),
                               "tool_errors": int(result.get("tool_errors") or 0)}
         e2e.write_json(service_dir / "native-day-session.json", session)
@@ -547,7 +560,7 @@ def run_day_task(run_dir: Path, settings: dict, task: dict, task_runtime,
         e2e.write_json(state_path, state)
         return e2e.read_json(state_path), None
     finally:
-        if "api" in locals():
+        if "api" in locals() and not api_stop_attempted:
             e2e.stop_api(api)
 
 

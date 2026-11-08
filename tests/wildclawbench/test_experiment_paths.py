@@ -1,6 +1,7 @@
 """Independent experiment state and read-only shared caches; no real services."""
 
 import json
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -171,3 +172,68 @@ def test_explicit_legacy_daemon_reuse_performs_only_inspection(tmp_path, monkeyp
     assert result['read_only_inspection'] and result['existing_daemon_reused']
     assert not (Path(config['runtime_dir']) / 'docker').exists()
     assert all(args[1] in {'inspect', 'info', 'image'} for args in commands)
+
+
+def locked_config(tmp_path):
+    config = config_for(tmp_path)
+    directory = tmp_path / "frozen-environment"
+    directory.mkdir()
+    sources = {"requirements.lock": "fastapi==1.0\n", "Dockerfile": "FROM sha256:base\n"}
+    record = {"policy": environment.LOCKED_TASK_ENVIRONMENT, "image_id": "sha256:" + "a" * 64}
+    for name, text in sources.items():
+        (directory / name).write_text(text)
+        record[name + "_sha256"] = hashlib.sha256(text.encode()).hexdigest()
+    (directory / "manifest.json").write_text(json.dumps(record))
+    config["task_environment"] = {"policy": environment.LOCKED_TASK_ENVIRONMENT,
+                                  "manifest": str(directory / "manifest.json")}
+    return config, directory, record
+
+
+def test_locked_image_uses_frozen_identity_and_run_local_metadata(tmp_path):
+    config, directory, record = locked_config(tmp_path)
+    assert environment.task_image({}) == environment.TASK_IMAGE
+    assert environment.task_image(config) == record["image_id"]
+    assert environment.image_metadata_path(config, "image-skill-inventory.json") == directory / "image-skill-inventory.json"
+    config["task_image_id"] = "sha256:" + "b" * 64
+    with pytest.raises(ValueError, match="frozen execution image"):
+        environment.task_image(config)
+
+
+def test_locked_image_source_changes_are_rejected(tmp_path):
+    config, directory, _ = locked_config(tmp_path)
+    (directory / "requirements.lock").write_text("fastapi==2.0\n")
+    with pytest.raises(ValueError, match="source changed"):
+        environment.task_image(config)
+
+
+def test_locked_manifest_digest_is_part_of_execution_contract(tmp_path):
+    config, directory, record = locked_config(tmp_path)
+    manifest = directory / "manifest.json"
+    config["task_environment"]["sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    assert environment.task_image(config) == record["image_id"]
+    record["image_id"] = "sha256:" + "b" * 64
+    manifest.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="manifest changed"):
+        environment.task_image(config)
+
+
+def test_locked_warmup_only_removes_official_unpinned_dependency_install(tmp_path):
+    config, _, _ = locked_config(tmp_path)
+    source = "pip install -q fastapi uvicorn 2>/dev/null\nexport FIXTURES=/tmp/input\npython3 server.py &\nrm /tmp/input"
+    actual, omitted = environment.task_warmup(source, config)
+    assert omitted == ["pip install -q fastapi uvicorn 2>/dev/null"]
+    assert actual == "export FIXTURES=/tmp/input\npython3 server.py &\nrm /tmp/input"
+    assert environment.task_warmup(source, {}) == (source, [])
+    with pytest.raises(ValueError, match="Unpinned install"):
+        environment.task_warmup("pip install another-package", config)
+
+
+def test_completed_locked_image_is_reused_without_building(tmp_path, monkeypatch):
+    config, _, record = locked_config(tmp_path)
+    calls = []
+    def inspect(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, json.dumps([{"Id": record["image_id"]}]), "")
+    monkeypatch.setattr(environment, "_run", inspect)
+    assert environment.prepare_locked_image(config) == record
+    assert calls == [["docker", "image", "inspect", record["image_id"]]]

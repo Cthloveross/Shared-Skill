@@ -14,7 +14,7 @@ class ReadEvidenceTest(unittest.TestCase):
             bank = root / "bank"
             skill = bank / "example" / "SKILL.md"
             skill.parent.mkdir(parents=True)
-            body = "---\nname: example\ndescription: Example\n---\nFull body\n"
+            body = "---\nname: example\ndescription: Example\n---\nFull\u0085body\u2028with\u2029Unicode\n"
             skill.write_text(body)
             binding = prepare_binding({"runtime_dir": str(root / "runtime"), "protocol_hash": "f" * 64},
                                       "test", "execution", bank)
@@ -34,8 +34,10 @@ class ReadEvidenceTest(unittest.TestCase):
                     {"message": {"role": "toolResult", "toolCallId": call_id, "isError": error,
                         "content": [{"type": "text", "text": text}]}},
                 ])
-            (root / "chat.jsonl").write_text("\n".join(json.dumps(row) for row in records))
+            (root / "chat.jsonl").write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in records),
+                                           encoding="utf-8")
             result = session(root, {"task_id": "task", "prompt": "prompt"})
+            self.assertEqual(result["messages"], records)
             self.assertEqual(len(result["skill_read_attempts"]), 4)
             self.assertEqual(len(result["actual_skill_reads"]), 3)
             self.assertEqual(len(result["full_shared_skill_reads"]), 1)

@@ -109,7 +109,7 @@ def preflight_candidate_bank(bank_dir, candidate, config):
         expected = inspect_bank(bank_dir)
         record['bank_sha256'] = expected['bank_sha256']
         docker(config, 'run', '--detach', '--name', name, *environment.provider_network_args(),
-               environment.TASK_IMAGE, 'tail', '-f', '/dev/null', timeout=120)
+               environment.task_image(config), 'tail', '-f', '/dev/null', timeout=120)
         docker(config, 'exec', name, 'mkdir', '-p', '/tmp_workspace', '/root/skills')
         install_bank(name, bank_dir, config)
         configuration = output / 'openclaw-config.json'

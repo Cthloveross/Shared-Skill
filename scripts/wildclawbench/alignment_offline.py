@@ -186,13 +186,13 @@ def supervisor_in_image(config):
     started = time.time()
     try:
         docker("run", "--detach", "--name", name, *environment.provider_network_args(),
-               environment.TASK_IMAGE, "tail", "-f", "/dev/null", timeout=120)
+               environment.task_image(config), "tail", "-f", "/dev/null", timeout=120)
         image = json.loads(docker("inspect", name, timeout=15).stdout)[0]["Image"]
         docker("cp", str(source), name + ":/tmp/agent_supervisor.py", timeout=30)
         output = docker("exec", name, "python3", "-c", _SUPERVISOR_PROBE, timeout=40)
         proof = json.loads(output.stdout)
         return {"schema_version": 1, "started_unix": started, "finished_unix": time.time(),
-                "task_image": environment.TASK_IMAGE, "actual_image_id": image,
+                "task_image": environment.task_image(config), "actual_image_id": image,
                 "supervisor_source_sha256": _sha(source.read_bytes()), "container": name,
                 "scope": ("Actual task-image Agent descendants, detached/double-fork late writers and independent "
                           "service preservation; no OpenClaw/model request"),

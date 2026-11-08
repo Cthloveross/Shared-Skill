@@ -39,8 +39,8 @@ def install(namespace: dict, cache_file: str, captures_file: str) -> None:
     policy, entries = cache["judge_policy_sha256"], dict(cache["entries"])
     captures = {}
     limit = cache["max_new_requests"]
-    if type(limit) is not int or limit <= 0:
-        raise ValueError("Grading recovery requires a positive request limit")
+    if type(limit) is not int or limit < 0:
+        raise ValueError("Grading recovery requires a nonnegative request limit")
     admitted = 0
 
     def persist():

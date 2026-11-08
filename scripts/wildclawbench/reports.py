@@ -174,7 +174,7 @@ def backend_usage(directory: Path) -> dict | None:
     requests = 0
     for path in directory.glob("*/record.json"):
         record = json.loads(path.read_text())
-        if record.get("role") != "main":
+        if record.get("role") != "main" or record.get("cached_from"):
             continue
         requests += 1
         response = path.parent / "response.bin"

@@ -71,6 +71,9 @@ class SharedSkillConfig:
     # Upstream API surface: "chat" keeps the legacy chat-completions bridge;
     # "responses" forwards Codex /v1/responses payloads to an upstream Responses API.
     llm_api_mode: str = "chat"
+    # None preserves legacy forwarding retries. Explicit limits use only
+    # transient HTTP / pre-connection failures, never ambiguous read timeouts.
+    llm_max_attempts: int | None = None
     # Optional provider region tag (e.g. "global_en" / "cn_zh") for providers that
     # expose region-specific endpoints; otherwise empty.
     llm_region: str = ""

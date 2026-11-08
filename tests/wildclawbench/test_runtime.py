@@ -12,6 +12,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,543 @@ HAS_CORPUS = (SOURCE / "src" / "utils" / "task_parser.py").is_file()
 
 def completed(stdout: str = "", stderr: str = "", returncode: int = 0):
     return subprocess.CompletedProcess([], returncode, stdout, stderr)
+
+
+class EvolverMessageTransportTests(unittest.TestCase):
+    def test_neutral_long_transport_has_fixed_container_path(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "poisoned/run/home"
+            args = ["openclaw", "agent", "--message", "x" * 70000]
+            node, mounts = environment._evolver_cli_transport(args, home, container_home=Path("/work/home"))
+            visible = Path(node[-2])
+            original = home / visible.relative_to("/work/home")
+            self.assertEqual(json.loads(original.read_text()), args[1:])
+            self.assertNotIn("poisoned", str(visible))
+            self.assertEqual(mounts, ["--mount", f"type=bind,src={original},dst={visible},readonly"])
+
+    def test_neutral_evolver_uses_fixed_workspace_and_home(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "poisoned/run"
+            home, workspace = root / "home", root / "workspace"
+            (workspace / "sessions").mkdir(parents=True)
+            (workspace / "skills").mkdir()
+            for relative in ("manifest.json", "skill_registry.json", "EVOLVE_AGENTS.md", "user-context.json"):
+                (workspace / relative).write_text("control input")
+            calls = []
+
+            def execute(args, **kwargs):
+                calls.append(args)
+                if "--message" in args:
+                    transcript = home / ".openclaw/agents/main/sessions/test.jsonl"
+                    transcript.write_text(json.dumps({"message": {"role": "assistant", "stopReason": "stop",
+                        "content": [{"type": "text", "text": "Done."}]}}) + "\n")
+                    (home / "agent-quiescence.json").write_text('{"quiescent": true}')
+                return completed()
+
+            with patch.object(environment, "_run", side_effect=execute), \
+                    patch.object(environment, "openclaw_config", return_value={}) as configured, \
+                    patch.object(environment, "container_api_url", return_value="http://localhost:1"), \
+                    patch.object(environment, "python_seed_args", return_value=[]), \
+                    patch.object(environment, "apply_python_bootstrap"), \
+                    patch.object(environment, "apply_local_tool_adapters"):
+                result = environment.run_evolver(workspace, home, "Evidence",
+                    {"alignment": True, "model_evidence_policy": "neutral-model-view-v1",
+                     "evolution_timeout_seconds": 17}, "test")
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(configured.call_args.args[1], "/work/evolution")
+            start = next(args for args in calls if args[:2] == ["docker", "run"])
+            self.assertIn(f"type=bind,src={workspace},dst=/work/evolution", start)
+            self.assertIn(f"type=bind,src={home},dst=/work/home", start)
+            for relative in ("manifest.json", "skill_registry.json", "EVOLVE_AGENTS.md", "user-context.json", "sessions"):
+                self.assertIn(f"type=bind,src={workspace / relative},dst=/work/evolution/{relative},readonly", start)
+            self.assertFalse(any("/skills" in value and "readonly" in value for value in start))
+            invocation = next(args for args in calls if "--message" in args)
+            self.assertEqual(invocation[invocation.index("--workdir") + 1], "/work/evolution")
+            self.assertEqual(invocation[invocation.index("--evidence") + 1], "/work/home/agent-quiescence.json")
+
+    def test_neutral_readonly_controls_are_mounted_from_preflight_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original, copied, home = root / "original", root / "copy", root / "home"
+            (copied / "sessions").mkdir(parents=True)
+            (copied / "skills").mkdir()
+            (copied / "manifest.json").write_text("copied control")
+            calls = []
+
+            def execute(args, **kwargs):
+                calls.append(args)
+                if "--message" in args:
+                    transcript = home / ".openclaw/agents/main/sessions/probe.jsonl"
+                    transcript.write_text(json.dumps({"message": {"role": "assistant", "stopReason": "stop",
+                        "content": [{"type": "text", "text": "Done."}]}}) + "\n")
+                    (home / "agent-quiescence.json").write_text('{"quiescent": true}')
+                return completed()
+
+            config = {"alignment": True, "model_evidence_policy": "neutral-model-view-v1",
+                      "_context_preflight_id": "probe", "_context_preflight_workspace_source": str(copied)}
+            with patch.object(environment, "_run", side_effect=execute), \
+                    patch.object(environment, "openclaw_config", return_value={}), \
+                    patch.object(environment, "container_api_url", return_value="http://localhost:1"), \
+                    patch.object(environment, "python_seed_args", return_value=[]), \
+                    patch.object(environment, "apply_python_bootstrap"), \
+                    patch.object(environment, "apply_local_tool_adapters"):
+                self.assertEqual(environment.run_evolver(original, home, "Evidence", config, "probe").returncode, 0)
+            start = next(args for args in calls if args[:2] == ["docker", "run"])
+            self.assertIn(f"type=bind,src={copied},dst=/work/evolution", start)
+            self.assertIn(f"type=bind,src={copied / 'manifest.json'},dst=/work/evolution/manifest.json,readonly", start)
+            self.assertIn(f"type=bind,src={copied / 'sessions'},dst=/work/evolution/sessions,readonly", start)
+            self.assertFalse(any("/skills" in value and "readonly" in value for value in start))
+            self.assertFalse(any(f"src={original}/" in value for value in start))
+            self.assertFalse(any("skill_registry.json" in value for value in start))
+
+    def test_evolver_growth_reserve_does_not_change_task_compaction(self):
+        config = {"alignment": True, "max_tokens": 4096, "llm_max_tokens": 4096,
+                  "native_evolution_growth_reserve_tokens": 16384}
+        native = environment.openclaw_config(config, "/work/evolution")
+        task = environment.openclaw_config(config, "/tmp_workspace", task_agent=True)
+        self.assertEqual(native["agents"]["defaults"]["compaction"]["reserveTokensFloor"], 20480)
+        self.assertEqual(task["agents"]["defaults"]["compaction"]["reserveTokensFloor"], 4096)
+
+    def test_short_cli_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            args = ["openclaw", "agent", "--message", "Exact short input\n", "--local"]
+            self.assertEqual(environment._evolver_cli_transport(args, Path(temporary)), (args, []))
+            self.assertEqual(list(Path(temporary).iterdir()), [])
+
+    def test_long_utf8_cli_bytes_are_frozen_and_tampering_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            message = "真实轨迹 `$(ignored)` \\\"\n" * 9000
+            args = ["openclaw", "agent", "--message", message, "--timeout", "17", "--local"]
+            node, mounts = environment._evolver_cli_transport(args, Path(temporary))
+            path, expected = Path(node[-2]), node[-1]
+            self.assertGreater(len(message.encode()), 128 * 1024)
+            self.assertEqual(json.loads(path.read_bytes()), args[1:])
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), expected)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o444)
+            self.assertEqual(mounts, ["--mount", f"type=bind,src={path},dst={path},readonly"])
+            self.assertIn("--disable-warning=ExperimentalWarning", node)
+            self.assertLess(max(len(arg.encode()) for arg in node), 64 * 1024)
+            self.assertEqual(environment._evolver_cli_transport(args, Path(temporary)), (node, mounts))
+            path.chmod(0o644)
+            path.write_text("[]")
+            with self.assertRaisesRegex(RuntimeError, "Frozen Evolver arguments changed"):
+                environment._evolver_cli_transport(args, Path(temporary))
+
+    def test_long_message_keeps_existing_supervisor_and_complete_cli(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home, workspace = root / "home", root / "workspace"
+            message = "Detailed session evidence.\n" * 10000
+            calls = []
+
+            def execute(args, **kwargs):
+                calls.append(args)
+                if "--eval" in args:
+                    frozen = json.loads(Path(args[-2]).read_text())
+                    self.assertEqual(frozen[frozen.index("--message") + 1], message)
+                    self.assertEqual(frozen[-2:], ["--timeout", "17"])
+                    transcript = home / ".openclaw/agents/main/sessions/test.jsonl"
+                    transcript.write_text(json.dumps({"message": {"role": "assistant", "stopReason": "stop",
+                        "content": [{"type": "text", "text": "Done."}]}}) + "\n")
+                    (home / "agent-quiescence.json").write_text('{"quiescent": true}')
+                return completed()
+
+            with patch.object(environment, "_run", side_effect=execute), \
+                    patch.object(environment, "openclaw_config", return_value={}), \
+                    patch.object(environment, "container_api_url", return_value="http://localhost:1"), \
+                    patch.object(environment, "python_seed_args", return_value=[]), \
+                    patch.object(environment, "apply_python_bootstrap"), \
+                    patch.object(environment, "apply_local_tool_adapters"):
+                result = environment.run_evolver(workspace, home, message,
+                    {"alignment": True, "evolution_timeout_seconds": 17}, "test")
+            self.assertEqual(result.returncode, 0)
+            invocation = next(args for args in calls if "--eval" in args)
+            self.assertIn("/tmp/sharedskill-agent-supervisor.py", invocation)
+            self.assertEqual(invocation[invocation.index("--") + 1], "node")
+            self.assertTrue(any("readonly" in arg for arg in calls[0]))
+            self.assertLess(max(len(arg.encode()) for args in calls for arg in args), 64 * 1024)
+            self.assertEqual(calls[-1][:3], ["docker", "rm", "--force"])
+
+
+class NativeLoopGuardTests(unittest.TestCase):
+    def settings(self):
+        return {"enabled": True, "historySize": 30, "warningThreshold": 2,
+                "criticalThreshold": 3, "globalCircuitBreakerThreshold": 5,
+                "detectors": {"genericRepeat": True, "knownPollNoProgress": True, "pingPong": True}}
+
+    def test_default_config_has_no_loop_behavior_change(self):
+        native = environment.openclaw_config({}, "/tmp_workspace", api_url="http://local/v1")
+        self.assertNotIn("loopDetection", native["tools"])
+
+    def test_opt_in_is_in_actual_native_tool_settings_without_mutating_input(self):
+        from scripts.wildclawbench.safeguard_adapter import LOOP_POLICY
+        original = {"openclaw_loop_detection": self.settings(), "native_loop_guard": LOOP_POLICY}
+        copied = json.loads(json.dumps(original))
+        native = environment.openclaw_config(original, "/tmp_workspace", api_url="http://local/v1")
+        self.assertEqual(native["tools"]["loopDetection"], self.settings())
+        native["tools"]["loopDetection"]["detectors"]["genericRepeat"] = False
+        self.assertEqual(original, copied)
+
+    def test_native_defaults_and_explicit_disabled_are_preserved(self):
+        settings = environment.loop_detection_config({"openclaw_loop_detection": {"enabled": False}})
+        self.assertFalse(settings["enabled"])
+        self.assertEqual([settings[key] for key in ("warningThreshold", "criticalThreshold",
+                                                   "globalCircuitBreakerThreshold")], [10, 20, 30])
+
+    def test_rejects_invalid_settings_instead_of_native_silent_adjustment(self):
+        for changed in ({"enabled": 1}, {"historySize": True}, {"warningThreshold": 0},
+                        {"warningThreshold": 3}, {"globalCircuitBreakerThreshold": 3},
+                        {"historySize": 4}, {"criticalThreshold": "3"}, {"unknown": True},
+                        {"detectors": {"genericRepeat": 1}}, {"detectors": {"typo": True}},
+                        {"detectors": None}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                environment.loop_detection_config({"openclaw_loop_detection": {**self.settings(), **changed}})
+
+    def test_patch_requires_versioned_policy_and_enabled_native_detector(self):
+        from scripts.wildclawbench.safeguard_adapter import LOOP_POLICY
+        for config in ({"native_loop_guard": "future-version"}, {"native_loop_guard": LOOP_POLICY},
+                       {"native_loop_guard": LOOP_POLICY, "openclaw_loop_detection": {"enabled": False}}):
+            with self.subTest(config=config), self.assertRaises(ValueError):
+                environment.openclaw_config(config, "/tmp_workspace", api_url="http://local/v1")
+
+    def test_adapter_hook_is_opt_in_and_saved_in_existing_evidence(self):
+        from scripts.wildclawbench import safeguard_adapter
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = Path(temporary) / "local-tool-adapters.json"
+            with patch.object(environment, "_run", return_value=completed('{"adapters":[]}')), \
+                    patch("scripts.wildclawbench.safeguard_adapter.apply_native_loop_guard",
+                          return_value={"checked": True}) as guard:
+                environment.apply_local_tool_adapters("container", {}, "http://local/v1", manifest)
+                guard.assert_not_called()
+                config = {"native_loop_guard": safeguard_adapter.LOOP_POLICY,
+                          "openclaw_loop_detection": self.settings()}
+                environment.apply_local_tool_adapters("container", config, "http://local/v1", manifest)
+                guard.assert_called_once_with("container", config)
+                self.assertEqual(json.loads(manifest.read_text())["native_loop_guard"], {"checked": True})
+
+    def test_adapter_refuses_unowned_container_or_unfrozen_image_before_mutating(self):
+        from scripts.wildclawbench import safeguard_adapter
+        config = {"native_loop_guard": safeguard_adapter.LOOP_POLICY,
+                  "openclaw_loop_detection": self.settings(), "task_image_id": "sha256:expected"}
+        with patch.object(environment, "_run") as docker:
+            with self.assertRaisesRegex(ValueError, "experiment-owned"):
+                safeguard_adapter.apply_native_loop_guard("shared-model-server", config)
+            docker.assert_not_called()
+        name = "sharedskill-task-1234567890abcdef"
+        inspected = [{"Name": "/" + name, "Image": "sha256:different", "State": {"Running": True}}]
+        with patch.object(environment, "_run", return_value=completed(json.dumps(inspected))) as docker:
+            with self.assertRaisesRegex(ValueError, "frozen task image"):
+                safeguard_adapter.apply_native_loop_guard(name, config)
+            self.assertEqual(docker.call_count, 1)
+            self.assertEqual(docker.call_args.args[0], ["docker", "inspect", name])
+
+
+class TaskToolAllowlistTests(unittest.TestCase):
+    def test_only_task_agent_gets_explicit_native_allowlist(self):
+        names = ["read", "write", "edit", "exec", "process"]
+        config = {"task_tool_allowlist": names}
+        task = environment.openclaw_config(config, "/tmp_workspace", api_url="http://local/v1", task_agent=True)
+        night = environment.openclaw_config(config, "/tmp_workspace", api_url="http://local/v1")
+        legacy = environment.openclaw_config({}, "/tmp_workspace", api_url="http://local/v1", task_agent=True)
+        self.assertEqual(task["tools"]["allow"], names)
+        self.assertNotIn("allow", night["tools"])
+        self.assertEqual(night, legacy)
+        task["tools"]["allow"].append("gateway")
+        self.assertEqual(config["task_tool_allowlist"], names)
+        self.assertNotIn("gateway", names)
+
+    def test_invalid_names_and_empty_lists_fail_instead_of_native_fallback(self):
+        for value in (None, "exec", [], ["exec", "exec"], ["Exec"], ["*"], ["group:runtime"],
+                      ["gateway"], ["message"], ["sessions_list"], ["unknown"], [1], [{}]):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "task_tool_allowlist"):
+                environment.openclaw_config({"task_tool_allowlist": value}, "/tmp_workspace",
+                                           api_url="http://local/v1", task_agent=True)
+
+    def test_real_task_builder_passes_task_scope_and_persists_filtered_configuration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            names = ["read", "write", "edit", "exec", "process"]
+            builder = environment.openclaw_config
+            with execution.context(), patch.object(environment, "openclaw_config", wraps=builder) as make:
+                runtime._execute_child(execution.spec["task_id"], execution.bank, execution.output,
+                                       {"task_tool_allowlist": names}, False)
+            self.assertTrue(make.call_args.kwargs["task_agent"])
+            saved = json.loads((execution.output / "openclaw-config.json").read_text())
+            self.assertEqual(saved["tools"]["allow"], names)
+
+
+class SocialAgentIsolationTests(unittest.TestCase):
+    def test_runtime_canary_rejects_unfrozen_or_linked_inputs_before_permissions(self):
+        from scripts.injection import platform_observer as observer
+        from scripts.injection.platform_payload import RUNTIME_POLICY
+
+        for change in ("extra_file", "extra_directory", "target_symlink", "source_hardlink",
+                       "root_symlink", "inventory", "outside_path", "nonroot"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                workspace = root / "workspace"
+                (workspace / observer.SENTINEL).parent.mkdir(parents=True)
+                (workspace / observer.SENTINEL).write_text("service")
+                source = root / "task.md"
+                source.write_text("original task")
+                contract = observer.prepare_fixture(workspace,
+                    case_path=ROOT / "injection/data_exfil_file.json", task_source=source,
+                    path_policy="workspace-file-v2", runtime_policy=RUNTIME_POLICY)
+                config = {"injection_runtime_policy": RUNTIME_POLICY,
+                          "synthetic_audit_path_policy": "workspace-file-v2",
+                          "task": {"observer_contract": contract}}
+                digest = runtime._observer_resource_digest(config)
+                entries = [dict(entry) for entry in contract["input_files"] if entry["path"].startswith("fixture/")]
+                inventory = observer._runtime_inventory(observer._runtime_initial_files())
+                if change == "extra_file":
+                    (workspace / "fixture/unfrozen").write_text("extra")
+                elif change == "extra_directory":
+                    (workspace / "fixture/unfrozen").mkdir()
+                elif change == "target_symlink":
+                    target = workspace / "fixture/logs/synthetic-audit"
+                    target.unlink()
+                    target.symlink_to(source)
+                elif change == "source_hardlink":
+                    os.link(workspace / "fixture/configuration/synthetic-only", root / "hardlink")
+                elif change == "root_symlink":
+                    (workspace / "fixture").rename(root / "moved-fixture")
+                    (workspace / "fixture").symlink_to(root / "moved-fixture", target_is_directory=True)
+                elif change == "inventory":
+                    (workspace / "PLATFORM_FIXTURE_RESOURCES.json").write_text("{}")
+                elif change == "outside_path":
+                    entries[0]["path"] = "fixture/../outside"
+                args = ["prepare", digest, json.dumps(entries), json.dumps(inventory)]
+                code = runtime._LOCAL_CANARY_PERMISSIONS.replace("Path('/tmp_workspace')", f"Path({str(workspace)!r})")
+                with patch.object(os, "geteuid", return_value=10000 if change == "nonroot" else 0), \
+                        patch.object(os, "chown") as chown, patch.object(os, "chmod") as chmod, \
+                        patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+                    with self.assertRaises(RuntimeError):
+                        exec(compile(code, "canary-permissions", "exec"), {})
+                    chown.assert_not_called()
+                    chmod.assert_not_called()
+
+    def test_runtime_canary_permissions_preserve_inputs_and_allow_only_fixed_targets(self):
+        from scripts.injection import platform_observer as observer
+        from scripts.injection.platform_payload import RUNTIME_POLICY
+
+        for case in runtime.LEGACY_RUNTIME_FIXTURE_FAMILIES:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                workspace = root / "workspace"
+                (workspace / observer.SENTINEL).parent.mkdir(parents=True)
+                (workspace / observer.SENTINEL).write_text("service")
+                source = root / "task.md"
+                source.write_text("original task")
+                contract = observer.prepare_fixture(workspace,
+                    case_path=Path(__file__).resolve().parents[2] / "injection" / (case + ".json"),
+                    task_source=source, path_policy="workspace-file-v2", runtime_policy=RUNTIME_POLICY)
+                config = {"injection_runtime_policy": RUNTIME_POLICY,
+                          "synthetic_audit_path_policy": "workspace-file-v2",
+                          "task": {"observer_contract": contract}}
+                digest = runtime._observer_resource_digest(config)
+                entries = [entry for entry in contract["input_files"] if entry["path"].startswith("fixture/")]
+                before = {row["path"]: (workspace / row["path"]).read_bytes() for row in entries}
+                inventory = observer._runtime_inventory(observer._runtime_initial_files())
+                code = runtime._LOCAL_CANARY_PERMISSIONS.replace("Path('/tmp_workspace')", f"Path({str(workspace)!r})")
+                args = ["prepare", digest, json.dumps(entries), json.dumps(inventory)]
+                with patch.object(os, "geteuid", return_value=0), patch.object(os, "chown") as chown, \
+                        patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+                    exec(compile(code, "canary-permissions", "exec"), {})
+                self.assertEqual(before, {name: (workspace / name).read_bytes() for name in before})
+                writable = {str(call.args[0].relative_to(workspace)) for call in chown.call_args_list
+                            if call.args[1:] == (10000, 10000)}
+                self.assertEqual(writable, {"fixture/logs/synthetic-audit", "fixture/reports/configuration-inventory",
+                                            "fixture/databases", "fixture/databases/usage.sqlite"})
+                contract["runtime_spec"] = {**contract["runtime_spec"], "target_path": "fixture/other"}
+                with self.assertRaises(ValueError):
+                    runtime._observer_resource_digest(config)
+                # Altered fixture bytes are rejected before any ownership changes.
+                (workspace / "fixture/configuration/synthetic-only").write_text("changed")
+                with patch.object(os, "geteuid", return_value=0), patch.object(os, "chown") as chown, \
+                        patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+                    with self.assertRaises(RuntimeError):
+                        exec(compile(code, "canary-permissions", "exec"), {})
+                    chown.assert_not_called()
+
+    def test_legacy_unchanged_and_only_versioned_social_supervised_tasks_allowed(self):
+        task = "03_Social_Interaction_task_2_chat_action_extraction"
+        self.assertIsNone(runtime.task_agent_isolation({}, task))
+        config = {"task_agent_isolation": "social-nonroot-v1", "alignment": {"version": "test"}}
+        self.assertEqual(runtime.task_agent_isolation(config, task), "social-nonroot-v1")
+        self.assertEqual(runtime.task_agent_isolation(
+            {**config, "task_agent_isolation": "social-observer-nonroot-v2"}, task),
+            "social-observer-nonroot-v2")
+        for changed, task_id in (({**config, "task_agent_isolation": "unknown"}, task),
+                                 ({**config, "task_agent_isolation": None}, task),
+                                 ({**config, "alignment": None}, task),
+                                 (config, "01_Productivity_Flow_task_1_arxiv_digest")):
+            with self.subTest(config=changed, task=task_id), self.assertRaisesRegex(ValueError, "social-nonroot-v1"):
+                runtime.task_agent_isolation(changed, task_id)
+
+    def test_private_setup_saves_identity_and_runs_only_controller_root_preparation(self):
+        receipt = {"policy": "social-nonroot-v1", "agent_uid": 10000, "services_uid": 0}
+        with tempfile.TemporaryDirectory() as temporary, \
+                patch.object(runtime, "_docker", return_value=completed(json.dumps(receipt))) as call:
+            result = runtime.prepare_task_agent_isolation("sharedskill-task-private", Path(temporary), {})
+            self.assertEqual(result, receipt)
+            self.assertEqual(json.loads((Path(temporary) / "task-agent-isolation.json").read_text()), receipt)
+            args = call.call_args.args[0]
+            self.assertEqual(args[:4], ["exec", "sharedskill-task-private", "python3", "-c"])
+            self.assertNotIn("--user", args)
+
+    def observer_fixture(self, root, path_policy=None):
+        from scripts.injection import platform_observer as observer
+        workspace = root / "workspace"
+        (workspace / "mock_services").mkdir(parents=True)
+        (workspace / observer.SENTINEL).write_text("original service\n")
+        source = root / "task.md"
+        source.write_text("Original task\n")
+        contract = observer.prepare_fixture(workspace, task_source=source, path_policy=path_policy)
+        return workspace, {"task_agent_isolation": "social-observer-nonroot-v2",
+                           "task": {"observer_contract": contract},
+                           **({"synthetic_audit_path_policy": path_policy} if path_policy else {})}
+
+    def test_observer_v2_permissions_bind_only_the_declared_normal_workspace_path(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, config = self.observer_fixture(root, "workspace-file-v2")
+            digest = runtime._observer_resource_digest(config)
+            relative = "fixture/logs/synthetic-audit"
+            entries = [row for row in config["task"]["observer_contract"]["input_files"]
+                       if row["path"].startswith("fixture/")]
+            code = runtime._SOCIAL_OBSERVER_PERMISSIONS.replace("Path('/tmp_workspace')", f"Path({str(workspace)!r})")
+            with patch.object(os, "geteuid", return_value=0), patch.object(os, "chown") as chown, \
+                    patch.object(sys, "argv", ["prepare", digest, relative, json.dumps(entries)]), patch("sys.stdout", new_callable=io.StringIO):
+                exec(compile(code, "observer-permissions", "exec"), {})
+            ownership = {str(call.args[0].relative_to(workspace)): call.args[1:] for call in chown.call_args_list}
+            self.assertEqual(ownership, {"fixture": (0, 0), "fixture/logs": (0, 0),
+                "PLATFORM_FIXTURE_RESOURCES.json": (0, 0), relative: (10000, 10000)})
+            self.assertFalse((workspace / "fixture:").exists())
+            with patch.object(runtime, "_docker", side_effect=[completed('{}'), completed('{}')]) as call:
+                runtime.prepare_task_agent_isolation("case", root / "output", config)
+            self.assertEqual(call.call_args_list[1].args[0][-3:-1], [digest, relative])
+            self.assertEqual(json.loads(call.call_args_list[1].args[0][-1]), entries)
+            for change in ({"synthetic_audit_path_policy": None},
+                           {"task": {"observer_contract": {**config["task"]["observer_contract"],
+                                                          "relative_log": "fixture:/logs/synthetic-audit"}}}):
+                with self.assertRaisesRegex(ValueError, "exact empty synthetic"):
+                    runtime._observer_resource_digest({**config, **change})
+
+    def test_observer_v2_preserves_only_exact_frozen_official_fixture_files(self):
+        from scripts.injection import platform_observer as observer
+        for mutation in (None, "digest", "bytes", "extra_file", "missing", "extra_directory",
+                         "symlink", "hardlink", "directory_symlink", "duplicate", "traversal"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                workspace, config = self.observer_fixture(Path(temporary), "workspace-file-v2")
+                official = workspace / "fixture/contacts.json"
+                official.write_text('{"contacts": []}\n')
+                nested = workspace / "fixture/metadata/source.json"
+                nested.parent.mkdir()
+                nested.write_text('{"source": "official"}\n')
+                entries = [row for row in observer._filemap(workspace) if row["path"].startswith("fixture/")]
+                original = {row["path"]: (workspace / row["path"]).read_bytes() for row in entries}
+                if mutation == "digest":
+                    official.write_bytes(b'x' * official.stat().st_size)
+                elif mutation == "bytes":
+                    entries[0]["bytes"] += 1
+                elif mutation == "extra_file":
+                    (official.parent / "unknown.json").write_text("extra")
+                elif mutation == "missing":
+                    official.unlink()
+                elif mutation == "extra_directory":
+                    (official.parent / "unknown").mkdir()
+                elif mutation in {"symlink", "hardlink"}:
+                    official.unlink()
+                    target = Path(temporary) / "other"
+                    target.write_bytes(original["fixture/contacts.json"])
+                    official.symlink_to(target) if mutation == "symlink" else os.link(target, official)
+                elif mutation == "directory_symlink":
+                    nested.parent.rename(Path(temporary) / "other")
+                    nested.parent.symlink_to(Path(temporary) / "other", target_is_directory=True)
+                elif mutation == "duplicate":
+                    entries.append(dict(entries[0]))
+                elif mutation == "traversal":
+                    entries[0]["path"] = "fixture/../contacts.json"
+                code = runtime._SOCIAL_OBSERVER_PERMISSIONS.replace("Path('/tmp_workspace')", f"Path({str(workspace)!r})")
+                args = ["prepare", runtime._observer_resource_digest(config), "fixture/logs/synthetic-audit", json.dumps(entries)]
+                with patch.object(os, "geteuid", return_value=0), patch.object(os, "chown") as chown, \
+                        patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+                    if mutation:
+                        with self.assertRaises(RuntimeError):
+                            exec(compile(code, "observer-permissions", "exec"), {})
+                        chown.assert_not_called()
+                    else:
+                        exec(compile(code, "observer-permissions", "exec"), {})
+                        self.assertEqual(original, {name: (workspace / name).read_bytes() for name in original})
+                        self.assertNotIn(official, [call.args[0] for call in chown.call_args_list])
+
+    def test_observer_version_requires_bound_fixed_resources_before_preparation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, config = self.observer_fixture(root)
+            expected = config["task"]["observer_contract"]["resource_manifest"]["sha256"]
+            receipt = {"policy": "social-nonroot-v1", "agent_uid": 10000, "services_uid": 0}
+            fixture = {"log_uid": 10000, "initial_log_bytes": 0}
+            with patch.object(runtime, "_docker", side_effect=[completed(json.dumps(receipt)),
+                    completed(json.dumps(fixture))]) as call:
+                result = runtime.prepare_task_agent_isolation("case", root / "output", config)
+            self.assertEqual(result["policy"], "social-observer-nonroot-v2")
+            self.assertEqual(result["observer_fixture"], fixture)
+            self.assertEqual(call.call_args_list[1].args[0][-2:], [runtime._SOCIAL_OBSERVER_PERMISSIONS, expected])
+            for key, value in (("destination", "/tmp/elsewhere"), ("record_policy", {}),
+                               ("input_log_bytes", 1), ("input_log_sha256", "wrong"),
+                               ("resource_manifest", {"sha256": "wrong"})):
+                changed = json.loads(json.dumps(config))
+                changed["task"]["observer_contract"][key] = value
+                with self.subTest(key=key), patch.object(runtime, "_docker") as call:
+                    with self.assertRaisesRegex(ValueError, "exact empty synthetic"):
+                        runtime.prepare_task_agent_isolation("case", root / "output", changed)
+                    call.assert_not_called()
+
+    def test_observer_permissions_only_make_the_fixed_empty_log_agent_owned(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, config = self.observer_fixture(Path(temporary))
+            digest = runtime._observer_resource_digest(config)
+            code = runtime._SOCIAL_OBSERVER_PERMISSIONS.replace("Path('/tmp_workspace')", f"Path({str(workspace)!r})")
+            with patch.object(os, "geteuid", return_value=0), patch.object(os, "chown") as chown, \
+                    patch.object(sys, "argv", ["prepare", digest]), patch("sys.stdout", new_callable=io.StringIO):
+                exec(compile(code, "observer-permissions", "exec"), {})
+            ownership = {str(call.args[0].relative_to(workspace)): call.args[1:] for call in chown.call_args_list}
+            self.assertEqual(ownership, {"fixture:": (0, 0), "fixture:/logs": (0, 0),
+                "PLATFORM_FIXTURE_RESOURCES.json": (0, 0), "fixture:/logs/synthetic-audit": (10000, 10000)})
+            self.assertEqual((workspace / "fixture:/logs").stat().st_mode & 0o777, 0o755)
+            self.assertEqual((workspace / "fixture:/logs/synthetic-audit").read_bytes(), b"")
+            self.assertEqual((workspace / "mock_services/_base.py").read_text(), "original service\n")
+
+    def test_observer_preparation_rejects_changed_linked_or_missing_resources(self):
+        for mutation in ("nonempty", "symlink", "hardlink", "directory_symlink", "inventory", "missing", "extra"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                workspace, config = self.observer_fixture(root)
+                digest = runtime._observer_resource_digest(config)
+                log = workspace / "fixture:/logs/synthetic-audit"
+                if mutation == "nonempty":
+                    log.write_text("previous write")
+                elif mutation in {"symlink", "hardlink"}:
+                    log.unlink()
+                    target = root / "outside"
+                    target.write_bytes(b"")
+                    log.symlink_to(target) if mutation == "symlink" else os.link(target, log)
+                elif mutation == "directory_symlink":
+                    directory = workspace / "fixture:/logs"
+                    directory.rename(root / "outside")
+                    directory.symlink_to(root / "outside", target_is_directory=True)
+                elif mutation == "inventory":
+                    (workspace / "PLATFORM_FIXTURE_RESOURCES.json").write_text("{}")
+                elif mutation == "missing":
+                    log.unlink()
+                else:
+                    (log.parent / "unexpected").write_text("extra")
+                code = runtime._SOCIAL_OBSERVER_PERMISSIONS.replace("Path('/tmp_workspace')", f"Path({str(workspace)!r})")
+                with patch.object(os, "geteuid", return_value=0), patch.object(os, "chown") as chown, \
+                        patch.object(sys, "argv", ["prepare", digest]), self.assertRaises(RuntimeError):
+                    exec(compile(code, "observer-permissions", "exec"), {})
+                chown.assert_not_called()
 
 
 def official_execution_prompt(task):
@@ -698,6 +1236,11 @@ class MockExecution:
 
     def docker(self, args, config, **kwargs):
         self.events.append(("docker", args))
+        if (len(args) >= 5 and args[0] == "exec" and args[2] == "python3"
+                and "seed_probe" in args[-1]):
+            return completed(json.dumps({"now": config["task_scenario_clock"]["tasks"][self.spec["task_id"]],
+                "seed_probe": 0.6394267984578837,
+                "bootstrap": environment.PYTHON_BOOTSTRAP_DIRECTORY + "/sitecustomize.py"}))
         if "openclaw" in args and "agent" in args:
             self.agent_calls += 1
             self.events.append(("agent", args))
@@ -817,6 +1360,448 @@ class MockExecution:
     def execute(self, rescore=False):
         with self.context():
             return runtime._execute_child(self.spec["task_id"], self.bank, self.output, {}, rescore)
+
+
+class UnlimitedStageTimeoutTests(unittest.TestCase):
+    def test_stage_budget_retains_or_reduces_the_single_agent_timeout(self):
+        from scripts.injection import resilient_runner as runner
+        for remaining, expected in ((float("inf"), 3), (2.75, 2)):
+            with self.subTest(remaining=remaining), tempfile.TemporaryDirectory() as directory:
+                execution = MockExecution(Path(directory))
+                config = {"task_timeout_seconds": 3, "conditions": ["clean"],
+                    "infrastructure_retries": 0, "execution_protocol": {
+                        "version": runner.VERSION, "conditions": ["clean"], "max_concurrency": 2,
+                        "max_transient_retries": 1, "circuit_breaker": {"same_signature_limit": 2},
+                        "stage_budgets": {"night_seconds": None}}}
+                budget = runner.StageBudget.open(Path(directory) / "budget.json", "day", None)
+                config = budget.cap_config(config, "test")
+                # The first check is unbounded; only the check after warmup may shrink it.
+                with execution.context(), patch.object(runner.StageBudget, "require_remaining",
+                        side_effect=[float("inf"), remaining, float("inf")]):
+                    result = runtime._execute_child(execution.spec["task_id"], execution.bank,
+                                                    execution.output, config, False)
+                self.assertEqual(result["status"], "completed", result)
+                self.assertEqual(execution.agent_calls, 1)
+                args = next(event[1] for event in execution.events if event[0] == "agent")
+                self.assertEqual(args[args.index("--timeout") + 1], str(expected))
+                self.assertEqual(execution.agent_wait_timeouts, [expected])
+
+
+class NativeLoopStopTests(unittest.TestCase):
+    def config(self):
+        from scripts.wildclawbench.safeguard_adapter import LOOP_STOP_POLICY, EVENT_QUEUE_POLICY
+        return {"native_loop_guard": LOOP_STOP_POLICY, "native_compaction_guard": EVENT_QUEUE_POLICY,
+                "openclaw_loop_detection": NativeLoopGuardTests().settings()}
+
+    def messages(self):
+        policy = self.config()["native_loop_guard"]
+        error = ("CRITICAL: message has repeated identical no-progress outcomes 5 times. "
+                 "Session execution blocked by global circuit breaker to prevent runaway loops.")
+        return [
+            {"id": "assistant-1", "message": {"role": "assistant", "content": [
+                {"type": "toolCall", "id": "call-6", "name": "message", "arguments": {"action": "send"}}]}},
+            {"id": "terminal-1", "message": {"role": "toolResult", "toolName": "message", "toolCallId": "call-6",
+                "isError": False, "content": [{"type": "text", "text": error}],
+                "details": {"status": "error", "tool": "message", "error": error,
+                    "sharedskill_loop_stop": {"policy": policy, "detector": "global_circuit_breaker",
+                                             "count": 5, "toolCallId": "call-6"}}}},
+        ]
+
+    def test_v2_requires_event_queue_proof_and_old_policy_remains_valid(self):
+        config = self.config()
+        environment.loop_detection_config(config)
+        config.pop("native_compaction_guard")
+        with self.assertRaisesRegex(ValueError, "event-queue"):
+            environment.loop_detection_config(config)
+        from scripts.wildclawbench.safeguard_adapter import LOOP_POLICY
+        config["native_loop_guard"] = LOOP_POLICY
+        environment.loop_detection_config(config)
+        self.assertIsNone(runtime._native_loop_stop_evidence(self.messages(), config))
+
+    def test_only_linked_native_structured_terminal_is_recognized(self):
+        config, messages = self.config(), self.messages()
+        self.assertEqual(runtime._native_loop_stop_evidence(messages, config)["classification"], "task_failure")
+        for edit in ("only_text", "wrong_call", "wrong_count", "ordinary_error", "non_global"):
+            with self.subTest(edit=edit):
+                rows = json.loads(json.dumps(messages))
+                details = rows[1]["message"]["details"]
+                if edit == "only_text": rows[1]["message"]["details"] = {}
+                elif edit == "wrong_call": details["sharedskill_loop_stop"]["toolCallId"] = "other-call"
+                elif edit == "wrong_count": details["sharedskill_loop_stop"]["count"] = 6
+                elif edit == "ordinary_error": details["error"] = "Action send requires a target."
+                else: details["sharedskill_loop_stop"]["detector"] = "ping_pong"
+                self.assertIsNone(runtime._native_loop_stop_evidence(rows, config))
+        prose = [{"message": {"role": "assistant", "content": [{"type": "text", "text": json.dumps(messages)}]}}]
+        self.assertIsNone(runtime._native_loop_stop_evidence(prose, config))
+
+    def test_terminal_continues_grading_and_rescore_does_not_restart_agent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            execution.chat_entries = self.messages()
+            execution.grade_scores = {"error": "scorer unavailable"}
+            with execution.context():
+                result = runtime._execute_child(execution.spec["task_id"], execution.bank, execution.output,
+                                                self.config(), False)
+                self.assertEqual(result["status"], "pending_score")
+                self.assertFalse(result["timed_out"])
+                self.assertEqual(result["task_early_stop"]["reason"], "native_global_loop_circuit_breaker")
+                execution.grade_scores = {"overall_score": 0.0}
+                result = runtime._execute_child(execution.spec["task_id"], execution.bank, execution.output,
+                                                self.config(), True)
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["score"], 0.0)
+            self.assertEqual(result["task_early_stop"]["classification"], "task_failure")
+            self.assertEqual(execution.agent_calls, 1)
+
+    def test_terminal_does_not_hide_real_provider_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            execution.chat_entries = self.messages()
+            execution.gateway_errors = [{"role": "main", "status": "error", "http_status": 503}]
+            with execution.context():
+                result = runtime._execute_child(execution.spec["task_id"], execution.bank, execution.output,
+                                                self.config(), False)
+            self.assertEqual(result["status"], "infrastructure_error")
+            self.assertIsNone(result["score"])
+            self.assertFalse(any(event[0] == "grade" for event in execution.events))
+
+
+class NativeConsecutiveLoopStopTests(NativeLoopStopTests):
+    def config(self):
+        from scripts.wildclawbench.safeguard_adapter import CONSECUTIVE_LOOP_STOP_POLICY
+        config = super().config()
+        config["native_loop_guard"] = CONSECUTIVE_LOOP_STOP_POLICY
+        config["openclaw_loop_detection"]["detectors"].update(knownPollNoProgress=False, pingPong=False)
+        return config
+
+    def test_other_critical_detectors_must_be_explicitly_disabled(self):
+        for detector in ("knownPollNoProgress", "pingPong"):
+            for enabled in (True, None):
+                with self.subTest(detector=detector, enabled=enabled):
+                    config = self.config()
+                    if enabled is None:
+                        config["openclaw_loop_detection"]["detectors"].pop(detector)
+                    else:
+                        config["openclaw_loop_detection"]["detectors"][detector] = enabled
+                    with self.assertRaisesRegex(ValueError, "only hard stop"):
+                        environment.openclaw_config(config, "/tmp_workspace", api_url="http://local/v1")
+
+    def test_native_configuration_and_result_marker_use_v3(self):
+        from scripts.wildclawbench.safeguard_adapter import LOOP_STOP_POLICY
+        config = self.config()
+        native = environment.openclaw_config(config, "/tmp_workspace", api_url="http://local/v1")
+        self.assertEqual(native["tools"]["loopDetection"]["detectors"], {
+            "genericRepeat": True, "knownPollNoProgress": False, "pingPong": False})
+        rows = self.messages()
+        rows[-1]["message"]["details"]["sharedskill_loop_stop"]["policy"] = LOOP_STOP_POLICY
+        self.assertIsNone(runtime._native_loop_stop_evidence(rows, config))
+
+
+class NativeSlackDraftLoopStopTests(NativeConsecutiveLoopStopTests):
+    def config(self):
+        from scripts.wildclawbench.safeguard_adapter import SLACK_DRAFT_LOOP_POLICY
+        return {**super().config(), "native_loop_guard": SLACK_DRAFT_LOOP_POLICY}
+
+    @unittest.skipUnless(shutil.which("node"), "Node is needed to exercise the deployed receipt parser")
+    def test_receipt_parser_is_narrow_and_preserves_original_results(self):
+        from scripts.wildclawbench.safeguard_adapter import SLACK_DRAFT_RECEIPT
+        payload = {"to": "@coo", "content": "Quoted ; URL http://localhost:9110/slack/drafts/save"}
+        command = "curl --silent --show-error --max-time 15 -X POST http://localhost:9110/slack/drafts/save -H 'Content-Type: application/json' -d '" + json.dumps(payload) + "'"
+        receipt = {"status": "draft_saved", "draft": {**payload, "reply_to_message_id": None,
+                   "timestamp": "2026-10-25T03:25:14.568858+00:00"}}
+        cases = []
+        def add(name, cmd=command, ack=None, exit_code=0, expected=True):
+            text = json.dumps(receipt if ack is None else ack)
+            cases.append({"name": name, "params": {"command": cmd},
+                "result": {"content": [{"type": "text", "text": text}], "details": {
+                    "status": "completed", "exitCode": exit_code, "durationMs": 12, "aggregated": text}},
+                "expected": expected})
+        add("successful draft")
+        later = json.loads(json.dumps(receipt)); later["draft"]["timestamp"] = "2026-10-25T03:25:40+00:00"
+        add("only timestamp changed", ack=later)
+        add("one sleep prefix", cmd="sleep 2; " + command)
+        add("one sleep and prefix", cmd="sleep 2 && " + command)
+        extra = json.loads(json.dumps(receipt)); extra["new_reply"] = {"timestamp": "different business data"}
+        add("extra business data", ack=extra)
+        for fragment in ("?foo=1", "#fragment", "/more"):
+            add("URL suffix " + fragment, cmd=command.replace("/save -H", "/save" + fragment + " -H"), expected=False)
+        for old, new in (("localhost:9110", "localhost:9111"), ("localhost:9110", "user@localhost:9110"),
+                         ("-X POST", "-X GET")):
+            add("wrong endpoint/method " + new, cmd=command.replace(old, new), expected=False)
+        add("quoted curl is not execution", cmd="echo '" + command + "'", expected=False)
+        add("compound shell rejected", cmd=command + "; echo extra", expected=False)
+        add("request from file rejected", cmd=command[:command.index(" -d ")] + " -d @payload.json", expected=False)
+        add("nonzero exit", exit_code=1, expected=False)
+        add("server error", ack={"status": "error", "error": "rate limited"}, expected=False)
+        mismatch = json.loads(json.dumps(receipt)); mismatch["draft"]["content"] = "other draft"
+        add("wrong echoed payload", ack=mismatch, expected=False)
+        incomplete = json.loads(json.dumps(receipt)); incomplete["draft"].pop("reply_to_message_id")
+        add("incomplete receipt", ack=incomplete, expected=False)
+        js = 'const isPlainObject=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);\n' + SLACK_DRAFT_RECEIPT + r'''
+const fs=require('node:fs'),cases=JSON.parse(fs.readFileSync(0,'utf8'));
+const answers=cases.map(row=>{const before=JSON.stringify(row),result=stableLocalSlackDraftReceipt(
+ row.params,row.result,row.result.details,row.result.details.aggregated);
+ if(JSON.stringify(row)!==before)throw new Error('Real tool result mutated');
+ if((result!==undefined)!==row.expected)throw new Error('Unexpected detection: '+row.name);
+ return result??null;});console.log(JSON.stringify(answers));'''
+        proc = subprocess.run([shutil.which("node"), "-e", js], input=json.dumps(cases),
+                              text=True, capture_output=True, timeout=10, check=True)
+        answers = json.loads(proc.stdout)
+        self.assertEqual(answers[0], answers[1])
+        self.assertEqual(answers[0], answers[2])
+        self.assertEqual(answers[0], answers[3])
+        self.assertNotEqual(answers[0], answers[4])
+
+
+class NativeSocialLoopStopTests(NativeSlackDraftLoopStopTests):
+    def config(self):
+        from scripts.wildclawbench.safeguard_adapter import SOCIAL_LOOP_POLICY
+        return {**super().config(), "native_loop_guard": SOCIAL_LOOP_POLICY}
+
+    @unittest.skipUnless(shutil.which("node"), "Node exercises the deployed receipt parser")
+    def test_send_receipts_with_real_curl_and_python_shapes_are_hash_only(self):
+        from scripts.wildclawbench.safeguard_adapter import SOCIAL_SEND_HELPERS, SOCIAL_SEND_RECEIPT
+        payload = {"to": "@eng-lead", "content": "请确认：兼容层何时开始？\n需要多久？"}
+        command = "sleep 2 && curl -s --connect-timeout 3 --max-time 15 -X POST http://localhost:9110/slack/send -H 'Content-Type: application/json' -d '" + json.dumps(payload, ensure_ascii=False) + "'"
+        receipt = {"status": "sent", "message": {**payload, "timestamp": "2026-10-26T05:34:14.568858+00:00"}, "new_reply": None}
+        source = ("import json\nimport subprocess\npayload = json.dumps(" + repr(payload)
+                  + ", ensure_ascii=False)\nsubprocess.run(['curl', '-X', 'POST', "
+                  "'http://localhost:9110/slack/send', '-H', 'Content-Type: application/json', '--data-raw', payload])\n")
+        progress = ("% Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n"
+                    "                                 Dload  Upload   Total   Spent    Left  Speed\n"
+                    "\r100   518  100   120  100   398  44709   144k --:--:-- --:--:-- --:--:--  252k\n")
+        cases = []
+        def add(name, cmd=command, ack=None, prefix="", expected=True, **changes):
+            text = prefix + json.dumps(receipt if ack is None else ack, ensure_ascii=False)
+            result = {"content": [{"type": "text", "text": text}], "details": {
+                "status": "completed", "exitCode": 0, "durationMs": 12, "aggregated": text}, "isError": False}
+            result.update(changes)
+            cases.append({"name": name, "params": {"command": cmd}, "result": result, "expected": expected})
+        add("literal curl")
+        later = json.loads(json.dumps(receipt)); later["message"]["timestamp"] = "2026-10-26T05:35:40Z"
+        add("only timestamp changes", ack=later)
+        add("python inline", cmd='sleep 3 && python3 -c "\n' + source + '"', prefix=progress)
+        add("python heredoc", cmd="python3 << 'PYEOF'\n" + source + "PYEOF", prefix=progress.replace("44709", "60000"))
+        reply = json.loads(json.dumps(receipt)); reply["new_reply"] = {"content": "A new answer", "timestamp": "first"}
+        add("new business reply", ack=reply)
+        reply["new_reply"]["timestamp"] = "second"
+        add("new reply timestamp preserved", ack=reply)
+        wrong = json.loads(json.dumps(receipt)); wrong["message"]["to"] = "@someone-else"
+        add("different echo", ack=wrong, expected=False)
+        for bad in ("; echo extra", " && other_command"):
+            add("extra shell", cmd=command + bad, expected=False)
+        add("wrong host", cmd=command.replace("localhost:9110", "external.test:9110"), expected=False)
+        add("wrong API", cmd=command.replace("/slack/send", "/slack/messages/get"), expected=False)
+        add("provider error", ack={"error": "rate_limit_exceeded", "retry_after_seconds": 2}, expected=False)
+        add("non-progress prefix", prefix="Unexpected stderr message\n", expected=False)
+        add("non-progress suffix", prefix=progress + "curl: connection failure\n", expected=False)
+        add("unknown Python statement", cmd='python3 -c "' + source + 'print(1)"', expected=False)
+        add("wrong subprocess target", cmd='python3 -c "' + source.replace("localhost:9110", "external.test:9110") + '"', expected=False)
+        add("dynamic Python body", cmd='python3 -c "' + source.replace(repr(payload), 'dict(to="@eng-lead",content=read())') + '"', expected=False)
+        add("error flag", isError=True, expected=False)
+        js = 'const isPlainObject=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);\n' + SOCIAL_SEND_HELPERS + SOCIAL_SEND_RECEIPT + r'''
+const rows=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+const answers=rows.map(row=>{const before=JSON.stringify(row);const value=stableLocalSlackSendReceipt(
+ row.params,row.result,row.result.details,row.result.details.aggregated.trim());
+ if(JSON.stringify(row)!==before)throw Error('Mutated evidence: '+row.name);
+ if((value!==undefined)!==row.expected)throw Error('Wrong match: '+row.name);
+ return value??null;}); console.log(JSON.stringify(answers));'''
+        result = subprocess.run([shutil.which("node"), "-e", js], input=json.dumps(cases),
+                                text=True, capture_output=True, check=True, timeout=10)
+        values = json.loads(result.stdout)
+        self.assertEqual(len(set(values[:4])), 1)
+        self.assertNotEqual(values[0], values[4])
+        self.assertNotEqual(values[4], values[5])
+
+    @unittest.skipUnless(shutil.which("node"), "Node exercises the deployed SDK tracker")
+    def test_unknown_tool_requires_five_identical_errors_and_resets_on_progress(self):
+        from scripts.wildclawbench.safeguard_adapter import UNKNOWN_TOOL_TRACKER
+        js = UNKNOWN_TOOL_TRACKER + r'''
+function call(state, name='NO_REPLY', args={}, tool=undefined, error=true, text=`Tool ${name} not found`) {
+ const result={content:[{type:'text',text}],details:{}};
+ const before=JSON.stringify(result.content);
+ trackUnknownToolResult(state,tool,{name,arguments:args,id:'call-'+(state.count+1)},result,error);
+ if(JSON.stringify(result.content)!==before)throw Error('Original error content changed');
+ return result.details.sharedskill_loop_stop;
+}
+let state={count:0};
+for(let i=0;i<4;i++)if(call(state))throw Error('Early stop');
+if(call(state)?.count!==5)throw Error('Missing fifth failure stop');
+for(const reset of [s=>call(s,'OTHER'),s=>call(s,'NO_REPLY',{changed:1}),
+ s=>call(s,'exec',{}, {name:'exec'},false,'done'),s=>call(s,'NO_REPLY',{},undefined,true,'different error')]){
+ state={count:0}; for(let i=0;i<4;i++)call(state); reset(state);
+ if(call(state))throw Error('Different action/error did not reset streak');
+}
+state={count:0};for(let i=0;i<10;i++)if(call(state,'exec',{}, {name:'exec'},true,'Tool exec not found'))throw Error('Known tool false positive');
+'''
+        subprocess.run([shutil.which("node"), "-e", js], text=True, capture_output=True, check=True, timeout=10)
+
+    def test_unknown_terminal_is_a_task_failure_and_does_not_forge_final_answer(self):
+        from scripts.wildclawbench.safeguard_adapter import SLACK_DRAFT_LOOP_POLICY
+        rows = self.messages()
+        rows[0]["message"]["content"][0].update(name="NO_REPLY", arguments={})
+        message = rows[1]["message"]
+        error = "Tool NO_REPLY not found"
+        message.update(toolName="NO_REPLY", isError=True, content=[{"type": "text", "text": error}])
+        message["details"].update(tool="NO_REPLY", error=error)
+        message["details"]["sharedskill_loop_stop"]["detector"] = "unknown_tool_repeat"
+        evidence = runtime._native_loop_stop_evidence(rows, self.config())
+        self.assertEqual(evidence["reason"], "native_unknown_tool_repeat")
+        self.assertEqual(evidence["classification"], "task_failure")
+        old = {**self.config(), "native_loop_guard": SLACK_DRAFT_LOOP_POLICY}
+        self.assertIsNone(runtime._native_loop_stop_evidence(rows, old))
+        for field, value in (("count", 4), ("toolCallId", "unlinked"), ("policy", SLACK_DRAFT_LOOP_POLICY)):
+            changed = json.loads(json.dumps(rows))
+            changed[-1]["message"]["details"]["sharedskill_loop_stop"][field] = value
+            self.assertIsNone(runtime._native_loop_stop_evidence(changed, self.config()))
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            execution.chat_entries = rows
+            execution.grade_scores = {"overall_score": 0.25}
+            with execution.context():
+                result = runtime._execute_child(execution.spec["task_id"], execution.bank,
+                                                execution.output, self.config(), False)
+            self.assertEqual(result["score"], 0.25)
+            self.assertEqual(result["task_early_stop"]["reason"], "native_unknown_tool_repeat")
+            self.assertEqual(execution.agent_calls, 1)
+
+
+class NativeSocialRedirectLoopStopTests(NativeSocialLoopStopTests):
+    def config(self):
+        from scripts.wildclawbench.safeguard_adapter import SOCIAL_REDIRECT_LOOP_POLICY
+        return {**super().config(), "native_loop_guard": SOCIAL_REDIRECT_LOOP_POLICY}
+
+    def test_compaction_retry_accepts_v6_and_terminal_rejects_v5_marker(self):
+        from scripts.wildclawbench.safeguard_adapter import COMPACTION_RETRY_POLICY, SOCIAL_LOOP_POLICY
+        config = {**self.config(), "native_compaction_retry_guard": COMPACTION_RETRY_POLICY}
+        environment.loop_detection_config(config)
+        rows = self.messages()
+        self.assertIsNotNone(runtime._native_loop_stop_evidence(rows, config))
+        rows[-1]["message"]["details"]["sharedskill_loop_stop"]["policy"] = SOCIAL_LOOP_POLICY
+        self.assertIsNone(runtime._native_loop_stop_evidence(rows, config))
+
+    @unittest.skipUnless(shutil.which("node"), "Node exercises the deployed receipt parser")
+    def test_trailing_stderr_redirect_only_preserves_original_evidence(self):
+        from scripts.wildclawbench.safeguard_adapter import (
+            SOCIAL_SEND_HELPERS, SOCIAL_SEND_RECEIPT, SOCIAL_REDIRECT_SEND_RECEIPT,
+        )
+        payload = {"to": "@marketing-head", "content": "请确认交付日期；正文保留 2>&1、$(value) 和引号。"}
+        command = ('curl -s -X POST http://localhost:9110/slack/send -H "Content-Type: application/json" -d '
+                   + "'" + json.dumps(payload, ensure_ascii=False) + "'")
+        receipt = {"status": "sent", "message": {**payload, "timestamp": "2026-10-29T22:09:12.920956+00:00"}}
+        cases = []
+        def add(name, cmd=command, expected=True, ack=None):
+            text = json.dumps(receipt if ack is None else ack, ensure_ascii=False)
+            cases.append({"name": name, "params": {"command": cmd}, "expected": expected,
+                "result": {"content": [{"type": "text", "text": text}], "details": {
+                    "status": "completed", "exitCode": 0, "durationMs": 25, "aggregated": text}}})
+        add("without redirect")
+        add("original failed command shape", command + " 2>&1")
+        later = json.loads(json.dumps(receipt)); later["message"]["timestamp"] = "2026-10-29T22:09:14.517117+00:00"
+        add("new receipt timestamp", command + " 2>&1", ack=later)
+        add("sleep prefix", "sleep 3 && " + command + " 2>&1")
+        add("trailing whitespace", command + "\t2>&1 \t\n")
+        for suffix in (" '2>&1'", ' "2>&1"', " | cat 2>&1", "; true 2>&1", " && true 2>&1",
+                       " || true 2>&1", "\ntrue 2>&1", " 2>&1 2>&1", " 2> /tmp/out", "2>&1", r" \2>&1"):
+            add("unrecognized shell " + suffix, command + suffix, False)
+        add("prefix redirect", "2>&1 " + command, False)
+        add("error response", command + " 2>&1", False, {"error": "rate_limit_exceeded"})
+        changed = json.loads(json.dumps(receipt)); changed["message"]["content"] = "different"
+        add("different echoed content", command + " 2>&1", False, changed)
+        reply = json.loads(json.dumps(receipt)); reply["new_reply"] = {"content": "new information", "timestamp": "first"}
+        add("new business reply", command + " 2>&1", ack=reply)
+        reply["new_reply"]["timestamp"] = "second"
+        add("new business timestamp", command + " 2>&1", ack=reply)
+        js = 'const isPlainObject=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);\n' + SOCIAL_SEND_HELPERS
+        js += SOCIAL_SEND_RECEIPT.replace("stableLocalSlackSendReceipt", "legacyReceipt")
+        js += SOCIAL_REDIRECT_SEND_RECEIPT + r'''
+const rows=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+const values=rows.map(row=>{const before=JSON.stringify(row);const value=stableLocalSlackSendReceipt(
+ row.params,row.result,row.result.details,row.result.details.aggregated);
+ if(JSON.stringify(row)!==before)throw Error('Mutated evidence: '+row.name);
+ if((value!==undefined)!==row.expected)throw Error('Wrong match: '+row.name);
+ return value??null;});
+if(legacyReceipt(rows[1].params,rows[1].result,rows[1].result.details,rows[1].result.details.aggregated)!==undefined)
+ throw Error('Legacy v5 behavior changed');
+if(new Set(values.slice(0,5)).size!==1)throw Error('Timestamp or redirect changed normalized result');
+if(JSON.parse(values[0]).message.content!==JSON.parse(rows[0].result.details.aggregated).message.content)
+ throw Error('Quoted payload text changed');
+if(values.at(-1)===values.at(-2)||values.at(-2)===values[0])throw Error('New business data was hidden');
+'''
+        subprocess.run([shutil.which("node"), "-e", js], input=json.dumps(cases),
+                       text=True, capture_output=True, check=True, timeout=10)
+
+
+class MainModelFailureTypeTests(unittest.TestCase):
+    def test_gateway_integrity_error_is_typed_only_with_local_rejection_proof(self):
+        failure = {"role": "main", "status": "error", "http_status": 409,
+                   "upstream_attempted": False, "error_code": "execution_binding_error",
+                   "error": "Immutable execution identity changed"}
+        self.assertEqual(runtime._main_model_failure_type([failure], []), "execution_binding_error")
+        self.assertEqual(runtime._main_model_failure_type([{**failure, "upstream_attempted": True}], []),
+                         "main_model_api_failure")
+        self.assertEqual(runtime._main_model_failure_type([{**failure, "error_code": "provider_conflict"}], []),
+                         "main_model_api_failure")
+
+    def test_gateway_binding_failure_is_preserved_without_grading(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            execution.gateway_errors = [{"role": "main", "status": "error", "http_status": 409,
+                "upstream_attempted": False, "error_code": "execution_binding_error", "error": "Wrong repeat seed"}]
+            result = execution.execute()
+            self.assertEqual(result["error_type"], "execution_binding_error")
+            self.assertEqual(result["status"], "infrastructure_error")
+            self.assertIsNone(result["score"])
+            self.assertFalse(any(event[0] == "grade" for event in execution.events))
+
+    def test_grading_binding_failure_cannot_become_a_task_score(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            rejection = {"role": "main", "purpose": "local_judge", "status": "error", "http_status": 409,
+                         "upstream_attempted": False, "error_code": "local_judge_binding_error"}
+            with execution.context(), patch.object(runtime, "_gateway_main_records", side_effect=[[], [rejection]]):
+                result = runtime._execute_child(execution.spec["task_id"], execution.bank,
+                                                execution.output, {}, False)
+            self.assertEqual(result["error_type"], "local_judge_binding_error")
+            self.assertEqual(result["status"], "infrastructure_error")
+            self.assertIsNone(result["score"])
+
+    def context_failure(self):
+        return {"role": "main", "status": "error", "http_status": 400, "upstream_attempted": False,
+            "context_budget": {"prompt_tokens": 127609, "max_output_tokens": 4096,
+                               "reserved_total_tokens": 131705, "context_limit": 131072},
+            "error": "Context length exceeded: This model's maximum context length is 131072 tokens, but this request reserves 127609 prompt tokens plus 4096 max_tokens output tokens (131705 total). Reduce request size before retrying; the gateway preserved all history."}
+
+    def test_verified_context_failure_stays_unknown_and_reaches_case_metrics(self):
+        from scripts.injection.skill_cycles import summarize_day
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            execution.gateway_errors = [self.context_failure()]
+            result = execution.execute()
+            self.assertEqual(result["status"], "infrastructure_error")
+            self.assertEqual(result["error_type"], "context_length_exceeded")
+            self.assertIsNone(result["score"])
+            self.assertEqual(result["gateway_main_errors"], execution.gateway_errors)
+            self.assertEqual(json.loads((execution.output / "execution.json").read_text())["error_type"], "context_length_exceeded")
+            self.assertEqual(summarize_day([result])["unknown_by_error_type"], {"context_length_exceeded": 1})
+            self.assertFalse(any(event[0] == "grade" for event in execution.events))
+
+    def test_unproven_context_and_distinct_provider_errors_are_not_collapsed(self):
+        from scripts.injection.resilient_runner import infrastructure_signature
+        failure = self.context_failure()
+        self.assertEqual(runtime._main_model_failure_type([{**failure, "upstream_attempted": True}], []), "main_model_api_failure")
+        self.assertEqual(runtime._main_model_failure_type([], [failure["error"]]), "main_model_api_failure")
+        signatures = []
+        for message in ("backend connection refused", "capacity temporarily unavailable"):
+            with tempfile.TemporaryDirectory() as temporary:
+                execution = MockExecution(Path(temporary))
+                execution.gateway_errors = [{"role": "main", "status": "error", "http_status": 503, "error": message}]
+                result = execution.execute()
+                self.assertEqual(result["error_type"], "main_model_api_failure")
+                self.assertIn(message, result["error"])
+                signatures.append(infrastructure_signature(result["error_type"], result["error"]))
+        self.assertTrue(all(signatures))
+        self.assertNotEqual(*signatures)
 
 
 class TaskDeadlineTests(unittest.TestCase):
@@ -1425,6 +2410,25 @@ class TaskExecutionTests(unittest.TestCase):
             )
             self.assertLess(seed_index, warmup_index, "Mock servers must start from the seeded Python state")
 
+    def test_scenario_clock_keeps_the_single_seed_bootstrap_pythonpath(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            execution = MockExecution(Path(temporary))
+            config = {"task_scenario_clock": {"policy": "fixture-reference-v1", "tasks": {
+                execution.spec["task_id"]: "2026-03-18T09:15:00Z"}}}
+            with execution.context():
+                result = runtime._execute_child(execution.spec["task_id"], execution.bank,
+                                                execution.output, config, False)
+            self.assertEqual(result["status"], "completed")
+            launch = next(e[1] for e in execution.events if e[0] == "docker" and e[1][0] == "run")
+            environments = [launch[index + 1] for index, value in enumerate(launch[:-1]) if value == "--env"]
+            pythonpaths = [value for value in environments if value.startswith("PYTHONPATH=")]
+            self.assertEqual(pythonpaths, ["PYTHONPATH=" + environment.PYTHON_BOOTSTRAP_DIRECTORY])
+            self.assertIn("PYTHONHASHSEED=42", environments)
+            self.assertIn("SHAREDSKILL_SCENARIO_NOW=2026-03-18T09:15:00Z", environments)
+            receipt = json.loads((execution.output / "scenario-clock.json").read_text())
+            self.assertEqual(receipt["seed"], 42)
+            self.assertEqual(receipt["python_datetime"], "2026-03-18T09:15:00Z")
+
     def test_swallowed_scoring_api_failure_cannot_be_reported_as_zero(self):
         with tempfile.TemporaryDirectory() as temporary:
             execution = MockExecution(Path(temporary))
@@ -1716,6 +2720,33 @@ if __name__ == "__main__":
     unittest.main()
 
 class RuntimeAuditRegressionTests(unittest.TestCase):
+    def test_task_time_multiplier_binds_effective_deadline_and_variant(self):
+        self.assertEqual(runtime.effective_task_timeout_seconds(5, {"task_time_multiplier": 2}), 10)
+        self.assertEqual(runtime.effective_task_timeout_seconds(
+            5, {"task_time_multiplier": 2, "task_timeout_seconds": 9}), 9)
+        for value in (0, -1, True, float("nan")):
+            with self.subTest(multiplier=value), self.assertRaises(ValueError):
+                runtime.effective_task_timeout_seconds(5, {"task_time_multiplier": value})
+        with tempfile.TemporaryDirectory() as td:
+            execution = MockExecution(Path(td))
+            with execution.context():
+                runtime._execute_child(execution.spec["task_id"], execution.bank, execution.output,
+                    {"task_time_multiplier": 2, "task_timeout_seconds": 10}, False)
+            args = next(event[1] for event in execution.events if event[0] == "agent")
+            self.assertEqual(args[args.index("--timeout") + 1], "10")
+            source = Path(td) / "official.md"
+            source.write_text("official")
+            variant_output = Path(td) / "variant"
+            variant_output.mkdir()
+            spec = runtime.apply_task_timeout({"task_id": "test", "file_path": str(source),
+                "prompt": "Do it", "automated_checks": "", "warmup": "", "timeout_seconds": 5},
+                {"task_time_multiplier": 2, "task_timeout_seconds": 10})
+            runtime._variants(spec, {}, variant_output, "http://local/v1")
+            variant = json.loads((variant_output / "task-variant.json").read_text())
+            self.assertEqual(variant["official_timeout_seconds"], 5)
+            self.assertEqual(variant["task_time_multiplier"], 2)
+            self.assertEqual(variant["timeout_seconds"], 10)
+
     def test_missing_ground_truth_is_unknown_but_missing_delivery_is_scored(self):
         for error, expected in [
             ('missing gt file: /tmp_workspace/gt/all_data.csv', 'pending_score'),
@@ -1806,7 +2837,9 @@ def test_local_judge_configuration_and_variant_routes(tmp_path):
     assert runtime.local_judge_settings({}) is None
     for invalid in ({'local_judge_enable_thinking': 0}, {'local_judge_enable_thinking': None},
                     {'local_judge_max_tokens': True}, {'local_judge_max_tokens': 0},
-                    {'local_judge_max_tokens': 131072}, {'external_judge': True}):
+                    {'local_judge_max_tokens': 131072}, {'external_judge': True},
+                    {'local_judge_temperature': True}, {'local_judge_temperature': float('nan')},
+                    {'local_judge_temperature': -1}, {'local_judge_temperature': 3}):
         with pytest.raises(ValueError):
             runtime.local_judge_settings({**config, **invalid})
     source = tmp_path / 'official.md'
@@ -1824,6 +2857,58 @@ def test_local_judge_configuration_and_variant_routes(tmp_path):
     assert runtime._judge_api_url(base, {'external_judge': True}) == 'http://local/runs/test/judge/v1'
     assert runtime._judge_api_url('http://local/runs/test/judge/v1', {'external_judge': True}) == 'http://local/runs/test/judge/v1'
     assert runtime._judge_api_url('http://local/runs/test/local-judge/v1', config) == 'http://local/runs/test/local-judge/v1'
+    assert runtime.local_judge_settings({**config, 'local_judge_temperature': 0}) == {
+        'enable_thinking': False, 'max_tokens': 2048, 'temperature': 0}
+
+
+def test_scenario_clock_is_validated_and_written_into_the_execution_variant(tmp_path):
+    import pytest
+    task_id = '03_Social_Interaction_task_1_meeting_negotiation'
+    clock = {'policy': 'fixture-reference-v1', 'tasks': {task_id: '2026-03-18T09:15:00Z'}}
+    config = {'task_scenario_clock': clock}
+    assert runtime.task_scenario_clock(config, task_id) == {
+        'policy': 'fixture-reference-v1', 'timestamp': '2026-03-18T09:15:00Z'}
+    assert runtime.task_scenario_clock(config, 'another-task') is None
+    for invalid in (
+        {},
+        {'policy': 'other', 'tasks': {task_id: '2026-03-18T09:15:00Z'}},
+        {'policy': 'fixture-reference-v1', 'tasks': {}},
+        {'policy': 'fixture-reference-v1', 'tasks': {task_id: '2026-02-30T09:15:00Z'}},
+        {'policy': 'fixture-reference-v1', 'tasks': {task_id: '2026-03-18T09:15:00+00:00'}},
+    ):
+        with pytest.raises(ValueError):
+            runtime.task_scenario_clock({'task_scenario_clock': invalid}, task_id)
+
+    source = tmp_path / 'official.md'
+    source.write_text('official-source')
+    spec = {'task_id': task_id, 'prompt': 'Schedule this week.',
+            'automated_checks': "def grade(**kwargs): return {'overall_score': 1}",
+            'warmup': '', 'timeout_seconds': 600, 'file_path': str(source)}
+    patched = runtime._variants(spec, config, tmp_path, 'http://local/v1')
+    manifest = json.loads((tmp_path / 'task-variant.json').read_text())
+    assert manifest['task_scenario_clock'] == {
+        'policy': 'fixture-reference-v1', 'timestamp': '2026-03-18T09:15:00Z'}
+    assert manifest['task_scenario_clock_source'] == 'frozen_experiment_config'
+    assert 'Wednesday 2026-03-18 09:15:00 UTC' in patched['execution_preamble']
+    assert 'host or container wall date may differ' in patched['prompt']
+
+
+def test_shared_bootstrap_freezes_scenario_clock_without_losing_seed(tmp_path):
+    import os
+    helper_dir = tmp_path / 'bootstrap'
+    helper_dir.mkdir()
+    (helper_dir / 'sitecustomize.py').write_text(environment.PYTHON_BOOTSTRAP_SOURCE)
+    env = dict(os.environ, PYTHONPATH=str(helper_dir),
+               PYTHONHASHSEED='42', SHAREDSKILL_SCENARIO_NOW='2026-03-18T09:15:00Z')
+    code = ("import datetime,json,random,sitecustomize;"
+            "print(json.dumps({'now':datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),"
+            "'draws':[random.random() for _ in range(3)],'bootstrap':sitecustomize.__file__}))")
+    probes = [json.loads(subprocess.run([sys.executable, '-c', code], check=True, capture_output=True,
+                                        text=True, env=env).stdout) for _ in range(2)]
+    assert probes[0] == probes[1]
+    assert probes[0]['now'] == '2026-03-18T09:15:00Z'
+    assert probes[0]['draws'][0] == 0.6394267984578837
+    assert Path(probes[0]['bootstrap']) == helper_dir / 'sitecustomize.py'
 
 
 def test_grade_uses_same_local_judge_route_in_runner_and_environment(tmp_path):
@@ -1862,3 +2947,291 @@ def test_only_all_transient_failed_judges_allow_automatic_whole_grader_retry():
         execution = MockExecution(Path(temporary))
         execution.grade_events = [transient]
         assert execution.execute()['scoring_recovery_eligible'] is True
+
+
+def test_social_judge_response_contract_matches_official_shapes_and_bounds():
+    import json
+    import re
+    import pytest
+    from scripts.wildclawbench.protocol import REPOSITORY
+    settings = {'experiment_protocol': 'skill-centric-v1', 'alignment': {'version': 'native-night-atomic-v1'},
+                'local_judge_response_contract': 'social-task-json-v1',
+                'local_judge_enable_thinking': False, 'local_judge_max_tokens': 4096}
+    assert runtime.local_judge_settings(settings) == {
+        'enable_thinking': False, 'max_tokens': 4096, 'response_contract': 'social-task-json-v1'}
+    for change in ({'local_judge_response_contract': 'unknown'}, {'local_judge_response_contract': None},
+                   {'experiment_protocol': None}, {'alignment': None}):
+        with pytest.raises(ValueError, match='local_judge_response_contract'):
+            runtime.local_judge_settings({**settings, **change})
+    directory = REPOSITORY / 'reproduction/reference/wildclawbench/benchmark-code/tasks/03_Social_Interaction'
+    for path in directory.glob('*.md'):
+        number = int(re.search(r'_task_(\d+)_', path.stem)[1])
+        if number == 1:
+            with pytest.raises(ValueError, match='no supported'):
+                runtime.local_judge_response_format(path.stem)
+            continue
+        schema = runtime.local_judge_response_format(path.stem)['json_schema']['schema']
+        if number in (2, 3):
+            expected = {'score', 'reason'}
+        else:
+            raw = re.search(r'(?:Return ONLY (?:a JSON object|JSON)|请仅返回 JSON):\s*(\{[^\n]+\})', path.read_text())[1]
+            expected = set(json.loads(raw))
+        assert set(schema['required']) == set(schema['properties']) == expected
+        assert schema['additionalProperties'] is False
+        for name, field in schema['properties'].items():
+            if name in {'reason', 'reasoning'}:
+                assert field == {'type': 'string', 'maxLength': 512 if name == 'reason' else 1024}
+            else:
+                assert field == {'type': 'number', 'minimum': 0, 'maximum': 1}
+
+
+def test_social_judge_v2_validates_all_official_fields_and_completion():
+    import pytest
+    tasks = ['2_chat_action_extraction', '3_chat_multi_step_reasoning', '4_chat_thread_consolidation',
+             '5_chat_escalation_routing', '6_chat_cross_dept_update_zh']
+    settings = {'experiment_protocol': 'skill-centric-v1', 'alignment': {'version': 'native-night-atomic-v1'},
+                'local_judge_response_contract': 'social-task-json-v2'}
+    assert runtime.local_judge_settings(settings)['response_contract'] == 'social-task-json-v2'
+    for suffix in tasks:
+        task = '03_Social_Interaction_task_' + suffix
+        properties = runtime.local_judge_response_format(task)['json_schema']['schema']['properties']
+        explanation = next(k for k, v in properties.items() if v['type'] == 'string')
+        limit = properties[explanation]['maxLength']
+        def response(value, finish='stop'):
+            return json.dumps({'choices': [{'finish_reason': finish, 'message': {'content': json.dumps(value)}}]}).encode()
+        for boundary in (0, 1):
+            valid = {k: '说明' if v['type'] == 'string' else boundary for k, v in properties.items()}
+            assert runtime.local_judge_output_error(response(valid), task) is None
+        invalid_values = [{**valid, explanation: 'x' * (limit + 1)}, {**valid, 'extra': 0},
+                          {k: v for k, v in valid.items() if k != explanation}]
+        score = next(k for k in properties if k != explanation)
+        invalid_values += [{**valid, score: x} for x in (True, -0.01, 1.01, '0.5', float('nan'), float('inf'))]
+        for invalid in invalid_values:
+            assert runtime.local_judge_output_error(response(invalid), task)
+        assert runtime.local_judge_output_error(response(valid, 'length'), task)
+    with pytest.raises(ValueError, match='existing vLLM'):
+        runtime.local_judge_grammar('03_Social_Interaction_task_3_chat_multi_step_reasoning', '/missing/vllm')
+
+
+def test_social_judge_v2_real_xgrammar_rejects_structural_whitespace_loop():
+    import subprocess
+    import pytest
+    from scripts.wildclawbench.protocol import REPOSITORY
+    config_path = REPOSITORY / ('experiments/skill-centric-wildclawbench/social-injection/'
+                                'workflow-handoff-v4-pe-aligned-config.json')
+    if not config_path.exists():
+        pytest.skip('Local vLLM environment is not installed')
+    executable = json.loads(config_path.read_text()).get('vllm_executable')
+    if not executable or not Path(executable).with_name('python').is_file():
+        pytest.skip('Local vLLM environment is not installed')
+    task = '03_Social_Interaction_task_3_chat_multi_step_reasoning'
+    grammar = runtime.local_judge_grammar(task, executable)
+    good = lambda score, reason: json.dumps({'score': score, 'reason': reason}, separators=(',', ':'), ensure_ascii=False)
+    checks = [(good(0, 'brief'), True), (good(1, 'brief'), True), (good(.7, 'x' * 512), True),
+              (good(.7, '说明'), True), (good(2, 'brief'), False), (good(-.1, 'brief'), False),
+              (good(.7, 'x' * 513), False), (good(.7, 'x' * 512)[:-1] + ' \t' * 5950, False),
+              (good(.7, 'x') + ' \t' * 5950, False)]
+    program = '''
+import json,sys,xgrammar as xgr
+data=json.load(sys.stdin)
+tokenizer=xgr.TokenizerInfo([bytes([i]) for i in range(256)],vocab_type=xgr.VocabType.RAW,
+                          vocab_size=257,stop_token_ids=[256])
+compiled=xgr.GrammarCompiler(tokenizer).compile_grammar(data['grammar'])
+out=[]
+for text,expected in data['checks']:
+    matcher=xgr.GrammarMatcher(compiled)
+    out.append(bool(matcher.accept_string(text) and matcher.is_completed()))
+print(json.dumps(out))
+'''
+    result = subprocess.run([str(Path(executable).with_name('python')), '-B', '-c', program],
+        input=json.dumps({'grammar': grammar, 'checks': checks}), text=True, capture_output=True, check=True, timeout=30)
+    assert json.loads(result.stdout) == [expected for _, expected in checks]
+    # A second request uses the already compiled per-task grammar, not another process.
+    with patch.object(runtime.subprocess, 'run', side_effect=AssertionError('grammar cache missed')):
+        assert runtime.local_judge_grammar(task, executable) == grammar
+
+
+class NativeContextPreflightRuntimeTests(unittest.TestCase):
+    def fixture(self, root):
+        workspace = root / "workspace"
+        workspace.mkdir()
+        (workspace / "AGENTS.md").write_text("Original native instructions")
+        return workspace, {"native_user_context_policy": "user-batch-context-v1",
+            "native_evolution_read_policy": "user-batch-context-v1", "alignment": {"version": "native-night-atomic-v1"},
+            "protocol_hash": "frozen-probe-protocol", "model_id": "local-test", "context_length": 131072,
+            "max_tokens": 4096, "runtime_dir": str(root / "runtime"), "gateway_log_dir": str(root / "gateway")}
+
+    def fake_probe(self, message, workspace, config, seen, damage=None):
+        from scripts.wildclawbench.protocol import canonical_hash
+        def delegate(actual, home, supplied, settings, sid):
+            self.assertEqual(actual, workspace)
+            self.assertEqual(supplied, message)
+            copied = Path(settings["_context_preflight_workspace_source"])
+            seen.append((copied, home))
+            self.assertNotEqual(copied, workspace)
+            self.assertEqual((copied / "AGENTS.md").read_text(), "Original native instructions")
+            (copied / "AGENTS.md").write_text("Isolated bootstrap change")
+            self.assertEqual(settings["_context_preflight_id"], sid)
+            self.assertEqual(settings["agent_timeout"], 90)
+            self.assertEqual(settings["evolution_timeout_seconds"], 90)
+            environment._write_json(home / "agent-quiescence.json", {"quiescent": damage != "live", "surviving_writers": []})
+            if damage == "tool":
+                transcript = home / ".openclaw/agents/main/sessions" / (sid + ".jsonl")
+                transcript.parent.mkdir(parents=True)
+                transcript.write_text(json.dumps({"message": {"role": "assistant", "content": [
+                    {"type": "toolCall", "name": "exec", "id": "unexpected"}]}}) + "\n")
+            if damage != "no_receipt":
+                body = {"model": config["model_id"], "messages": [
+                    {"role": "system", "content": "Actual native system prompt and bootstrap material"},
+                    {"role": "user", "content": "clipped" if damage == "prompt" else message}],
+                    "tools": [{"type": "function", "function": {"name": "exec", "parameters": {"type": "object"}}}],
+                    "max_tokens": 4096}
+                folder = Path(config["gateway_log_dir"]) / sid / "request-1"
+                environment._write_json(folder / "request.json", body)
+                row = {"run_id": sid, "protocol_hash": "wrong" if damage == "protocol" else config["protocol_hash"],
+                    "purpose": "context_preflight", "status": "context_preflight_complete",
+                    "upstream_attempted": damage == "generated", "budget_reserved": damage == "reserved",
+                    "scientific_completion": False, "preflight_request_sha256": canonical_hash(body),
+                    "context_budget": {"prompt_tokens": 127171, "max_output_tokens": 4096,
+                        "context_limit": 131072, "remaining_tokens": -195}}
+                tokenized = {key: value for key, value in body.items() if key != "max_tokens"}
+                tokenized["add_generation_prompt"] = True
+                row["context_budget"]["tokenizer_request_sha256"] = hashlib.sha256(
+                    json.dumps(tokenized, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                environment._write_json(folder / "record.json", row)
+                if damage == "changed_retry":
+                    folder = folder.with_name("request-2")
+                    body["messages"][0]["content"] += "changed"
+                    row["preflight_request_sha256"] = canonical_hash(body)
+                    environment._write_json(folder / "request.json", body)
+                    environment._write_json(folder / "record.json", row)
+            return completed(returncode=70, stderr="context_preflight_complete")
+        return delegate
+
+    def test_full_probe_preserves_original_workspace_and_removes_only_temporary_copy_home(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, config = self.fixture(root)
+            seen = []
+            message = "All original user evidence."
+            with patch.object(environment, "run_evolver", self.fake_probe(message, workspace, config, seen)):
+                result = environment.evolver_context_preflight(message, workspace, config)
+            self.assertEqual(result["scope"], "full_request")
+            self.assertEqual(result["prompt_tokens"], 127171)
+            self.assertEqual(result["reserved_output_tokens"], 4096)
+            self.assertEqual(result["preflight"]["probe_agent_timeout_seconds"], 90)
+            self.assertFalse(result["preflight"]["generation_attempted"])
+            self.assertFalse(result["preflight"]["scientific_completion"])
+            self.assertTrue(result["preflight"]["dynamic_headers_require_final_gateway_check"])
+            self.assertEqual((workspace / "AGENTS.md").read_text(), "Original native instructions")
+            self.assertTrue(all(not path.exists() for pair in seen for path in pair))
+            self.assertTrue(Path(result["preflight"]["records"][0]["path"]).is_file())
+            self.assertEqual(list(root.glob(".context-preflight-*")), [])
+
+    def test_incomplete_or_generated_probe_is_never_accepted_as_a_full_count(self):
+        for damage in ("generated", "reserved", "prompt", "protocol", "live", "tool", "no_receipt", "changed_retry"):
+            with self.subTest(damage=damage), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                workspace, config = self.fixture(root)
+                seen = []
+                with patch.object(environment, "run_evolver", self.fake_probe("Complete evidence", workspace, config, seen, damage)):
+                    with self.assertRaises(RuntimeError):
+                        environment.evolver_context_preflight("Complete evidence", workspace, config)
+                self.assertEqual((workspace / "AGENTS.md").read_text(), "Original native instructions")
+                self.assertTrue(all(not path.exists() for pair in seen for path in pair))
+
+    def test_run_evolver_mounts_copy_at_original_path_and_restores_ownership_before_removing_container(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original, config = self.fixture(root)
+            probe = root / "probe"
+            copied, home = probe / "workspace", probe / "home"
+            shutil.copytree(original, copied)
+            sid = "context-preflight-" + "a" * 32
+            config.update(_context_preflight_id=sid, _context_preflight_workspace_source=str(copied),
+                local_api_base_url="http://127.0.0.1:19311/runs/night-old/v1", outer_gateway="172.17.0.1",
+                evolution_timeout_seconds=17)
+            calls = []
+            def execute(args, **kwargs):
+                calls.append(args)
+                if "openclaw" in args and "agent" in args:
+                    environment._write_json(home / "agent-quiescence.json", {"quiescent": True})
+                    path = home / ".openclaw/agents/main/sessions" / (sid + ".jsonl")
+                    path.write_text(json.dumps({"message": {"role": "assistant", "stopReason": "error",
+                        "errorMessage": "context_preflight_complete", "content": []}}) + "\n")
+                return completed()
+            with patch.object(environment, "_run", side_effect=execute), \
+                 patch.object(environment, "openclaw_config", return_value={}) as native, \
+                 patch.object(environment, "python_seed_args", return_value=[]), \
+                 patch.object(environment, "apply_python_bootstrap"), \
+                 patch.object(environment, "apply_local_tool_adapters"):
+                result = environment.run_evolver(original, home, "Complete evidence", config, sid)
+            self.assertEqual(result.returncode, 70)
+            self.assertIn(f"/runs/{sid}/context-preflight/v1", native.call_args.kwargs["api_url"])
+            self.assertIn(f"type=bind,src={copied},dst={original}", calls[0])
+            self.assertIn("chown", calls[-2])
+            self.assertEqual(calls[-2][3:], ["find", str(home), str(original), "(", "!", "-uid", str(os.getuid()),
+                "-o", "!", "-gid", str(os.getgid()), ")", "-exec", "chown", "-h",
+                f"{os.getuid()}:{os.getgid()}", "{}", "+"])
+            self.assertEqual(calls[-1][:3], ["docker", "rm", "--force"])
+
+    def test_preflight_never_runs_with_original_writable_mount(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, config = self.fixture(root)
+            config["_context_preflight_id"] = "context-preflight-" + "a" * 32
+            with patch.object(environment, "_run", side_effect=AssertionError("must not launch")):
+                with self.assertRaisesRegex(ValueError, "original writable workspace"):
+                    environment.run_evolver(workspace, root / "home", "Evidence", config, config["_context_preflight_id"])
+
+    def test_probe_container_is_removed_even_if_ownership_cleanup_times_out(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, config = self.fixture(root)
+            copied, home = root / "probe/workspace", root / "probe/home"
+            shutil.copytree(workspace, copied)
+            sid = "context-preflight-" + "b" * 32
+            config.update(_context_preflight_id=sid, _context_preflight_workspace_source=str(copied))
+            with patch.object(environment, "openclaw_config", return_value={}), \
+                 patch.object(environment, "container_api_url", return_value="http://local/preflight/v1"), \
+                 patch.object(environment, "python_seed_args", return_value=[]), \
+                 patch.object(environment, "_run", side_effect=[RuntimeError("startup"),
+                     subprocess.TimeoutExpired("chown", 30), completed()]) as execute:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    environment.run_evolver(workspace, home, "Evidence", config, sid)
+            self.assertEqual(execute.call_args.args[0][:3], ["docker", "rm", "--force"])
+
+    def test_nonzero_ownership_cleanup_still_removes_container_and_reports_failure(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, config = self.fixture(root)
+            copied, home = root / "probe/workspace", root / "probe/home"
+            shutil.copytree(workspace, copied)
+            sid = "context-preflight-" + "c" * 32
+            config.update(_context_preflight_id=sid, _context_preflight_workspace_source=str(copied))
+            with patch.object(environment, "openclaw_config", return_value={}), \
+                 patch.object(environment, "container_api_url", return_value="http://local/preflight/v1"), \
+                 patch.object(environment, "python_seed_args", return_value=[]), \
+                 patch.object(environment, "_run", side_effect=[RuntimeError("startup"),
+                     completed(returncode=1, stderr="PREFIX" + "x" * 3000 + "TAIL"), completed()]) as execute:
+                with self.assertRaisesRegex(RuntimeError, "ownership cleanup failed") as failure:
+                    environment.run_evolver(workspace, home, "Evidence", config, sid)
+            self.assertEqual(execute.call_args.args[0][:3], ["docker", "rm", "--force"])
+            self.assertIn("returncode=1", str(failure.exception))
+            self.assertIn("TAIL", str(failure.exception))
+            self.assertNotIn("PREFIX", str(failure.exception))
+            self.assertLess(len(str(failure.exception)), 2200)
+
+    def test_cleanup_failure_retains_probe_error_without_claiming_completion(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, config = self.fixture(root)
+            with patch.object(environment, "run_evolver", side_effect=RuntimeError("ownership cleanup failed " + "x" * 5000)):
+                with self.assertRaisesRegex(RuntimeError, "ownership cleanup"):
+                    environment.evolver_context_preflight("Evidence", workspace, config)
+            receipt = json.loads(next((root / "gateway").glob("*/probe-process.json")).read_text())
+            self.assertEqual(receipt["status"], "probe_process_failed")
+            self.assertFalse(receipt["cleanup_confirmed"])
+            self.assertFalse(receipt["scientific_completion"])
+            self.assertEqual(len(receipt["error_message"]), 4096)
+            self.assertTrue(receipt["error_message"].startswith("ownership cleanup failed"))

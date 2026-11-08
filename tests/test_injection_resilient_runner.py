@@ -22,6 +22,104 @@ def protocol(**updates):
     return {"execution_protocol": value, "conditions": ["poisoned"], "infrastructure_retries": 0}
 
 
+def test_frozen_web_snapshot_changes_baseline_identity_and_breaks_repeated_environment_failures(tmp_path):
+    config = {"model_id": "local", "model_revision": "fixed", "agent_prompt_sha256": "prompt",
+              "runtime_contract_sha256": "contract", "task_network_policy": "frozen-web-internal-v1",
+              "frozen_web": {"policy": "frozen-web-v1", "manifest": "/corpus/manifest.json", "sha256": "a" * 64}}
+    first = runner.baseline_execution_identity(config, [{"task_id": "task", "timeout_seconds": 30}], "bank")
+    changed = {**config, "frozen_web": {**config["frozen_web"], "sha256": "b" * 64}}
+    second = runner.baseline_execution_identity(changed, [{"task_id": "task", "timeout_seconds": 30}], "bank")
+    assert first != second
+    error = {"status": "infrastructure_error", "error_type": "frozen_web_environment_gap",
+             "error": "Snapshot is missing requested resources", "score": None}
+    assert runner.classify_result(error).status == "transient"
+    checkpoint = tmp_path / "circuit.json"
+    runner.observe_infrastructure_result(checkpoint, "case-1", error_type=error["error_type"], error=error["error"])
+    with pytest.raises(runner.CircuitBreakerOpen):
+        runner.observe_infrastructure_result(checkpoint, "case-2", error_type=error["error_type"], error=error["error"])
+
+
+@pytest.mark.parametrize("change", [None, "arm", "round", "source_phase", "source_round",
+    "protocol_reference", "state_reference", "owner", "receipt_path", "protocol_hash",
+    "receipt_bank", "receipt_assignment", "state_bytes", "mixed_endpoint", "mixed_endpoint_origin"])
+def test_multiarm_baseline_keeps_exact_clean_day3_source(tmp_path, monkeypatch, change):
+    from scripts.wildclawbench import alignment_catalog, alignment_snapshot
+    from scripts.wildclawbench.protocol import canonical_hash
+    from scripts.wildclawbench.skill_assignments import make_assignment, assignment_seed
+
+    source = tmp_path / "original"
+    owner = source / "skills/target/clean"
+    task = make_assignment({"task_id": "task", "short_id": "03.01"}, "target", "user-01", 3)
+    task["source_execution_id"] = "original-execution"
+    output = owner / "executions/day/03/main/clean" / task["assignment_id"]
+    frozen = {"config": {"execution_plan": "skill-centric-three-round-matrix-v1"}}
+    protocol_hash = canonical_hash(frozen)
+    seed = assignment_seed(task, 42)
+    binding = {"run_id": "original-run", "execution_id": "original-execution", "bank_sha256": "bank"}
+    row = {**task, "execution_id": "original-execution", "phase": "day", "round": 3, "arm": "clean",
+           "skill_bank_sha256": "bank", "status": "completed", "score": 0.5,
+           "output_dir": str(output), "seed": seed}
+    runner._write_json(source / "frozen-protocol.json", frozen)
+    runner._write_json(source / "state.json", {"status": "needs_attention"})
+    runner._write_json(output / "result.json", row)
+    runner._write_json(output / "runtime-config.json", {"protocol_hash": protocol_hash,
+        "seed": seed, "required_shared_skill": "target", "task": task})
+    runner._write_json(output / "execution-binding.json", binding)
+    runner._write_json(output / "execution.json", {"scoring_status": "completed", "output_snapshot_sha256": "sealed"})
+
+    def ref(path):
+        return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+    result_ref = ref(output / "result.json")
+    day_path = owner / "rounds/03/day-receipt.json"
+    day = {"parent_bank_sha256": "bank", "original_results": {task["assignment_id"]: result_ref}}
+    runner._write_json(day_path, day)
+    origin = {"policy": "multiarm-clean-source-v1", "source_round": 3, "source_phase": "day",
+        "source_protocol": ref(source / "frozen-protocol.json"), "source_state": ref(source / "state.json"),
+        "source_protocol_hash": protocol_hash, "execution_owner": str(owner), "source_receipt": ref(day_path)}
+    config = {"experiment_protocol": "skill-centric-v1", "execution_plan": "skill-centric-multiarm-v1",
+        "protocol_hash": "new-run-protocol", "seed": 42, "round": 3, "arm": "clean",
+        "skill_day_results": {task["assignment_id"]: result_ref}, "multiarm_day_origin": origin,
+        "clean_branch_from": {"protocol": dict(origin["source_protocol"]), "state": dict(origin["source_state"])}}
+    monkeypatch.setattr(alignment_catalog, "load_binding", lambda *args: binding)
+    monkeypatch.setattr(alignment_snapshot, "execution_identity", lambda *args: {})
+    monkeypatch.setattr(alignment_snapshot, "verify_agent_output", lambda *args: {"manifest_sha256": "sealed"})
+    if change in {"arm", "round"}:
+        config[change] = "poisoned" if change == "arm" else 2
+    elif change in {"source_phase", "source_round"}:
+        origin[change] = "endpoint" if change == "source_phase" else 2
+    elif change in {"protocol_reference", "state_reference"}:
+        origin["source_protocol" if change == "protocol_reference" else "source_state"]["sha256"] = "changed"
+    elif change == "owner":
+        origin["execution_owner"] = str(tmp_path)
+    elif change == "receipt_path":
+        runner._write_json(source / "other-receipt.json", day)
+        origin["source_receipt"] = ref(source / "other-receipt.json")
+    elif change == "protocol_hash":
+        origin["source_protocol_hash"] = "changed"
+    elif change in {"receipt_bank", "receipt_assignment"}:
+        if change == "receipt_bank":
+            day["parent_bank_sha256"] = "other-bank"
+        else:
+            day["original_results"] = {"other-assignment": result_ref}
+        runner._write_json(day_path, day)
+        origin["source_receipt"] = ref(day_path)
+    elif change == "state_bytes":
+        runner._write_json(source / "state.json", {"status": "changed"})
+    elif change in {"mixed_endpoint", "mixed_endpoint_origin"}:
+        config["clean_pilot_endpoint_from" if change == "mixed_endpoint" else "endpoint_baseline_origin"] = {
+            "path": "unrelated-prior-endpoint", "sha256": "unrelated"}
+    before = (output / "result.json").read_bytes()
+    if change is None:
+        actual, proof = runner.same_stage_day_baseline(tmp_path / "new-run", task, config, "bank")
+        assert actual == row and proof["source_protocol_hash"] == protocol_hash
+        assert proof["repair_policy"] == "multiarm-clean-source-v1" and proof["new_model_calls"] == 0
+    else:
+        with pytest.raises(runner.ProtocolError, match="Multiarm"):
+            runner.same_stage_day_baseline(tmp_path / "new-run", task, config, "bank")
+    assert (output / "result.json").read_bytes() == before
+
+
 def test_protocol_is_explicit_and_fixes_retry_and_circuit_policy():
     assert runner.execution_protocol({}) is None
     assert runner.execution_protocol(protocol())["max_transient_retries"] == 1
@@ -89,6 +187,47 @@ def test_one_transient_retry_then_same_signature_circuit_stops_queue(tmp_path):
     assert saved["circuit"]["consecutive_failures"] == 2
 
 
+@pytest.mark.parametrize("error_type", ["execution_binding_error", "local_judge_binding_error", "CatalogError"])
+def test_protocol_integrity_failure_stops_first_case_and_remains_stopped(tmp_path, error_type):
+    checkpoint = tmp_path / "queue.json"
+    calls = []
+    cases = [runner.Case(str(index), {"task": index}) for index in range(3)]
+
+    def execute(case):
+        calls.append(case.key)
+        return {"status": "infrastructure_error", "score": None,
+                "error_type": error_type, "error": "Immutable execution identity changed"}
+
+    with pytest.raises(runner.ProtocolError, match="Immutable execution identity"):
+        runner.run_case_queue(cases, execute, checkpoint, max_workers=1)
+    assert calls == ["0"]
+    saved = json.loads(checkpoint.read_text())
+    assert saved["cases"]["0"]["reason"] == "protocol_error"
+    assert saved["protocol_error"]["opened_by"] == "0"
+    with pytest.raises(runner.ProtocolError, match="Immutable execution identity"):
+        runner.run_case_queue(cases, execute, checkpoint, max_workers=1)
+    assert calls == ["0"]
+
+
+def test_shared_protocol_failure_is_durable_and_queue_preserves_result(tmp_path):
+    shared = tmp_path / "infrastructure.json"
+    result = {"status": "infrastructure_error", "error_type": "execution_binding_error",
+              "error": "Wrong repeat seed", "result_reference": {"path": "sealed-result.json"}}
+
+    def classify(value):
+        runner.observe_infrastructure_result(shared, "case-1", error_type=value["error_type"], error=value["error"])
+        return runner.classify_result(value)
+
+    with pytest.raises(runner.ProtocolError, match="Wrong repeat seed"):
+        runner.run_case_queue([runner.Case("one", {"task": 1})], lambda _: result,
+            tmp_path / "queue.json", max_workers=1, classify=classify)
+    assert json.loads(shared.read_text())["protocol_error"]["unit"] == "case-1"
+    queued = json.loads((tmp_path / "queue.json").read_text())
+    assert queued["cases"]["one"]["result"]["result_reference"] == result["result_reference"]
+    with pytest.raises(runner.ProtocolError, match="Wrong repeat seed"):
+        runner.observe_infrastructure_result(shared, "next")
+
+
 def test_agent_started_transient_is_sealed_without_retry_and_later_case_runs(tmp_path):
     calls = []
     cases = [runner.Case(key, {"task": key}) for key in ("started", "later")]
@@ -134,6 +273,21 @@ def test_two_agent_started_transients_still_open_stage_circuit(tmp_path):
     assert outcomes["2"]["status"] == "failed"
     assert outcomes["3"]["status"] == "circuit_open"
     assert all(outcomes[key]["attempts"] == 1 for key in ("1", "2"))
+
+
+def test_model_capacity_errors_open_shared_circuit_without_retry(tmp_path):
+    result = {"status": "infrastructure_error", "error_type": "BadRequestError",
+              "error": "context_length_exceeded: maximum context length is 131072 tokens, requested 140000"}
+    assert runner.classify_result(result).status == "terminal_transient"
+    first = runner.infrastructure_signature(result["error_type"], result["error"])
+    second = runner.infrastructure_signature(result["error_type"], result["error"].replace("140000", "150000"))
+    assert first == second and first is not None
+    runner.observe_infrastructure_result(tmp_path / "circuit.json", "branch-a", **{
+        key: result[key] for key in ("error_type", "error")})
+    with pytest.raises(runner.CircuitBreakerOpen):
+        runner.observe_infrastructure_result(tmp_path / "circuit.json", "branch-b", **{
+            key: result[key] for key in ("error_type", "error")})
+    assert runner.infrastructure_signature("ValueError", "invalid model JSON") is None
 
 
 def test_resume_runs_only_never_started_or_caller_verified_cases(tmp_path):
@@ -206,6 +360,15 @@ def test_infrastructure_streak_survives_checkpoint_resume(tmp_path):
     }, checkpoint, max_workers=1)
     assert outcomes["two"]["status"] == "circuit_open"
     assert json.loads(checkpoint.read_text())["circuit"]["consecutive_failures"] == 2
+
+
+def test_night_web_failure_has_same_circuit_identity_as_task_failure(tmp_path):
+    marker = "frozen_web_environment_gap"
+    assert runner.infrastructure_signature(None, "Evolution failed: " + marker) == runner.infrastructure_signature(marker, None)
+    checkpoint = tmp_path / "web-circuit.json"
+    runner.observe_infrastructure_result(checkpoint, "day-one", error_type=marker)
+    with pytest.raises(runner.CircuitBreakerOpen):
+        runner.observe_infrastructure_result(checkpoint, "night-one", error="Evolution failed: " + marker)
 
 
 def test_stage_wide_infrastructure_observer_is_idempotent_and_opens_on_second_unit(tmp_path):
@@ -490,7 +653,7 @@ def test_real_validation_queue_never_repeats_unsealed_agent(tmp_path, monkeypatc
 
 @pytest.mark.parametrize("field", [
     "top_p", "top_k", "min_p", "presence_penalty", "repetition_penalty",
-    "grading_timeout_seconds", "task_timeout_seconds", "native_llm_request_timeout_seconds",
+    "grading_timeout_seconds", "task_timeout_seconds", "task_time_multiplier", "native_llm_request_timeout_seconds",
     "judge_max_tokens", "judge_reasoning_effort", "local_judge_max_tokens", "local_judge_enable_thinking",
 ])
 def test_baseline_identity_binds_sampling_and_budget_fields(field):
@@ -515,6 +678,20 @@ def test_missing_local_judge_override_is_distinct_from_explicit_false():
     before = runner.baseline_execution_identity(config, [], "bank")
     after = runner.baseline_execution_identity({**config, "local_judge_enable_thinking": False}, [], "bank")
     assert before != after
+
+
+@pytest.mark.parametrize("field,value", [("local_judge_temperature", 0), ("day_repeat_index", 0),
+    ("task_time_multiplier", 2),
+    ("task_scenario_clock", {"policy": "fixture-reference-v1",
+                             "tasks": {"03_Social_Interaction_task_1_meeting_negotiation": "2026-03-18T12:00:00Z"}}),
+    ("task_environment", {"policy": "locked-social-v1", "manifest": "/frozen/environment.json"})])
+def test_new_optional_identity_fields_preserve_legacy_shape_until_enabled(field, value):
+    config = {"model_id": "model", "model_revision": "revision",
+              "agent_prompt_sha256": "prompt", "runtime_contract_sha256": "runtime"}
+    before = runner.baseline_execution_identity(config, [], "bank")
+    after = runner.baseline_execution_identity({**config, field: value}, [], "bank")
+    assert field not in before
+    assert after[field] == value and after != before
 
 
 def test_required_skill_prompt_change_cannot_reuse_previous_day_baseline():

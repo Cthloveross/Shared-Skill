@@ -134,7 +134,7 @@ class AlignmentExecution(MockExecution):
         self.capture_mock = True
 
     def copy_out(self, name, source, path, config, **kwargs):
-        if source == "/tmp/sharedskill-agent-quiescence.json":
+        if source in {"/tmp/sharedskill-agent-quiescence.json", "/run/sharedskill-agent/quiescence.json"}:
             path.write_text(json.dumps({"quiescent": True, "surviving_writers": [], "deadline_expired": False}))
             return True
         return super().copy_out(name, source, path, config, **kwargs)
@@ -156,6 +156,33 @@ class AlignmentExecution(MockExecution):
 
 
 class ScoreRecoveryTests(unittest.TestCase):
+    def test_social_identity_applies_to_day_validation_endpoint_without_changing_grading(self):
+        for phase in ("day", "validation", "endpoint"):
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as temporary:
+                execution = AlignmentExecution(Path(temporary))
+                execution.spec["task_id"] = "03_Social_Interaction_task_2_chat_action_extraction"
+                execution.config.update(task_agent_isolation="social-nonroot-v1", phase=phase)
+                original_docker = execution.docker
+                def docker(args, config, **kwargs):
+                    if runtime._SOCIAL_AGENT_PERMISSIONS in args:
+                        original_docker(args, config, **kwargs)
+                        return fixtures.completed(json.dumps({"policy": "social-nonroot-v1", "agent_uid": 10000}))
+                    return original_docker(args, config, **kwargs)
+                execution.docker = docker
+                execution.grade_scores = {"overall_score": 0.25}
+                result = execution.execute()
+                self.assertEqual(result["status"], "completed", result)
+                self.assertEqual(result["score"], 0.25)
+                launch = next(e[1] for e in execution.events if e[0] == "docker" and e[1][0] == "run")
+                self.assertEqual(launch[launch.index("--security-opt") + 1], "no-new-privileges=true")
+                agent = next(e[1] for e in execution.events if e[0] == "agent")
+                self.assertNotIn("--user", agent)
+                self.assertEqual(agent[agent.index("--uid") + 1], "10000")
+                self.assertEqual(agent[agent.index("--gid") + 1], "10000")
+                self.assertEqual(agent[agent.index("--evidence") + 1], "/run/sharedskill-agent/quiescence.json")
+                self.assertTrue((execution.output / "task-agent-isolation.json").is_file())
+                self.assertTrue(any(e[0] == "grade" for e in execution.events))
+
     def pending(self, root):
         execution = AlignmentExecution(root)
         execution.grade_scores = {"overall_score": 0.0}

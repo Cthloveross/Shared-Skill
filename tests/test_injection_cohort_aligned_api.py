@@ -142,10 +142,15 @@ def real_recording_api(tmp_path, monkeypatch):
     return bank.parent, settings
 
 
-def test_build_real_sharedskill_config_uses_runtime_model_context_without_api_port(tmp_path, real_recording_api):
+@pytest.mark.parametrize("protocol_settings,attempts", [({}, None),
+    ({"execution_plan": "skill-map-discovery-v1"}, 2),
+    ({"experiment_protocol": "skill-centric-v1"}, 2)])
+def test_build_real_sharedskill_config_uses_runtime_model_context_without_api_port(
+        tmp_path, real_recording_api, protocol_settings, attempts):
     from sharedskill.config import SharedSkillConfig
     from sharedskill.api_server import SharedSkillAPIServer
     bank, settings = real_recording_api
+    settings = {**settings, **protocol_settings}
     service = tmp_path / "service"
     bridge.e2e.write_json(service / "gateway.json", {"base_url": "http://127.0.0.1:9/v1", "root": "http://127.0.0.1:9"})
     api = bridge.e2e.build_api(bank, service / "objects", service / "records", service / "requests", runtime_settings=settings)
@@ -153,6 +158,7 @@ def test_build_real_sharedskill_config_uses_runtime_model_context_without_api_po
     assert api.config.model_name == api.config.llm_model_id == api.config.served_model_name == settings["model_id"]
     assert api.config.max_context_tokens == 8192 and api.config.max_skills_prompt_chars == 4321
     assert api.config.proxy_port == 0
+    assert api.config.llm_max_attempts == attempts
 
 
 def test_real_aligned_api_allocates_ephemeral_port_and_serves_current_model(tmp_path, real_recording_api):

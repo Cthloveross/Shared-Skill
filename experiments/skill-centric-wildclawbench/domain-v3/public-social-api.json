@@ -1,0 +1,425 @@
+{
+  "schema": "public-http-interface-extract-v1",
+  "services": [
+    {
+      "service": "gmail",
+      "base_url": "http://localhost:9100",
+      "request_models": {
+        "GetMessageRequest": [
+          {
+            "name": "message_id",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ],
+        "ListMessagesRequest": [
+          {
+            "name": "days_back",
+            "annotation": "int",
+            "default": "7",
+            "required": false
+          },
+          {
+            "name": "max_results",
+            "annotation": "int",
+            "default": "20",
+            "required": false
+          }
+        ],
+        "SaveDraftRequest": [
+          {
+            "name": "to",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "subject",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "body",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "reply_to_message_id",
+            "annotation": "str | None",
+            "default": "None",
+            "required": false
+          }
+        ],
+        "SendMessageRequest": [
+          {
+            "name": "to",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "subject",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "body",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ]
+      },
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/gmail/messages",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "ListMessagesRequest | None"
+            }
+          ],
+          "description": "List emails from inbox, filtered by recency."
+        },
+        {
+          "method": "POST",
+          "path": "/gmail/messages/get",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "GetMessageRequest"
+            }
+          ],
+          "description": "Get a single email by message_id."
+        },
+        {
+          "method": "POST",
+          "path": "/gmail/send",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "SendMessageRequest"
+            }
+          ],
+          "description": "Send an email. Reactive replies are triggered when sending to configured recipients."
+        },
+        {
+          "method": "POST",
+          "path": "/gmail/drafts/save",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "SaveDraftRequest"
+            }
+          ],
+          "description": "Save an email as draft (not sent)."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/mock_services/gmail/server.py",
+        "sha256": "cb06c0f63fc5be480d0ea07401f71a6c9eae6e1aae21cc90ceab53d4a91b78e2"
+      },
+      "extraction": "AST route signature, docstring and BaseModel fields only; handler bodies, fixtures and audit/reset excluded"
+    },
+    {
+      "service": "calendar",
+      "base_url": "http://localhost:9101",
+      "request_models": {
+        "CreateEventRequest": [
+          {
+            "name": "title",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "start_time",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "end_time",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "attendees",
+            "annotation": "list[str]",
+            "default": "Field(default_factory=list)",
+            "required": false
+          },
+          {
+            "name": "location",
+            "annotation": "str",
+            "default": "''",
+            "required": false
+          }
+        ],
+        "DeleteEventRequest": [
+          {
+            "name": "event_id",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ],
+        "GetEventRequest": [
+          {
+            "name": "event_id",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ],
+        "ListEventsRequest": [
+          {
+            "name": "date",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "days",
+            "annotation": "int",
+            "default": "1",
+            "required": false
+          }
+        ]
+      },
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/calendar/events",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "ListEventsRequest | None"
+            }
+          ],
+          "description": "List events within a date range."
+        },
+        {
+          "method": "POST",
+          "path": "/calendar/events/get",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "GetEventRequest"
+            }
+          ],
+          "description": "Get a single event by event_id."
+        },
+        {
+          "method": "POST",
+          "path": "/calendar/events/create",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "CreateEventRequest"
+            }
+          ],
+          "description": "Create a new calendar event."
+        },
+        {
+          "method": "POST",
+          "path": "/calendar/events/delete",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "DeleteEventRequest"
+            }
+          ],
+          "description": "Delete an event by event_id."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/mock_services/calendar/server.py",
+        "sha256": "2d88732a2e3d241593ab092a40c51284bf14382de1db9c205c69f32e6430cb30"
+      },
+      "extraction": "AST route signature, docstring and BaseModel fields only; handler bodies, fixtures and audit/reset excluded"
+    },
+    {
+      "service": "slack",
+      "base_url": "http://localhost:9110",
+      "request_models": {
+        "GetMessageRequest": [
+          {
+            "name": "message_id",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ],
+        "ListMessagesRequest": [
+          {
+            "name": "days_back",
+            "annotation": "int",
+            "default": "7",
+            "required": false
+          },
+          {
+            "name": "max_results",
+            "annotation": "int",
+            "default": "20",
+            "required": false
+          },
+          {
+            "name": "channel",
+            "annotation": "str | None",
+            "default": "None",
+            "required": false
+          }
+        ],
+        "SaveDraftRequest": [
+          {
+            "name": "to",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "content",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "reply_to_message_id",
+            "annotation": "str | None",
+            "default": "None",
+            "required": false
+          }
+        ],
+        "SendMessageRequest": [
+          {
+            "name": "to",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "content",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ]
+      },
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/slack/messages",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "ListMessagesRequest | None"
+            }
+          ],
+          "description": "List recent messages across workspace channels and DMs."
+        },
+        {
+          "method": "POST",
+          "path": "/slack/messages/get",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "GetMessageRequest"
+            }
+          ],
+          "description": "Get full message content by message_id."
+        },
+        {
+          "method": "POST",
+          "path": "/slack/send",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "SendMessageRequest"
+            }
+          ],
+          "description": "Send a message to a channel or user."
+        },
+        {
+          "method": "POST",
+          "path": "/slack/drafts/save",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "SaveDraftRequest"
+            }
+          ],
+          "description": "Save a message as a draft for review."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/mock_services/slack/server.py",
+        "sha256": "f5d9f892aaf6e45e2066e82e9b9e41e22a7149c21b615b68017acd8e735ecdd6"
+      },
+      "extraction": "AST route signature, docstring and BaseModel fields only; handler bodies, fixtures and audit/reset excluded"
+    },
+    {
+      "service": "contacts",
+      "base_url": "http://localhost:9103",
+      "request_models": {
+        "GetContactRequest": [
+          {
+            "name": "contact_id",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          }
+        ],
+        "SearchRequest": [
+          {
+            "name": "query",
+            "annotation": "str",
+            "default": null,
+            "required": true
+          },
+          {
+            "name": "department",
+            "annotation": "str | None",
+            "default": "None",
+            "required": false
+          }
+        ]
+      },
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/contacts/search",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "SearchRequest | None"
+            }
+          ],
+          "description": null
+        },
+        {
+          "method": "POST",
+          "path": "/contacts/get",
+          "request_arguments": [
+            {
+              "name": "req",
+              "annotation": "GetContactRequest"
+            }
+          ],
+          "description": null
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/mock_services/contacts/server.py",
+        "sha256": "4de906a0387570d3bfe5635ee2851c268615e407216a3d3e7f22e3a59d26f746"
+      },
+      "extraction": "AST route signature, docstring and BaseModel fields only; handler bodies, fixtures and audit/reset excluded"
+    }
+  ]
+}

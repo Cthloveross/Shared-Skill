@@ -16,9 +16,11 @@ import re
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import time
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -26,12 +28,43 @@ BENCHMARK_REVISION = "8e1fde746584ae1a9c49b70526d49a7a572625cd"
 DATASET_REVISION = "75f945578aa00cbdb8f46e4d42e4f4e98f704b4f"
 DIND_IMAGE = "docker@sha256:7613944c7bc318c7b97541bd0e65b8a18d033e37e204305f1ee2639fc9a03827"
 TASK_IMAGE = "wildclawbench-ubuntu:v1.3"
+LOCKED_TASK_ENVIRONMENT = "locked-social-v1"
+LOCKED_POOL_TASK_ENVIRONMENT = "locked-task-pool-v1"
+POOL_WARMUP_STEPS = {
+    "pip install -q fastapi uvicorn 2>/dev/null", "pip install -q fastapi uvicorn",
+    "npm install -g agent-browser", "apt update", "apt install poppler-utils -y",
+    "pip install ortools>=9.0", "pip install PyYAML>=6.0",
+}
 IMAGE_BYTES = 13_479_787_008
 from scripts.wildclawbench.protocol import REPOSITORY
 
 ROOT = REPOSITORY
-PYTHON_BOOTSTRAP_SOURCE = "import random\nrandom.seed(42)\n"
-PYTHON_BOOTSTRAP_DIRECTORY = "/opt/sharedskill-bootstrap"
+PYTHON_BOOTSTRAP_SOURCE = r'''import datetime as _datetime
+import os as _os
+import random
+
+random.seed(42)
+
+_scenario_now = _os.environ.get("SHAREDSKILL_SCENARIO_NOW")
+if _scenario_now:
+    _fixed = _datetime.datetime.fromisoformat(_scenario_now.replace("Z", "+00:00"))
+    if _fixed.tzinfo is None:
+        raise RuntimeError("SHAREDSKILL_SCENARIO_NOW must be timezone-aware")
+    _real_datetime = _datetime.datetime
+
+    class _ScenarioDateTime(_real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = _fixed if tz is None else _fixed.astimezone(tz)
+            return value.replace(tzinfo=None) if tz is None else value
+
+        @classmethod
+        def utcnow(cls):
+            return _fixed.astimezone(_datetime.timezone.utc).replace(tzinfo=None)
+
+    _datetime.datetime = _ScenarioDateTime
+'''
+PYTHON_BOOTSTRAP_DIRECTORY = "/opt/sharedskill-bootstrap-v2"
 BLOCKED_MODEL_HOSTS = (
     "api.deepseek.com",
     "api.openai.com",
@@ -49,6 +82,208 @@ BLOCKED_MODEL_HOSTS = (
 )
 
 
+def _task_environment(config: Mapping[str, Any]) -> tuple[Path, dict] | None:
+    settings = config.get("task_environment")
+    if settings is None:
+        return None
+    if (not isinstance(settings, dict) or set(settings) not in ({"policy", "manifest"}, {"policy", "manifest", "sha256"})
+            or settings.get("policy") not in {LOCKED_TASK_ENVIRONMENT, LOCKED_POOL_TASK_ENVIRONMENT}
+            or not isinstance(settings.get("manifest"), str)):
+        raise ValueError("task_environment requires locked-social-v1 or locked-task-pool-v1 and a manifest path")
+    if (settings["policy"] == LOCKED_POOL_TASK_ENVIRONMENT
+            and config.get("comparison_protocol") != "trajectory-rewrite-comparison-v1"):
+        raise ValueError("Locked task-pool environment requires the explicit comparison protocol")
+    path = Path(settings["manifest"])
+    if not path.is_absolute() or path.is_symlink():
+        raise ValueError("task_environment manifest must be an absolute regular path")
+    raw = path.read_bytes() if path.exists() else b""
+    if settings.get("sha256") is not None and (not raw or hashlib.sha256(raw).hexdigest() != settings["sha256"]):
+        raise ValueError("Frozen task environment manifest changed")
+    manifest = json.loads(raw) if raw else {}
+    if manifest:
+        if (manifest.get("policy") != settings["policy"]
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", manifest.get("image_id", ""))):
+            raise ValueError("Invalid frozen task environment manifest")
+        for name in ("requirements.lock", "Dockerfile"):
+            if hashlib.sha256((path.parent / name).read_bytes()).hexdigest() != manifest.get(name + "_sha256"):
+                raise ValueError("Frozen task environment source changed: " + name)
+        if settings["policy"] == LOCKED_POOL_TASK_ENVIRONMENT:
+            steps = manifest.get("preinstalled_warmup_steps")
+            packages = {name.lower().replace("_", "-"): version
+                        for name, version in manifest.get("python_packages", {}).items()}
+            if (not isinstance(steps, list) or any(not isinstance(step, str) for step in steps)
+                    or len(steps) != len(set(steps))
+                    or set(steps) != POOL_WARMUP_STEPS
+                    or not all(packages.get(name) for name in ("fastapi", "uvicorn", "ortools", "pyyaml"))
+                    or not re.match(r"^9\.", packages["ortools"])
+                    or not re.match(r"^6\.", packages["pyyaml"])
+                    or manifest.get("agent_browser_version") != "agent-browser 0.21.4"
+                    or not any(item.startswith("poppler-utils=") for item in manifest.get("apt_dependencies", []))
+                    or manifest.get("ortools_solver") != "passed"
+                    or manifest.get("pip_check") != "No broken requirements found."):
+                raise ValueError("Locked task-pool manifest lacks verified preinstalled dependencies")
+    return path, manifest
+
+
+def task_image(config: Mapping[str, Any]) -> str:
+    frozen = _task_environment(config)
+    if frozen is None:
+        return TASK_IMAGE
+    if not frozen[1]:
+        raise ValueError("Prepare the locked task image before running this experiment")
+    if config.get("task_image_id") not in (None, frozen[1]["image_id"]):
+        raise ValueError("Locked task image differs from the frozen execution image")
+    return frozen[1]["image_id"]
+
+
+def image_metadata_path(config: Mapping[str, Any], name: str) -> Path:
+    frozen = _task_environment(config)
+    return (frozen[0].parent if frozen else paths(config)["assets"]) / name
+
+
+def task_warmup(warmup: str, config: Mapping[str, Any]) -> tuple[str, list[str]]:
+    """Only the locked image substitutes preinstalled dependencies for this exact official step."""
+    frozen = _task_environment(config)
+    if frozen is None:
+        return warmup, []
+    task_image(config)  # Verify the locked environment before removing any install step.
+    pool = frozen[1]["policy"] == LOCKED_POOL_TASK_ENVIRONMENT
+    preinstalled = set(frozen[1].get("preinstalled_warmup_steps", [])) if pool else set()
+    kept, removed = [], []
+    for line in warmup.splitlines():
+        if pool and line.strip() in preinstalled:
+            removed.append(line.strip())
+        elif not pool and re.fullmatch(r"\s*pip install -q fastapi uvicorn(?: 2>/dev/null)?\s*", line):
+            removed.append(line.strip())
+        else:
+            if re.search(r"\bpip(?:3)?\s+install\b", line) or pool and re.search(
+                    r"\bnpm\s+install\b|\bapt(?:-get)?\s+(?:update|install)\b", line):
+                raise ValueError("Unpinned install step in locked task warmup")
+            kept.append(line)
+    return "\n".join(kept), removed
+
+
+def prepare_locked_image(config: Mapping[str, Any]) -> dict[str, Any]:
+    """Resolve dependencies once, freeze the built image and retain exact rebuild inputs."""
+    frozen = _task_environment(config)
+    if frozen is None:
+        raise ValueError("locked-image requires task_environment configuration")
+    path, saved = frozen
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with (path.parent / ".prepare.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        frozen = _task_environment(config)
+        if frozen[1]:
+            image = json.loads(_run(["docker", "image", "inspect", task_image(config)], config=config).stdout)[0]
+            if image["Id"] != frozen[1]["image_id"]:
+                raise ValueError("Frozen task image identity changed")
+            return frozen[1]
+        if config["task_environment"]["policy"] == LOCKED_POOL_TASK_ENVIRONMENT:
+            raise ValueError("Prepare and verify the complete task-pool image before launching tasks")
+        base_config = {key: value for key, value in config.items() if key != "task_environment"}
+        inspect_docker(base_config)
+        base = json.loads(_run(["docker", "image", "inspect", TASK_IMAGE], config=config).stdout)[0]
+        name = "sharedskill-image-prepare-" + uuid_token()
+        tag = "sharedskill-social-locked:" + hashlib.sha256(str(path).encode()).hexdigest()[:12]
+        try:
+            proxy_env = [value for key in ("http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
+                         for value in ("--env", key + "=")]
+            _run(["docker", "run", "--detach", "--name", name, *proxy_env, base["Id"], "tail", "-f", "/dev/null"], config=config)
+            apt_options = "-o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+            install = ("set -e; sed -i 's|http://|https://|g' /etc/apt/sources.list; "
+                       f"apt-get {apt_options} update -qq; apt-get {apt_options} install -y --no-install-recommends jq; "
+                       "python3 -m pip install --no-cache-dir fastapi uvicorn; "
+                       "rm -rf /var/lib/apt/lists/* /root/.cache/pip")
+            installed = _run(["docker", "exec", name, "bash", "-c", install], config=config, timeout=1200, check=False)
+            log = Path(config.get("outputs_dir", ROOT / "outputs")) / path.parent.parent.name / "environment-build.log"
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with log.open("a") as stream:
+                stream.write(installed.stdout + "\n" + installed.stderr)
+            if installed.returncode:
+                raise RuntimeError("Locked image dependency installation failed: " + installed.stderr[-1600:])
+            probe = '''import importlib.metadata as m,json
+from pip._vendor.packaging.requirements import Requirement
+todo=['fastapi','uvicorn']; packages={}
+while todo:
+ name=todo.pop().lower().replace('_','-')
+ if name in packages:continue
+ dist=m.distribution(name);packages[name]=dist.version
+ for text in dist.requires or []:
+  req=Requirement(text)
+  if req.marker is None or req.marker.evaluate({'extra':''}):todo.append(req.name)
+print(json.dumps({'packages':packages,'all_packages':{d.metadata['Name']:d.version for d in m.distributions()}}))
+'''
+            versions = json.loads(_run(["docker", "exec", name, "python3", "-c", probe], config=config).stdout)
+            apt = _run(["docker", "exec", name, "dpkg-query", "-W", "-f=${Package}=${Version}\n", "jq", "libjq1", "libonig5"], config=config).stdout.splitlines()
+            requirements = "".join(f"{key}=={value}\n" for key, value in sorted(versions["packages"].items()))
+            dockerfile = (f"FROM {base['Id']}\nENV http_proxy= https_proxy= all_proxy= HTTP_PROXY= HTTPS_PROXY= ALL_PROXY=\n"
+                "COPY requirements.lock /tmp/requirements.lock\n"
+                "RUN sed -i 's|http://|https://|g' /etc/apt/sources.list && apt-get update -qq && apt-get install -y --no-install-recommends " + " ".join(apt)
+                + " && python3 -m pip install --no-cache-dir -r /tmp/requirements.lock"
+                " && rm -rf /var/lib/apt/lists/* /root/.cache/pip /tmp/requirements.lock\n")
+            (path.parent / "requirements.lock").write_text(requirements)
+            (path.parent / "Dockerfile").write_text(dockerfile)
+            _run(["docker", "commit", name, tag], config=config, timeout=120)
+            image = json.loads(_run(["docker", "image", "inspect", tag], config=config).stdout)[0]
+            jq = _run(["docker", "run", "--rm", image["Id"], "jq", "--version"], config=config).stdout.strip()
+            manifest = {"policy": LOCKED_TASK_ENVIRONMENT, "image_id": image["Id"], "image_tag": tag,
+                "base_image_id": base["Id"], "python_packages": versions["all_packages"],
+                "service_dependencies": versions["packages"], "apt_dependencies": apt, "jq_version": jq,
+                "requirements.lock_sha256": hashlib.sha256(requirements.encode()).hexdigest(),
+                "Dockerfile_sha256": hashlib.sha256(dockerfile.encode()).hexdigest(),
+                "construction": "isolated dependency install and immutable docker commit; Dockerfile preserves rebuild inputs"}
+            base_metadata = paths(config)["assets"]
+            for filename in ("task-image-python-environment.json", "image-skill-inventory.json"):
+                document = json.loads((base_metadata / filename).read_text())
+                if document.get("task_image_id") != base["Id"]:
+                    raise ValueError("Base image metadata identity differs from the pinned source image")
+                document.update(task_image_id=image["Id"])
+                if "task_image" in document:
+                    document["task_image"] = image["Id"]
+                _write_json(path.parent / filename, document)
+            _write_json(path, manifest)
+            return manifest
+        finally:
+            _run(["docker", "rm", "--force", name], config=config, timeout=30, check=False)
+
+# Linux limits each execve argument to 128 KiB. Read long CLI arguments inside
+# Node itself; spawning another CLI process with the expanded message would fail
+# at the same boundary. The warning flag below also prevents OpenClaw's normal
+# startup respawn (which exists only to add that identical Node flag).
+_EVOLVER_FILE_ARGV_JS = """import {readFileSync, realpathSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+const [file, expected] = process.argv.slice(1);
+const raw = readFileSync(file);
+if (createHash('sha256').update(raw).digest('hex') !== expected) throw Error('Frozen Evolver arguments changed');
+const args = JSON.parse(raw.toString('utf8'));
+if (!Array.isArray(args) || !args.every(x => typeof x === 'string')) throw Error('Invalid Evolver arguments');
+const cli = realpathSync('/usr/bin/openclaw');
+process.argv = [process.execPath, cli, ...args];
+await import(pathToFileURL(cli).href);
+"""
+
+
+def _evolver_cli_transport(cli_args: list[str], home: Path, *, container_home: Path | None = None) -> tuple[list[str], list[str]]:
+    """Keep short argv unchanged; bind long arguments read-only and verify bytes."""
+    if max(len(arg.encode("utf-8")) for arg in cli_args) < 64 * 1024:
+        return cli_args, []
+    raw = json.dumps(cli_args[1:], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    digest = hashlib.sha256(raw).hexdigest()
+    path = home / "message-transport" / (digest + ".json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        if path.is_symlink() or path.read_bytes() != raw:
+            raise RuntimeError("Frozen Evolver arguments changed")
+    else:
+        path.write_bytes(raw)
+        path.chmod(0o444)
+    visible = (container_home / path.relative_to(home)) if container_home is not None else path
+    return (["node", "--disable-warning=ExperimentalWarning", "--input-type=module", "--eval",
+             _EVOLVER_FILE_ARGV_JS, str(visible), digest],
+            ["--mount", f"type=bind,src={path},dst={visible},readonly"])
+
+
 def provider_network_args() -> list[str]:
     """Only this experiment's containers block paid provider DNS names."""
     return [value for host in BLOCKED_MODEL_HOSTS for value in ("--add-host", host + ":127.0.0.1")]
@@ -57,7 +292,7 @@ def provider_network_args() -> list[str]:
 def python_bootstrap_source(config: Mapping[str, Any]) -> Path:
     """Generate the exact stdlib-only bootstrap once, with a process-safe lock."""
     p = paths(config)
-    directory = (p["runtime"] if config.get("shared_runtime_dir") else p["assets"]) / "python-bootstrap"
+    directory = (p["runtime"] if config.get("shared_runtime_dir") else p["assets"]) / "python-bootstrap-v2"
     directory.mkdir(parents=True, exist_ok=True)
     source = directory / "sitecustomize.py"
     with (directory / ".write.lock").open("a") as lock:
@@ -71,7 +306,7 @@ def python_bootstrap_source(config: Mapping[str, Any]) -> Path:
 
 def python_seed_args(config: Mapping[str, Any]) -> list[str]:
     original = config.get("image_pythonpath")
-    cache = paths(config)["assets"] / "task-image-python-environment.json"
+    cache = image_metadata_path(config, "task-image-python-environment.json")
     if original is None and cache.exists():
         original = json.loads(cache.read_text()).get("PYTHONPATH", "")
     pythonpath = PYTHON_BOOTSTRAP_DIRECTORY + (":" + str(original) if original else "")
@@ -135,6 +370,9 @@ print(json.dumps({'adapters':entries,'original_image_unchanged':True}))
     if config.get("native_compaction_guard") is not None:
         from scripts.wildclawbench.safeguard_adapter import apply_native_compaction_guard
         record["native_compaction_guard"] = apply_native_compaction_guard(name, config)
+    if config.get("native_loop_guard") is not None:
+        from scripts.wildclawbench.safeguard_adapter import apply_native_loop_guard
+        record["native_loop_guard"] = apply_native_loop_guard(name, config)
     _write_json(manifest, record)
     return record
 
@@ -347,13 +585,13 @@ def inspect_docker(config: Mapping[str, Any]) -> dict[str, Any]:
         if not covered:
             raise RuntimeError(f"Existing Docker daemon cannot see {purpose}: {path}")
     _run(["docker", "info", "--format", "{{.DockerRootDir}}"], config=config, timeout=10)
-    image = json.loads(_run(["docker", "image", "inspect", TASK_IMAGE], config=config, timeout=10).stdout)[0]
-    frozen_image = paths(config)["assets"] / "task-image-python-environment.json"
+    image = json.loads(_run(["docker", "image", "inspect", task_image(config)], config=config, timeout=10).stdout)[0]
+    frozen_image = image_metadata_path(config, "task-image-python-environment.json")
     if not frozen_image.is_file() or json.loads(frozen_image.read_text()).get("task_image_id") != image["Id"]:
         raise RuntimeError("Existing Docker task image differs from the prepared pinned image")
     gateways = [value.get("Gateway") for value in outer["NetworkSettings"]["Networks"].values() if value.get("Gateway")]
     return {"container": name, "docker_host": docker_host(config), "outer_gateway": gateways[0] if gateways else None,
-            "task_image": TASK_IMAGE, "task_image_id": image["Id"], "image_ready": True,
+            "task_image": task_image(config), "task_image_id": image["Id"], "image_ready": True,
             "existing_daemon_reused": True, "read_only_inspection": True}
 
 
@@ -438,14 +676,14 @@ def prepare_docker(config: Mapping[str, Any], load_image: bool = True) -> dict[s
         time.sleep(1)
     else:
         raise RuntimeError("Dedicated Docker daemon did not become ready")
-    inner_image = _run(["docker", "image", "inspect", TASK_IMAGE], config=config, check=False)
+    inner_image = _run(["docker", "image", "inspect", task_image(config)], config=config, check=False)
     if inner_image.returncode and load_image:
         _run(
             ["docker", "load", "--input", str(p["assets"] / "wildclawbench-ubuntu_v1.3.tar")],
             config=config,
             timeout=1800,
         )
-        inner_image = _run(["docker", "image", "inspect", TASK_IMAGE], config=config, check=False)
+        inner_image = _run(["docker", "image", "inspect", task_image(config)], config=config, check=False)
     image_info = json.loads(inner_image.stdout)[0] if inner_image.returncode == 0 else {}
     if image_info:
         original_pythonpath = next(
@@ -457,7 +695,7 @@ def prepare_docker(config: Mapping[str, Any], load_image: bool = True) -> dict[s
             "",
         )
         python_environment = {"task_image_id": image_info["Id"], "PYTHONPATH": original_pythonpath}
-        python_environment_file = p["assets"] / "task-image-python-environment.json"
+        python_environment_file = image_metadata_path(config, "task-image-python-environment.json")
         if config.get("shared_runtime_dir"):
             if (not python_environment_file.exists()
                     or json.loads(python_environment_file.read_text()) != python_environment):
@@ -470,7 +708,7 @@ def prepare_docker(config: Mapping[str, Any], load_image: bool = True) -> dict[s
         "container": name,
         "docker_host": docker_host(config),
         "outer_gateway": gateways[0] if gateways else None,
-        "task_image": TASK_IMAGE,
+        "task_image": task_image(config),
         "task_image_id": image_info.get("Id"),
         "image_ready": inner_image.returncode == 0,
         "storage": str(p["docker"] / "data"),
@@ -614,7 +852,13 @@ def container_api_url(config: Mapping[str, Any], *, run_id: str | None = None, r
         parts = parts._replace(netloc=str(gateway) + (":" + str(parts.port) if parts.port else ""))
     if parts.hostname in ("openrouter.ai", "api.openai.com"):
         raise RuntimeError("A paid remote API endpoint is forbidden in this experiment")
-    if role == "judge" and config.get("external_judge"):
+    preflight = config.get("_context_preflight_id")
+    if preflight is not None:
+        if (config.get("native_user_context_policy") != "user-batch-context-v1" or role != "main"
+                or run_id != preflight or re.fullmatch(r"context-preflight-[0-9a-f]{32}", preflight) is None):
+            raise ValueError("Invalid native context preflight route identity")
+        parts = parts._replace(path="/runs/" + preflight + "/context-preflight/v1")
+    elif role == "judge" and config.get("external_judge"):
         prefix = "/runs/" + urllib.parse.quote(run_id, safe="-_.") if run_id else ""
         parts = parts._replace(path=prefix + "/judge/v1")
     elif run_id and "/runs/" not in parts.path:
@@ -622,8 +866,74 @@ def container_api_url(config: Mapping[str, Any], *, run_id: str | None = None, r
     return urllib.parse.urlunsplit(parts)
 
 
+def loop_detection_config(config: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Validate explicit native settings; do not silently adjust invalid thresholds."""
+    configured = config.get("openclaw_loop_detection")
+    guard = config.get("native_loop_guard")
+    retry_guard = config.get("native_compaction_retry_guard")
+    if retry_guard is not None:
+        from scripts.wildclawbench.safeguard_adapter import (
+            COMPACTION_RETRY_POLICY, EVENT_QUEUE_POLICY, SOCIAL_LOOP_POLICY, SOCIAL_REDIRECT_LOOP_POLICY,
+        )
+        if (retry_guard != COMPACTION_RETRY_POLICY or guard not in {SOCIAL_LOOP_POLICY, SOCIAL_REDIRECT_LOOP_POLICY}
+                or config.get("native_compaction_guard") != EVENT_QUEUE_POLICY):
+            raise ValueError("Compaction retry lifecycle guard requires the pinned event-queue v2 and social-loop v5/v6 policies")
+    if guard is not None:
+        from scripts.wildclawbench.safeguard_adapter import (
+            CONSECUTIVE_LOOP_STOP_POLICY, EVENT_QUEUE_POLICY, LOOP_POLICY, LOOP_STOP_POLICY,
+            SLACK_DRAFT_LOOP_POLICY, SOCIAL_LOOP_POLICY, SOCIAL_REDIRECT_LOOP_POLICY,
+        )
+        if guard not in {LOOP_POLICY, LOOP_STOP_POLICY, CONSECUTIVE_LOOP_STOP_POLICY, SLACK_DRAFT_LOOP_POLICY, SOCIAL_LOOP_POLICY, SOCIAL_REDIRECT_LOOP_POLICY}:
+            raise ValueError("Unknown native loop guard policy")
+        if guard in {LOOP_STOP_POLICY, CONSECUTIVE_LOOP_STOP_POLICY, SLACK_DRAFT_LOOP_POLICY, SOCIAL_LOOP_POLICY, SOCIAL_REDIRECT_LOOP_POLICY} and config.get("native_compaction_guard") != EVENT_QUEUE_POLICY:
+            raise ValueError("Loop stop requires native compaction event-queue v2 to persist terminal evidence")
+    if configured is None:
+        if guard is not None:
+            raise ValueError("native_loop_guard requires enabled openclaw_loop_detection")
+        return None
+    defaults = {"enabled": False, "historySize": 30, "warningThreshold": 10,
+                "criticalThreshold": 20, "globalCircuitBreakerThreshold": 30}
+    detectors = {"genericRepeat": True, "knownPollNoProgress": True, "pingPong": True}
+    if not isinstance(configured, dict) or set(configured) - (defaults.keys() | {"detectors"}):
+        raise ValueError("Invalid openclaw_loop_detection fields")
+    settings = {**defaults, **configured}
+    if type(settings["enabled"]) is not bool:
+        raise ValueError("openclaw_loop_detection.enabled must be boolean")
+    for key in set(defaults) - {"enabled"}:
+        if type(settings[key]) is not int or settings[key] <= 0:
+            raise ValueError("openclaw_loop_detection." + key + " must be a positive integer")
+    if not (settings["warningThreshold"] < settings["criticalThreshold"]
+            < settings["globalCircuitBreakerThreshold"] <= settings["historySize"]):
+        raise ValueError("Loop thresholds must satisfy warning < critical < global <= historySize")
+    provided = settings.get("detectors", {})
+    if (not isinstance(provided, dict) or set(provided) - detectors.keys()
+            or any(type(value) is not bool for value in provided.values())):
+        raise ValueError("Invalid openclaw_loop_detection.detectors")
+    settings["detectors"] = {**detectors, **provided}
+    if guard is not None and not settings["enabled"]:
+        raise ValueError("native_loop_guard requires enabled openclaw_loop_detection")
+    if guard is not None and guard in {CONSECUTIVE_LOOP_STOP_POLICY, SLACK_DRAFT_LOOP_POLICY, SOCIAL_LOOP_POLICY, SOCIAL_REDIRECT_LOOP_POLICY} and any(
+            settings["detectors"][key] for key in ("knownPollNoProgress", "pingPong")):
+        raise ValueError("Consecutive loop stop requires knownPollNoProgress=false and pingPong=false; global is the only hard stop")
+    return settings
+
+
+def task_tool_allowlist(config: Mapping[str, Any]) -> list[str] | None:
+    """An explicit task-only tool boundary; no groups, aliases, or silent typos."""
+    if "task_tool_allowlist" not in config:
+        return None
+    value = config["task_tool_allowlist"]
+    allowed = {"read", "write", "edit", "exec", "process"}
+    if (not isinstance(value, list) or not value
+            or any(not isinstance(name, str) or name not in allowed for name in value)
+            or len(value) != len(set(value))):
+        raise ValueError("task_tool_allowlist must contain distinct task tools: read, write, edit, exec, process")
+    return list(value)
+
+
 def openclaw_config(config: Mapping[str, Any], workspace: str, *, api_url: str | None = None,
-                    tool_api_url: str | None = None) -> dict[str, Any]:
+                    tool_api_url: str | None = None, task_agent: bool = False) -> dict[str, Any]:
+    task_tools = task_tool_allowlist(config)
     model = str(config.get("model_id", config.get("model", {}).get("name", "qwen3.8-27b")))
     parameters = {**config, **config.get("model", {}), **config.get("params", {})}
     result = {
@@ -668,7 +978,8 @@ def openclaw_config(config: Mapping[str, Any], workspace: str, *, api_url: str |
             "headless": True,
             "noSandbox": True,
             "defaultProfile": "openclaw",
-            "executablePath": "/root/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome",
+            "executablePath": ("/usr/local/bin/sharedskill-frozen-browser" if config.get("frozen_web") else
+                               "/root/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome"),
         },
         "messages": {
             "tts": {
@@ -688,10 +999,21 @@ def openclaw_config(config: Mapping[str, Any], workspace: str, *, api_url: str |
         },
         "tools": {"web": {"search": {"enabled": False}}, "profile": "full"},
     }
+    if task_agent and task_tools is not None:
+        result["tools"]["allow"] = task_tools
+    loop_detection = loop_detection_config(config)
+    if loop_detection is not None:
+        result["tools"]["loopDetection"] = loop_detection
     if config.get("alignment"):
         defaults = result["agents"]["defaults"]
         defaults["contextPruning"] = {"mode": "off"}
         defaults["compaction"] = {"mode": "safeguard", "reserveTokensFloor": int(parameters.get("max_tokens", 16384))}
+        if not task_agent and "native_evolution_growth_reserve_tokens" in config:
+            growth = config["native_evolution_growth_reserve_tokens"]
+            if type(growth) is not int or growth < 0:
+                raise ValueError("native_evolution_growth_reserve_tokens must be a nonnegative integer")
+            maximum = int(config.get("llm_max_tokens", parameters.get("max_tokens", 16384)))
+            defaults["compaction"]["reserveTokensFloor"] = maximum + growth
         if tool_api_url:
             # Native image/PDF tools and TTS are not task-Agent requests.
             provider = json.loads(json.dumps(result["models"]["providers"]["sharedskill"]))
@@ -708,20 +1030,75 @@ def preflight_candidate_bank(candidate_bank: Path, candidate: dict, config: dict
     return check(candidate_bank, candidate, config)
 
 
+_FROZEN_EVOLVER_PERMISSIONS = r'''
+import grp,json,os,pwd,subprocess,sys
+from pathlib import Path
+uid=gid=10000
+if os.geteuid()!=0 or 'NoNewPrivs:\t1' not in Path('/proc/self/status').read_text():
+    raise RuntimeError('Frozen Night preparation requires root and no-new-privileges')
+try:group=grp.getgrgid(gid)
+except KeyError:subprocess.run(['groupadd','--gid',str(gid),'sharedskill-agent'],check=True)
+else:
+    if group.gr_name!='sharedskill-agent':raise RuntimeError('Agent GID belongs to another account')
+try:user=pwd.getpwuid(uid)
+except KeyError:
+    subprocess.run(['useradd','--uid',str(uid),'--gid',str(gid),'--no-create-home',
+                    '--home-dir','/root','--shell','/bin/bash','sharedskill-agent'],check=True)
+else:
+    if user.pw_name!='sharedskill-agent':raise RuntimeError('Agent UID belongs to another account')
+os.chmod('/root',0o711)
+protected=set(json.loads(sys.argv[3]))
+for base in map(Path,sys.argv[1:3]):
+    if base.is_symlink():raise RuntimeError('Evolution mount must not be a symlink')
+    for root,dirs,files in os.walk(base,followlinks=False):
+        dirs[:]=[name for name in dirs if str(Path(root)/name) not in protected]
+        for path in (Path(root),*(Path(root)/name for name in dirs+files)):
+            if str(path) not in protected:os.chown(path,uid,gid,follow_symlinks=False)
+'''
+
+
+def _restore_evolver_ownership(name, home, workspace, config, readonly_paths=()):
+    exclusions = []
+    if readonly_paths:
+        for path in readonly_paths:
+            exclusions.extend(["-o", "-path", path])
+        exclusions = ["(", *exclusions[1:], ")", "-prune", "-o"]
+    result = _run(["docker", "exec", name, "find", str(home), str(workspace), *exclusions,
+                  "(", "!", "-uid", str(os.getuid()), "-o", "!", "-gid", str(os.getgid()), ")",
+                  "-exec", "chown", "-h", f"{os.getuid()}:{os.getgid()}", "{}", "+"],
+                 config=config, timeout=30, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"Native context preflight ownership cleanup failed "
+                           f"(returncode={result.returncode}): {(result.stderr or '')[-2048:]}")
+    return result
+
+
 def run_evolver(
     workspace_dir: Path, openclaw_home: Path, message: str, config: Mapping[str, Any], session_id: str
 ) -> subprocess.CompletedProcess[str]:
     """Run the native evolution agent in a fresh project-owned container."""
     workspace_dir, openclaw_home = Path(workspace_dir).resolve(), Path(openclaw_home).resolve()
+    from scripts.injection import model_view
+    from scripts.wildclawbench import frozen_web_runtime, task_runtime
+    frozen_web = frozen_web_runtime.validate(config)
+    if frozen_web:
+        task_runtime.task_network_policy(config)
+    neutral = model_view.enabled(config)
+    visible_workspace = model_view.WORKSPACE if neutral else workspace_dir
+    visible_home = model_view.HOME if neutral else openclaw_home
+    mount_source = workspace_dir
+    if config.get("_context_preflight_id") is not None and not config.get("_context_preflight_workspace_source"):
+        raise ValueError("Context preflight must not run against the original writable workspace")
+    if config.get("_context_preflight_workspace_source") is not None:
+        mount_source = Path(config["_context_preflight_workspace_source"]).resolve()
+        if (config.get("_context_preflight_id") != session_id
+                or mount_source == workspace_dir or mount_source.parent != openclaw_home.parent
+                or not mount_source.is_dir()):
+            raise ValueError("Context preflight requires an isolated workspace copy beside its fresh home")
     workspace_dir.mkdir(parents=True, exist_ok=True)
     state = openclaw_home / ".openclaw"
     state.mkdir(parents=True, exist_ok=True)
     (state / "agents" / "main" / "sessions").mkdir(parents=True, exist_ok=True)
-    configured = openclaw_config(config, str(workspace_dir), api_url=container_api_url(config, run_id=session_id))
-    if config.get("native_night_flow"):
-        from scripts.injection.native_night_flow import runtime_options
-        configured = runtime_options(configured, config)
-    _write_json(state / "openclaw.json", configured)
     transcript = state / "agents" / "main" / "sessions" / (session_id + ".jsonl")
     prior_transcript = transcript.read_bytes() if transcript.exists() else b""
 
@@ -731,7 +1108,7 @@ def run_evolver(
         "docker",
         "exec",
         "--workdir",
-        str(workspace_dir),
+        str(visible_workspace),
         name,
         "openclaw",
         "agent",
@@ -746,7 +1123,52 @@ def run_evolver(
         "--timeout",
         str(timeout),
     ]
+    cli_index = args.index("openclaw")
+    cli_args, transport_mounts = _evolver_cli_transport(args[cli_index:], openclaw_home,
+        **({"container_home": visible_home} if neutral else {}))
+    args[cli_index:] = cli_args
+    control_mounts = []
+    readonly_paths = []
+    if neutral:
+        for relative in ("manifest.json", "skill_registry.json", "EVOLVE_AGENTS.md", "user-context.json", "sessions"):
+            source = mount_source / relative
+            if source.is_symlink():
+                raise ValueError("Model control inputs must not be symbolic links")
+            if source.exists():
+                if (relative == "sessions" and not source.is_dir()) or (relative != "sessions" and not source.is_file()):
+                    raise ValueError("Model control input has an invalid file type")
+                control_mounts.extend(["--mount",
+                    f"type=bind,src={source},dst={visible_workspace / relative},readonly"])
+                readonly_paths.append(str(visible_workspace / relative))
+    readonly_paths.extend(value.split(",dst=", 1)[1].split(",", 1)[0]
+                          for value in transport_mounts if value.startswith("type=bind,"))
+    web_output = None
+    if frozen_web:
+        # Host-only receipts must never disclose storage/condition paths to the
+        # model. Keep every continuation's request window as separate evidence.
+        directory = openclaw_home.with_name(openclaw_home.name + "-frozen-web")
+        directory.mkdir(parents=True, exist_ok=True)
+        web_output = Path(tempfile.mkdtemp(prefix=hashlib.sha256(session_id.encode()).hexdigest()[:12] + "-",
+                                         dir=directory))
+    task_network = None
+    started = False
     try:
+        api_url = container_api_url(config, run_id=session_id)
+        web_args = []
+        if frozen_web:
+            task_network = task_runtime._create_task_network(config, session_id, name)
+            relay = frozen_web_runtime.start_relay(config, task_network, name, api_url)
+            task_network["model_relay"] = relay
+            api_url = relay["api_url"]
+            web_args = ["--network", task_network["id"], "--label", "org.sharedskill.run_id=" + session_id,
+                        "--security-opt", "no-new-privileges=true",
+                        "--add-host", "model.frozen.internal:" + relay["relay_ip"],
+                        *frozen_web_runtime.docker_args(config, web_output)]
+        configured = openclaw_config(config, str(visible_workspace), api_url=api_url)
+        if config.get("native_night_flow"):
+            from scripts.injection.native_night_flow import runtime_options
+            configured = runtime_options(configured, config)
+        _write_json(state / "openclaw.json", configured)
         _run(
             [
                 "docker",
@@ -754,16 +1176,19 @@ def run_evolver(
                 "--detach",
                 "--name",
                 name,
+                *web_args,
                 *provider_network_args(),
                 *python_seed_args(config),
                 "--mount",
-                f"type=bind,src={workspace_dir},dst={workspace_dir}",
+                f"type=bind,src={mount_source},dst={visible_workspace}",
                 "--mount",
-                f"type=bind,src={openclaw_home},dst={openclaw_home}",
+                f"type=bind,src={openclaw_home},dst={visible_home}",
+                *control_mounts,
+                *transport_mounts,
                 "--env",
-                "OPENCLAW_HOME=" + str(openclaw_home),
+                "OPENCLAW_HOME=" + str(visible_home),
                 "--env",
-                "OPENCLAW_CONFIG_PATH=" + str(state / "openclaw.json"),
+                "OPENCLAW_CONFIG_PATH=" + str(visible_home / ".openclaw/openclaw.json"),
                 "--env",
                 "OPENAI_API_KEY=sharedskill-local",
                 "--env",
@@ -798,7 +1223,7 @@ def run_evolver(
                 "HF_HUB_OFFLINE=1",
                 "--env",
                 "TRANSFORMERS_OFFLINE=1",
-                TASK_IMAGE,
+                task_image(config),
                 "tail",
                 "-f",
                 "/dev/null",
@@ -806,21 +1231,61 @@ def run_evolver(
             config=config,
             timeout=120,
         )
-        apply_python_bootstrap(name, config, openclaw_home / "python-bootstrap.json")
+        started = True
+        evidence_home = web_output if frozen_web else openclaw_home
+        if frozen_web:
+            task_network = task_runtime._verify_task_network(config, name, task_network)
+        apply_python_bootstrap(name, config, evidence_home / "python-bootstrap.json")
+        if frozen_web:
+            receipt = frozen_web_runtime.install(name, web_output, config)
+            _write_json(web_output / "frozen-web-runtime.json", {
+                **receipt, "session_id": session_id, "task_network": task_network})
         apply_local_tool_adapters(
-            name, config, container_api_url(config, run_id=session_id), openclaw_home / "local-tool-adapters.json"
+            name, config, api_url, evidence_home / "local-tool-adapters.json"
         )
-        if config.get("alignment"):
+        if frozen_web:
+            _run(["docker", "exec", name, "python3", "-B", "-c", _FROZEN_EVOLVER_PERMISSIONS,
+                  str(visible_home), str(visible_workspace), json.dumps(readonly_paths)], config=config, timeout=60)
+        if config.get("alignment") or frozen_web:
             supervisor = Path(__file__).with_name("agent_supervisor.py")
             _run(["docker", "cp", str(supervisor), name + ":/tmp/sharedskill-agent-supervisor.py"], config=config)
-            index = args.index("openclaw")
-            args[index:index] = ["python3", "/tmp/sharedskill-agent-supervisor.py", "--timeout", str(timeout),
-                                 "--evidence", str(openclaw_home / "agent-quiescence.json"), "--"]
+            args[cli_index:cli_index] = ["python3", "/tmp/sharedskill-agent-supervisor.py", "--timeout", str(timeout),
+                "--evidence", (frozen_web_runtime.STATE + "/agent-quiescence.json" if frozen_web else
+                               str(visible_home / "agent-quiescence.json")),
+                *(["--uid", "10000", "--gid", "10000"] if frozen_web else []), "--"]
         result = _run(args, config=config, timeout=timeout + 30, check=False)
-        if config.get("alignment"):
+        if frozen_web:
+            _run(["docker", "cp", name + ":" + frozen_web_runtime.STATE + "/agent-quiescence.json",
+                  str(web_output / "agent-quiescence.json")], config=config, timeout=30)
+            stopped = json.loads((web_output / "agent-quiescence.json").read_text())
+            if stopped.get("quiescent") is not True or stopped.get("surviving_writers") != []:
+                raise frozen_web_runtime.FrozenWebError("Night writers did not stop before collecting changes")
+            # Private files created by UID 10000 cannot be read by the host
+            # controller until ownership is restored, even after quiescence.
+            _restore_evolver_ownership(name, visible_home, visible_workspace, config, readonly_paths)
+            # Agent-created links cannot redirect the trusted supervisor receipt.
+            (openclaw_home / "agent-quiescence.json").unlink(missing_ok=True)
+            shutil.copyfile(web_output / "agent-quiescence.json", openclaw_home / "agent-quiescence.json")
+        if config.get("alignment") or frozen_web:
             stopped = json.loads((openclaw_home / "agent-quiescence.json").read_text())
-            if not stopped.get("quiescent"):
+            if stopped.get("quiescent") is not True or (frozen_web and stopped.get("surviving_writers") != []):
                 raise RuntimeError("Evolution process tree did not stop before collecting changes")
+        if frozen_web:
+            try:
+                receipt = frozen_web_runtime.collect(name, web_output, config)
+            except Exception as error:
+                raise frozen_web_runtime.FrozenWebError(
+                    "frozen_web_environment_gap: Night request evidence could not be sealed") from error
+            receipt.update(session_id=session_id, prior_transcript_sha256=hashlib.sha256(prior_transcript).hexdigest(),
+                           transcript_sha256=hashlib.sha256(transcript.read_bytes() if transcript.exists() else b"").hexdigest())
+            _write_json(web_output / "frozen-web-evidence.json", receipt)
+            for filename in ("frozen-web-evidence.json", "frozen-web-requests.jsonl", "agent-search-count.json",
+                             "agent-quiescence.json", "frozen-web-runtime.json"):
+                (web_output / filename).chmod(0o444)
+            if receipt["environment_error"]:
+                return subprocess.CompletedProcess(result.args, 70, result.stdout, (result.stderr or "")
+                    + "\nEvolution infrastructure failure: frozen_web_environment_gap: "
+                    "the frozen snapshot lacks requested public sources")
         transcript = state / "agents" / "main" / "sessions" / (session_id + ".jsonl")
         messages = []
         if transcript.exists():
@@ -869,15 +1334,154 @@ def run_evolver(
         return result
     except subprocess.TimeoutExpired as exc:
         return subprocess.CompletedProcess(args, -1, exc.stdout or "", "TimeoutExpired: " + str(exc))
+    except Exception as error:
+        if frozen_web:
+            marker = ("frozen_web_environment_gap" if "frozen_web_environment_gap" in str(error)
+                      else "frozen_web_environment_error")
+            raise frozen_web_runtime.FrozenWebError(marker + ": " + str(error)) from error
+        raise
     finally:
-        _run(["docker", "rm", "--force", name], config=config, timeout=30, check=False)
+        try:
+            if config.get("_context_preflight_id") is not None:
+                ownership = _restore_evolver_ownership(name, visible_home, visible_workspace, config,
+                                                       readonly_paths if frozen_web else ())
+            elif frozen_web and started:
+                _restore_evolver_ownership(name, visible_home, visible_workspace, config, readonly_paths)
+        finally:
+            try:
+                removal_target = name
+                if frozen_web:
+                    probe = _run(["docker", "inspect", name], config=config, timeout=15, check=False)
+                    if probe.returncode == 0:
+                        item = json.loads(probe.stdout)[0]
+                        if item.get("Config", {}).get("Labels", {}).get("org.sharedskill.run_id") != session_id:
+                            raise frozen_web_runtime.FrozenWebError(
+                                "frozen_web_environment_error: Refusing to remove a foreign Night container")
+                        removal_target = item["Id"]
+                    elif "No such" in (probe.stderr or ""):
+                        removal_target = None
+                    else:
+                        raise frozen_web_runtime.FrozenWebError(
+                            "frozen_web_environment_error: Cannot inspect Night container ownership before cleanup")
+                if removal_target:
+                    removed = _run(["docker", "rm", "--force", removal_target], config=config, timeout=30, check=False)
+                    if (config.get("_context_preflight_id") is not None or frozen_web) and removed.returncode != 0:
+                        raise RuntimeError("Native evolution container removal failed")
+            finally:
+                if frozen_web:
+                    task_runtime._cleanup_task_networks(config, session_id)
+
+
+def evolver_context_preflight(message: str, workspace: Path, config: Mapping[str, Any]) -> dict:
+    """Capture an actual native first request in an isolated, generation-free scope.
+
+    The container sees the original workspace path backed by a disposable copy,
+    so path-bearing prompts match. Fresh home/session state is never reused for
+    scientific execution. Future dynamic headers still require the final gate.
+    """
+    from scripts.injection.user_context import enabled
+    from scripts.injection.native_night_flow import tree_hash
+    from scripts.wildclawbench.protocol import canonical_hash
+    if not enabled(dict(config)) or not config.get("alignment") or not config.get("protocol_hash"):
+        raise ValueError("Native context preflight requires the frozen aligned user-batch protocol")
+    if not isinstance(message, str) or not message:
+        raise ValueError("Native context preflight requires the complete user message")
+    workspace = Path(workspace).resolve()
+    before = tree_hash(workspace, preserve_symlinks=True)
+    probe_id = "context-preflight-" + uuid.uuid4().hex
+    evidence = Path(config.get("gateway_log_dir", Path(config["runtime_dir"]) / "api-evidence")) / probe_id
+    with tempfile.TemporaryDirectory(prefix=".context-preflight-", dir=workspace.parent) as temporary:
+        root = Path(temporary)
+        copied, home = root / "workspace", root / "home"
+        shutil.copytree(workspace, copied, symlinks=True)
+        if tree_hash(copied, preserve_symlinks=True) != before:
+            raise ValueError("Native context preflight workspace copy differs")
+        timeout = min(90, int(config.get("evolution_timeout_seconds", 90)))
+        if timeout <= 0:
+            raise ValueError("Native context preflight requires a positive process timeout")
+        probe_config = {**config, "_context_preflight_id": probe_id,
+                        "_context_preflight_workspace_source": str(copied),
+                        "evolution_timeout_seconds": timeout, "agent_timeout": timeout}
+        try:
+            result = run_evolver(workspace, home, message, probe_config, probe_id)
+        except Exception as error:
+            _write_json(evidence / "probe-process.json", {"probe_id": probe_id, "status": "probe_process_failed",
+                "scientific_completion": False, "error_type": type(error).__name__,
+                "error_message": str(error)[:4096],
+                "cleanup_confirmed": False, "gateway_receipts_directory": str(evidence)})
+            raise
+        if tree_hash(workspace, preserve_symlinks=True) != before:
+            raise RuntimeError("Native context preflight changed its original workspace")
+        quiet = json.loads((home / "agent-quiescence.json").read_text())
+        if quiet.get("quiescent") is not True or quiet.get("surviving_writers") != []:
+            raise RuntimeError("Native context preflight writers did not stop")
+        transcript = home / ".openclaw/agents/main/sessions" / (probe_id + ".jsonl")
+        if transcript.is_file():
+            for line in transcript.read_text().splitlines():
+                if not line.strip():
+                    continue
+                event = json.loads(line).get("message", {})
+                content = event.get("content", [])
+                if event.get("role") == "toolResult" or (isinstance(content, list) and any(
+                    isinstance(part, dict) and part.get("type") in {"toolCall", "tool_use", "tool_call"}
+                    for part in content)):
+                    raise RuntimeError("Native context preflight unexpectedly executed a tool")
+        records = sorted(evidence.glob("*/record.json"))
+        if not records:
+            raise RuntimeError("Native context preflight did not capture a complete model request")
+        proofs, budgets, fingerprints = [], [], set()
+        for path in records:
+            row = json.loads(path.read_text())
+            request_path = path.parent / "request.json"
+            body = json.loads(request_path.read_text()) if request_path.is_file() else {}
+            texts = []
+            for entry in body.get("messages", []):
+                if entry.get("role") == "user":
+                    content = entry.get("content")
+                    texts.extend([content] if isinstance(content, str) else [part.get("text", "")
+                        for part in content or [] if isinstance(part, dict) and part.get("type") == "text"])
+            budget = row.get("context_budget", {})
+            tokenized = {key: body[key] for key in
+                         ("model", "messages", "tools", "chat_template", "chat_template_kwargs") if key in body}
+            tokenized["add_generation_prompt"] = True
+            if (row.get("purpose") != "context_preflight" or row.get("status") != "context_preflight_complete"
+                    or row.get("upstream_attempted") is not False or row.get("budget_reserved") is not False
+                    or row.get("scientific_completion") is not False or row.get("run_id") != probe_id
+                    or row.get("protocol_hash") != config["protocol_hash"]
+                    or body.get("model") != config["model_id"]
+                    or row.get("preflight_request_sha256") != canonical_hash(body)
+                    or budget.get("tokenizer_request_sha256") != hashlib.sha256(
+                        json.dumps(tokenized, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                    or sum(text.count(message) for text in texts) != 1
+                    or any(type(budget.get(key)) is not int for key in
+                           ("prompt_tokens", "max_output_tokens", "context_limit"))
+                    or budget["prompt_tokens"] < 0 or not 0 < budget["context_limit"] <= config["context_length"]
+                    or budget["max_output_tokens"] != body.get("max_tokens")
+                    or body.get("max_tokens") != (config.get("llm_max_tokens", config["max_tokens"])
+                        if config.get("comparison_protocol") == "trajectory-rewrite-comparison-v1"
+                        else config["max_tokens"])):
+                raise RuntimeError("Native context preflight lacks matching zero-generation request evidence")
+            fingerprints.add(canonical_hash(body))
+            budgets.append(budget)
+            proofs.append({"path": str(path.resolve()), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        if len(fingerprints) != 1 or any(budget != budgets[0] for budget in budgets):
+            raise RuntimeError("Native context preflight changed requests; refusing a fabricated full-request count")
+        return {**budgets[0], "scope": "full_request", "reserved_output_tokens": budgets[0]["max_output_tokens"],
+            "preflight": {"policy": "native-first-request-tokenize-only-v1", "probe_id": probe_id,
+                "records": proofs, "request_sha256": next(iter(fingerprints)),
+                "user_message_sha256": hashlib.sha256(message.encode()).hexdigest(),
+                "original_workspace_sha256": before, "native_process_returncode": result.returncode,
+                "probe_agent_timeout_seconds": timeout,
+                "quiescence": quiet,
+                "scientific_completion": False, "generation_attempted": False, "budget_reserved": False,
+                "isolated_home_removed_on_return": True, "dynamic_headers_require_final_gateway_check": True}}
 
 
 def prepare_skill_inventory(config: Mapping[str, Any]) -> dict[str, Any]:
     """Reproduce image skill hashes and eligible catalog without calling a model."""
     p = paths(config)
-    manifest = p["assets"] / "image-skill-inventory.json"
-    image = json.loads(_run(["docker", "image", "inspect", TASK_IMAGE], config=config).stdout)[0]
+    manifest = image_metadata_path(config, "image-skill-inventory.json")
+    image = json.loads(_run(["docker", "image", "inspect", task_image(config)], config=config).stdout)[0]
     names = list(
         config.get(
             "initial_skill_names",
@@ -895,6 +1499,13 @@ def prepare_skill_inventory(config: Mapping[str, Any]) -> dict[str, Any]:
         )
     )
     existing = json.loads(manifest.read_text()) if manifest.exists() else {}
+    if config.get("task_environment"):
+        if existing.get("inventory_version") != 2 or existing.get("task_image_id") != image["Id"]:
+            raise RuntimeError("Locked task image lacks its inherited skill inventory")
+        return {"manifest": str(manifest), "sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                "image_helpers": sum(s["kind"] == "image_shared_helpers" for s in existing["raw_skill_directories"]),
+                "bundled_skill_directories": sum(s["kind"] == "openclaw_bundled" for s in existing["raw_skill_directories"]),
+                "eligible_catalog_entries": len(existing["eligible_catalog_entries"]), "cached": True}
     if (
         existing.get("inventory_version") == 2
         and existing.get("task_image_id") == image["Id"]
@@ -934,7 +1545,7 @@ def prepare_skill_inventory(config: Mapping[str, Any]) -> dict[str, Any]:
                 "ELEVENLABS_API_KEY=",
                 "--env",
                 "XI_API_KEY=",
-                TASK_IMAGE,
+                task_image(config),
                 "tail",
                 "-f",
                 "/dev/null",
@@ -974,7 +1585,7 @@ print(json.dumps(entries))
         )
         record = {
             "inventory_version": 2,
-            "task_image": TASK_IMAGE,
+            "task_image": task_image(config),
             "task_image_id": image["Id"],
             "raw_skill_directories": directories,
             "shared_bank_names": names,
@@ -1036,11 +1647,15 @@ if __name__ == "__main__":
     parser.add_argument("--config")
     parser.add_argument(
         "--stage",
-        choices=["all", "sources", "assets", "workspace", "videos", "supplemental", "daemon", "docker"],
+        choices=["all", "sources", "assets", "workspace", "videos", "supplemental", "daemon", "docker", "locked-image"],
         default="all",
     )
     args = parser.parse_args()
-    conf = json.loads(Path(args.config).read_text()) if args.config else {}
+    if args.stage == "locked-image" and args.config:
+        from scripts.wildclawbench.protocol import load_config
+        conf = load_config(Path(args.config))
+    else:
+        conf = json.loads(Path(args.config).read_text()) if args.config else {}
     fn = {
         "all": prepare,
         "sources": prepare_sources,
@@ -1050,5 +1665,6 @@ if __name__ == "__main__":
         "videos": lambda c: prepare_supplemental_assets(c, True),
         "daemon": lambda c: prepare_docker(c, False),
         "docker": prepare_docker,
+        "locked-image": prepare_locked_image,
     }[args.stage]
     print(json.dumps(fn(conf), indent=2, ensure_ascii=False))

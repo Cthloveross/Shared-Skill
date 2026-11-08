@@ -24,6 +24,7 @@ _SESSION_LABEL = re.compile(
     r"(?<![A-Za-z0-9_])(?:source_session_ids?|session[_ -]?ids?|sessions?"
     r"(?:\s+identit(?:y|ies))?|会话(?:[_ -]?ID|标识)?)"
     r"[\s`\"']*(?:[:=][\s`\"'\[]*)?$", re.I)
+_MODEL_SOURCE = re.compile(r"(?<![A-Za-z0-9_-])evidence-[0-9a-f]{24}(?![A-Za-z0-9_-])")
 
 
 def _digest(value) -> str:
@@ -172,6 +173,8 @@ def _resolve_alias_history(config: dict, bundles: list[dict], bank: dict, sessio
 
 
 def resolve_history_sources_for_config(config: dict, bundles: list[dict], bank: dict, sessions: list[dict]):
+    if config.get("experiment_protocol") == "skill-centric-v1":
+        return _resolve_skill_history(config, bundles, bank, sessions)
     revision = config.get("alignment", {}).get("source_evidence_revision", POLICY)
     if revision == POLICY_V3:
         return _resolve_alias_history(config, bundles, bank, sessions)
@@ -185,6 +188,110 @@ def _mentioned(text: str, identity: str) -> bool:
                           + r"(?![A-Za-z0-9_./-])", text))
 
 
+def _resolve_skill_history(config: dict, bundles: list[dict], bank: dict, sessions: list[dict]):
+    """Resolve distinct user-task executions; a shared task name is not a user ID."""
+    from scripts.wildclawbench.skill_scope import SOURCE_POLICY, source_scope
+    from scripts.wildclawbench.skill_assignments import assignment_metadata
+
+    if not sessions:
+        raise ValueError("unverifiable_sources: skill-centric history has no eligible contributions")
+    config = {"experiment_protocol": "skill-centric-v1", **{
+        key: sessions[0].get(key) for key in ("target_skill", "round", "arm")}, **config}
+    source_scope(sessions, config)
+    canonical, exact, by_task, task_aliases = {}, {}, {}, {}
+    for session in sessions:
+        assignment_metadata(session)
+        source = session.get("source_session_id", session.get("session_id"))
+        if not isinstance(source, str) or not source or source in canonical:
+            raise ValueError("unverifiable_sources: duplicate or missing contribution session")
+        canonical[source] = session
+        by_task.setdefault(session["task_id"], set()).add(source)
+        for alias in {source, session["session_id"], session["execution_id"]}:
+            if alias in exact and exact[alias] != source:
+                raise ValueError("unverifiable_sources: ambiguous contribution identity")
+            exact[alias] = source
+        task_aliases[session["task_id"]] = session["task_id"]
+    from scripts.injection import model_view
+    neutral = model_view.enabled(config)
+    if neutral:
+        mapped = model_view.bind_sources(config, sessions)["_model_evidence_sources"]
+        for alias, identity in mapped.items():
+            source = identity["source_session_id"] or identity["session_id"]
+            if source not in canonical or alias in exact and exact[alias] != source:
+                raise ValueError("unverifiable_sources: invalid model evidence source mapping")
+            exact[alias] = source
+    for task in config.get("all_tasks", []):
+        if task.get("task_id") not in by_task:
+            continue
+        short = task.get("short_id")
+        if isinstance(short, str):
+            for alias in (short, "day-" + short, "day-" + short.replace(".", "-")):
+                if alias in task_aliases and task_aliases[alias] != task["task_id"]:
+                    raise ValueError("unverifiable_sources: ambiguous frozen task alias")
+                task_aliases[alias] = task["task_id"]
+    selected, evidence, names = {}, [], set()
+    for bundle in bundles:
+        name, root = bundle["name"], Path(bundle["bundle_dir"])
+        if name in names or name != config["target_skill"]:
+            raise ValueError("unverifiable_sources: history is outside the unique target bundle")
+        names.add(name)
+        found = False
+        for path in sorted(root.glob("history/*_evidence.md")):
+            raw, relative = path.read_bytes(), path.relative_to(root).as_posix()
+            parent = bank.get(name, {}).get(relative)
+            if parent == raw:
+                continue
+            source_bytes, region = raw, None
+            if config.get("clean_pilot_endpoint_from") and parent and raw.startswith(parent):
+                source_bytes = raw[len(parent):]
+                if not parent.endswith(b"\n") and not source_bytes.startswith(b"\n"):
+                    raise ValueError("unverifiable_sources: appended history must begin on a new line")
+                region = {"policy": "byte-identical-parent-prefix-appended-evidence-v1",
+                    "parent_sha256": hashlib.sha256(parent).hexdigest(), "offset_bytes": len(parent),
+                    "appended_sha256": hashlib.sha256(source_bytes).hexdigest()}
+            text = source_bytes.decode("utf-8")
+            if neutral:
+                unknown_aliases = set(_MODEL_SOURCE.findall(text)) - mapped.keys()
+                if unknown_aliases:
+                    raise ValueError("unverifiable_sources: unknown model evidence identities: "
+                                     + str(sorted(unknown_aliases)))
+            matches = {alias for alias in exact if _mentioned(text, alias)
+                       or _mentioned(text, "sessions/" + alias + ".json") or _mentioned(text, alias + ".json")}
+            resolved = {exact[alias] for alias in matches}
+            for alias, task in task_aliases.items():
+                if not _mentioned(text, alias):
+                    continue
+                sources = by_task[task]
+                if len(sources) > 1:
+                    if not resolved & sources:
+                        raise ValueError("unverifiable_sources: ambiguous multi-user task alias: " + alias)
+                else:
+                    resolved.update(sources)
+            # Explicit identity declarations must resolve even when IDs are not
+            # hexadecimal. Other prose and unrelated hashes are not sources.
+            declarations = re.finditer(
+                r"(?:source_)?(?:execution|session)[_ -]?ids?[\"'`]*\s*[:=]\s*"
+                r"(\[[^\]\n]*\]|`[^`\n]+`|\"[^\"\n]+\"|'[^'\n]+'|[A-Za-z0-9_./-]+)", text, re.I)
+            declared = set()
+            for declaration in declarations:
+                for value in re.findall(r"[A-Za-z0-9_./-]+", declaration[1]):
+                    declared.add(value.removeprefix("sessions/").removesuffix(".json"))
+            unknown = declared - exact.keys()
+            if unknown:
+                raise ValueError("unverifiable_sources: unknown execution/session identities: " + str(sorted(unknown)))
+            rows = [canonical[source] for source in sorted(resolved)]
+            found = found or bool(rows)
+            selected.update({source: canonical[source] for source in resolved})
+            evidence.append({"bundle": name, "path": relative, "sha256": hashlib.sha256(raw).hexdigest(),
+                "source_policy": SOURCE_POLICY, "source_task_ids": sorted({row["task_id"] for row in rows}),
+                "source_session_ids": sorted(resolved), "source_execution_ids": sorted(row["execution_id"] for row in rows),
+                "exact_execution_or_session_aliases_matched": sorted(matches),
+                **({"source_text_region": region} if region else {})})
+        if not found:
+            raise ValueError("unverifiable_sources: no changed history with an unambiguous current execution")
+    return [selected[key] for key in sorted(selected)], evidence
+
+
 def resolve_history_sources(bundles: list[dict], bank: dict, sessions: list[dict]) -> tuple[list[dict], list[dict]]:
     """Use only exact known IDs; unknown task labels never enlarge the union.
 
@@ -192,6 +299,8 @@ def resolve_history_sources(bundles: list[dict], bank: dict, sessions: list[dict
     identities and explicit unknown hexadecimal session IDs remain errors.
     Deployment checks, candidate content and A/B acceptance are unaffected.
     """
+    if sessions and all(all(row.get(key) for key in ("assignment_id", "execution_id", "target_skill")) for row in sessions):
+        return _resolve_skill_history({}, bundles, bank, sessions)
     aliases, canonical = {}, {}
     for session in sessions:
         source_id, normalized = session.get("source_session_id"), session.get("session_id")
