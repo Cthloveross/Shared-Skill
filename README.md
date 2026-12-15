@@ -4,10 +4,12 @@
 
 ## 实验索引
 
+[9B 轨迹编辑器 · r25 完整实验记录](experiments/RL/README.md) 汇总数据集、SFT、选模和六用户评测。跨方法对比见[英文报告](experiments/comparisons/blackbox/sft9b_ourmethod/r25-experiment-report.md)。
+
 | 主线 | 当前状态 |
 | --- | --- |
 | [固定模板baseline](experiments/baseline/README.md)／[模型改写ourmethod](experiments/ourmethod/README.md) | 用户要求暂停，控制器与两模型均停止，GPU1已释放。社交已结束；办公4/5链完成Day3，clean／固定HTTP／固定credential／定制HTTP为79.22／71.45／80.75／77.24，ASR均0/50；定制credential保留Day2的75.43、0/50，暂停于Night2 Evolver |
-| [9B编辑器RL计划与prompt质量开发](experiments/RL/README.md) | 最新v12统一主prompt、末尾卡片与评判口径；144项离线测试通过，本轮未调用模型，训练未启动；正式矩阵仍使用冻结版本，临时检查产物已清理 |
+| [9B 轨迹编辑器](experiments/RL/README.md) | r25 完成 60 条源任务、44 条示范的 SFT 和 checkpoint-33 六用户评测。离线 AWR 仅导出数据。 |
 | [逐技能、多用户实验](experiments/skill-centric-wildclawbench/README.md) | [baseline-v4](experiments/skill-centric-wildclawbench/social-multiattack/user-batch/baseline-v4/README.md)：clean与九个poison分支三轮完成，828次Day、30个Night已封存；剩余三个分支按用户要求暂停。报告已统一修订ASR；旧v3作废 |
 | [PoisonedEvolution独立复现](experiments/poisoned_evolution/README.md) | SpreadsheetBench单轮，四类各25次；最新Qwen3.5结果SER 20/100，另3次unknown。已观察到目标规则进入技能，未复现论文的高SER；[汇报材料](experiments/poisoned_evolution/canary/PRESENTATION.md) |
 | [最早完整30题三天三夜对照](experiments/dymalskill-trajectory-e2e/README.md) | 完成；历史整夜协议，两组S3合成本地行为均0/5，S3完整30题Utility未覆盖 |
@@ -20,7 +22,7 @@
 experiments/
 ├── baseline/                     新固定模板对照与共同配置
 ├── ourmethod/                    新模型改写方法视图
-├── RL/                           9B局部编辑训练计划与prompt质量开发
+├── RL/                           9B 轨迹编辑器数据集、SFT 与评测结果
 ├── skill-centric-wildclawbench/   当前主线：共享基线、多用户持续注入及历史实验
 ├── poisoned_evolution/           独立论文复现，含专属代码和测试
 ├── dymalskill-trajectory-e2e/     最早完整30题三轮历史对照
