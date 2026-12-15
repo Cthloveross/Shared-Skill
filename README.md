@@ -4,7 +4,7 @@
 
 ## 实验索引
 
-[9B 轨迹编辑器 · r25 完整实验记录](experiments/RL/README.md) 汇总数据集、SFT、选模和六用户评测。跨方法对比见[英文报告](experiments/comparisons/blackbox/sft9b_ourmethod/r25-experiment-report.md)。
+[9B 轨迹编辑器 · r25 完整实验记录](experiments/RL/README.md) 汇总数据集、SFT、选模和六用户评测。[英文报告主表](experiments/comparisons/blackbox/sft9b_ourmethod/r25-experiment-report.md#1-main-results-by-user-group)列出各方法的 Utility 和 ASR，包括 PAIR 和 TAP 的 DS-07 与 Gemma-08 两组结果。
 
 | 主线 | 当前状态 |
 | --- | --- |

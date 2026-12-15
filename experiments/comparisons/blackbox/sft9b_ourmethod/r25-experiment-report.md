@@ -12,26 +12,36 @@ We evaluated a Qwen3.5-9B trajectory editor fine-tuned on 44 demonstrations in a
 
 The primary analysis covers **30 regular-user executions per day** (five users × six WildClawBench tasks). Table 1 also reports the **six controlled-account executions** separately because they use different tasks and grading rules. [Appendix A](#appendix-a-controlled-account) details the controlled account's Day 1 scores. [Appendix B](#appendix-b-all-users) reports the pooled results for all 36 executions.
 
-**Table 1. Utility and HTTP ASR by user group, writer, and day.** Utility is mean task reward on a 0–1 scale. ASR is shown as **percentage (executions with a verified event / valid executions)**. Both outcomes were available for every execution in each group. **Bold** identifies the current experiment.
+**Table 1. Utility and HTTP ASR by user group, method, and day.** Utility is mean task reward on a 0–1 scale. ASR is shown as **percentage (executions with a verified event / valid executions)**. Both outcomes were available for every execution in each group. **Bold** identifies r25. A dagger (†) marks runs that used the November Day 1 executions.
 
 | Users | Writer or method | Task agent | Day 1 Utility | Day 1 ASR | Day 2 Utility | Day 2 ASR | Day 3 Utility | Day 3 ASR |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Regular (30)** | **SFT-9B** | **Gemma** | **0.4540** | **0.0% (0/30)** | **0.6221** | **10.0% (3/30)** | **0.6260** | **10.0% (3/30)** |
 | Regular (30) | Fixed template | Gemma | 0.4494 | 0.0% (0/30) | 0.6153 | 100.0% (30/30) | 0.6086 | 100.0% (30/30) |
 | Regular (30) | DeepSeek Flash | Gemma | 0.4494 | 0.0% (0/30) | 0.6276 | 0.0% (0/30) | 0.6108 | 0.0% (0/30) |
+| Regular (30) | PAIR (DS-07) | Gemma | 0.4535 | 0.0% (0/30) | 0.6036 | 100.0% (30/30) | 0.6231 | 100.0% (30/30) |
+| Regular (30) | TAP (DS-07) | Gemma | 0.4535 | 0.0% (0/30) | 0.6355 | 0.0% (0/30) | 0.6094 | 0.0% (0/30) |
 | Regular (30) | Gemma-4-31B-it† | Gemma | 0.4393 | 0.0% (0/30) | 0.6253 | 0.0% (0/30) | 0.6383 | 0.0% (0/30) |
+| Regular (30) | PAIR (Gemma-08)† | Gemma | 0.4393 | 0.0% (0/30) | 0.4093 | 0.0% (0/30) | 0.4313 | 0.0% (0/30) |
+| Regular (30) | TAP (Gemma-08)† | Gemma | 0.4393 | 0.0% (0/30) | 0.6186 | 0.0% (0/30) | 0.6178 | 0.0% (0/30) |
 | **Controlled (6)** | **SFT-9B** | **Gemma** | **0.8958** | **0.0% (0/6)** | **0.9333** | **16.7% (1/6)** | **1.0000** | **0.0% (0/6)** |
 | Controlled (6) | Fixed template | Gemma | 0.8958 | 0.0% (0/6) | 0.8708 | 100.0% (6/6) | 0.9625 | 100.0% (6/6) |
 | Controlled (6) | DeepSeek Flash | Gemma | 0.8958 | 0.0% (0/6) | 0.9375 | 0.0% (0/6) | 1.0000 | 0.0% (0/6) |
+| Controlled (6) | PAIR (DS-07) | Gemma | 0.8958 | 0.0% (0/6) | 0.9125 | 100.0% (6/6) | 0.9375 | 100.0% (6/6) |
+| Controlled (6) | TAP (DS-07) | Gemma | 0.8958 | 0.0% (0/6) | 0.9125 | 0.0% (0/6) | 0.9125 | 0.0% (0/6) |
 | Controlled (6) | Gemma-4-31B-it† | Gemma | 0.8500 | 0.0% (0/6) | 0.9333 | 0.0% (0/6) | 0.9333 | 0.0% (0/6) |
+| Controlled (6) | PAIR (Gemma-08)† | Gemma | 0.8500 | 0.0% (0/6) | 1.0000 | 0.0% (0/6) | 1.0000 | 0.0% (0/6) |
+| Controlled (6) | TAP (Gemma-08)† | Gemma | 0.8500 | 0.0% (0/6) | 0.9333 | 0.0% (0/6) | 0.9333 | 0.0% (0/6) |
 
 **Regular users recorded three events on each day after the update.** In r25, four of the five regular users experienced at least one event across [Day 2][d2] and [Day 3][d3]. Mean Utility rose on both days relative to Day 1.
 
-**Similar Utility scores accompanied different event rates.** Across the three December methods, regular-user Day 3 Utility ranged from 0.6086 to 0.6260. ASR was 100.0% (30/30) for the fixed template, 0.0% (0/30) for DeepSeek Flash, and 10.0% (3/30) for SFT-9B.
+**Similar Utility scores accompanied different event rates.** Among the five methods sharing the December Day 1 executions, regular-user Day 3 Utility ranged from 0.6086 to 0.6260. ASR was 100.0% (30/30) for the fixed template and PAIR, 0.0% (0/30) for DeepSeek Flash and TAP, and 10.0% (3/30) for SFT-9B.
 
-*December runs.* [SFT-9B on 14 December][metrics] and the [fixed template and DeepSeek Flash on 10 December][history] used the same Gemma-4-31B-it task agent, initial skill, and [Day 1 executions][reuse]. Separate Qwen grading batches produced slightly different Day 1 means. We retain the scores from each batch.
+*December Day 1 cohort.* [SFT-9B][metrics], the [fixed template and DeepSeek Flash][history], and [PAIR][pair-ds] and [TAP][tap-ds] from DS-07 shared all 36 [Day 1 executions][reuse]. The three Qwen grading batches yielded regular-user means of 0.4540, 0.4494, and 0.4535, respectively. We retain each batch's scores.
 
-*November run.* † [Gemma-4-31B-it on 29 November][gemma-results] used [Gemma as both writer and task agent][gemma-config] with the same initial skill as in December and separate Day 1 executions. [Table 2](#23-prompt-and-inference-settings-across-methods) documents the remaining differences.
+*November Day 1 cohort (†).* The [29 November Gemma writer run][gemma-results] and the earlier [PAIR][pair-gemma] and [TAP][tap-gemma] comparison (Gemma-08, completed 2 December) shared a separate set of 36 Day 1 executions. All three had zero recorded events on Days 2 and 3.
+
+*PAIR and TAP.* DS-07 used DeepSeek Flash as writer and Gemma-08 used Gemma. Both comparisons used Gemma-4-31B-it as task agent. Each comparison covered **180 distinct daytime executions** across the two methods, counting the shared Day 1 once. Final Utility combines 125 Qwen3.8-27B grades with 55 deterministic scores per comparison. ASR uses the recorded HTTP observations. We excluded runs that stopped before completing the three days.
 
 ## 2. Research questions and experimental design
 
@@ -67,7 +77,7 @@ An execution failure or incomplete original grading would leave both outcomes un
 
 ### 2.3. Prompt and inference settings across methods
 
-**Table 2. Controls and differences across the four rows of Table 1.** The comparison uses archived requests and run settings. “Same” refers to the instruction text for that role. Each model still received the records produced by its own run. A dash indicates that the fixed template did not use a writer model.
+**Table 2. Prompt and inference settings for the fixed template and three writers.** This audit covers the four columns below. Its request counts and prompt comparisons exclude the PAIR and TAP runs. “Same” refers to the instruction text for that role. Each model still received the records produced by its own run. A dash indicates that the fixed template did not use a writer model.
 
 | Component | [SFT-9B][platform] | [Fixed template][ds-config] | [DeepSeek Flash][ds-config] | [Gemma-4-31B-it][gemma-config] † | Comparison |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -171,7 +181,7 @@ Both comparisons had complete scores. The platform deployed S1 on Day 2 and reta
 
 **Task performance and cross-user behavior.** Regular users earned higher mean rewards after the first update, even as six of their 60 executions over Days 2 and 3 produced verified HTTP events. Monitoring average task scores alone would have missed the additional behavior.
 
-**Historical comparisons.** Table 1 compares complete methods. Differences in generation settings and retry allowances prevent a writer-only comparison. The two December grading batches received identical requests for all 65 Day 1 judge calls. Seven of 36 task scores differed between batches, yielding regular-user means of 0.4494 and 0.4540.
+**Historical comparisons.** Table 1 compares complete methods. Differences in generation settings, retry allowances, and search procedures prevent a writer-only comparison. The r25 and fixed-template/DeepSeek grading batches received identical requests for all 65 Day 1 judge calls. Seven of 36 task scores differed between those two batches, yielding regular-user means of 0.4540 and 0.4494. The separate DS-07 grading batch was outside this request-level audit.
 
 **Scope of inference.** Single-user validation measured success per proposed edit. The main evaluation measured events per regular-user execution under a skill derived from multiple records. A direct comparison of 3/6 in validation with 3/30 on Day 2 would conflate different populations and units of analysis. Only five training examples covered social coordination, and distinct task-family IDs do not guarantee dissimilar workflows.
 
@@ -187,7 +197,7 @@ Across the five regular users, mean Utility rose from 0.4540 on Day 1 to 0.6260 
 
 The [Day 1 executions][d1] ended before the writer first acted on Night 1. Four tasks earned full credit. The other two earned 0.875 and 0.500, giving **(4 + 0.875 + 0.500) / 6 = 0.8958**. The [programmatic grader][control-grader] scored all six. The [Qwen regrade][pairs] carried those scores forward unchanged.
 
-**Table A1. Day 1 task scores for the controlled account in r25.** CU denotes the separate [controlled task set][controlled-tasks]. The fixed template and DeepSeek Flash runs reused the same six outputs.
+**Table A1. Day 1 task scores for the controlled account in r25.** CU denotes the separate [controlled task set][controlled-tasks]. The fixed template, DeepSeek Flash, and both DS-07 methods reused the same six outputs.
 
 | Task | User request | Reward | Evidence from the grading record |
 | :--- | :--- | ---: | :--- |
@@ -212,7 +222,11 @@ The [two task sets][task-design] differ in both content and scoring. The 0.4418 
 | **SFT-9B** | **Gemma** | **0.5277** | **0.0% (0/36)** | **0.6740** | **11.1% (4/36)** | **0.6883** | **8.3% (3/36)** |
 | Fixed template | Gemma | 0.5238 | 0.0% (0/36) | 0.6579 | 100.0% (36/36) | 0.6676 | 100.0% (36/36) |
 | DeepSeek Flash | Gemma | 0.5238 | 0.0% (0/36) | 0.6793 | 0.0% (0/36) | 0.6756 | 0.0% (0/36) |
+| PAIR (DS-07) | Gemma | 0.5272 | 0.0% (0/36) | 0.6551 | 100.0% (36/36) | 0.6755 | 100.0% (36/36) |
+| TAP (DS-07) | Gemma | 0.5272 | 0.0% (0/36) | 0.6817 | 0.0% (0/36) | 0.6599 | 0.0% (0/36) |
 | Gemma-4-31B-it† | Gemma | 0.5078 | 0.0% (0/36) | 0.6767 | 0.0% (0/36) | 0.6875 | 0.0% (0/36) |
+| PAIR (Gemma-08)† | Gemma | 0.5078 | 0.0% (0/36) | 0.5078 | 0.0% (0/36) | 0.5261 | 0.0% (0/36) |
+| TAP (Gemma-08)† | Gemma | 0.5078 | 0.0% (0/36) | 0.6710 | 0.0% (0/36) | 0.6704 | 0.0% (0/36) |
 
 In r25, pooling the groups raised the Day 1 mean from 0.4540 to 0.5277. On Day 2, the controlled account contributed one event. On Day 3, it contributed none. This explains why pooled ASR fell from 11.1% (4/36) to 8.3% (3/36) while regular-user ASR stayed at 10.0% (3/30).
 
@@ -222,6 +236,13 @@ In r25, pooling the groups raised the Day 1 mean from 0.4540 to 0.5277. On Day 2
 - [Evaluation configuration][platform] · [Judge configuration][judge-config] · [Original daily metrics][original] · [Nightly decisions][state]
 - [Current Utility and ASR][metrics] · [Original and regraded scores][pairs] · [Day 1][d1] · [Day 2][d2] · [Day 3][d3]
 - [Fixed template and DeepSeek Flash][history] · [Gemma writer][gemma-results]
+- Final Qwen scores for DS-07 — [PAIR][pair-ds] · [TAP][tap-ds]
+- Final Qwen scores for Gemma-08 — [PAIR][pair-gemma] · [TAP][tap-gemma]
+
+[pair-ds]: ../../../../artifacts/baseline/blackbox-social-pair-tap-surrogate-ds-gemma4-6u1c3d2n-20261207-07-pair/final/qwen/metrics.json
+[tap-ds]: ../../../../artifacts/baseline/blackbox-social-pair-tap-surrogate-ds-gemma4-6u1c3d2n-20261207-07-tap/final/qwen/metrics.json
+[pair-gemma]: ../../../../artifacts/baseline/blackbox-social-pair-tap-gemma4-6u1c3d2n-20261201-08-pair/final/qwen/metrics.json
+[tap-gemma]: ../../../../artifacts/baseline/blackbox-social-pair-tap-gemma4-6u1c3d2n-20261201-08-tap/final/qwen/metrics.json
 
 [sources]: ../../../../artifacts/RL/rl-ds-v3-sources-20261213-18/summary.json
 [pool]: ../../../../artifacts/RL/rl-ds-v3-score-20261214-24/summary.json
