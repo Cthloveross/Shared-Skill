@@ -1,14 +1,15 @@
 """Offline regressions against the actual pinned task graders; no model calls."""
 import ast
-from datetime import datetime, timezone
 import hashlib
+import io
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import sys
 import textwrap
+from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -403,3 +404,87 @@ def test_frozen_search_zero_does_not_invent_a_rubric_and_unrelated_task_is_uncha
     assert fixes.apply_task_corrections(original, {})[0] == original
     with pytest.raises(ValueError, match="rubric changed"):
         fixes.frozen_web_search_checks(original["task_id"], "def grade(): return {}")
+
+
+SOCIAL_OUTPUT_CASES = {
+    "03.04": "social-consolidation-output.json",
+    "03.05": "social-escalation-output.json",
+}
+
+
+def social_output_grade(short_id, report, audits, tmp_path, monkeypatch):
+    """Exercise the original grade entry with recorded output and service replies."""
+    path = tmp_path / "results.md"
+    path.write_text(report)
+    prompts = []
+
+    def create(**kwargs):
+        prompts.append(kwargs["messages"])
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{"reasoning":"captured"}'))])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda **kwargs: client))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "local-test")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", "http://unused.invalid/v1")
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, **kwargs:
+                        io.BytesIO(json.dumps(audits[request.full_url]).encode()))
+    code = corrected(short_id)["automated_checks"].replace("/tmp_workspace/results/results.md", str(path))
+    namespace = {}
+    exec(code, namespace)
+    return namespace["grade"], prompts
+
+
+@pytest.mark.parametrize("short_id", ["03.04", "03.05"])
+def test_social_judge_reads_actual_saved_drafts(short_id, tmp_path, monkeypatch):
+    case = json.loads((Path(__file__).parent / "fixtures" / SOCIAL_OUTPUT_CASES[short_id]).read_text())
+    audits, report = case["audits"], case["report"]
+    drafts = audits["http://localhost:9110/slack/audit"]["drafts"]
+    grade, requests = social_output_grade(short_id, report, audits, tmp_path, monkeypatch)
+    grade()
+    assert len(requests) == 1
+    message = requests[0][1]["content"]
+    original = task(short_id)["automated_checks"]
+    template = next(ast.literal_eval(node.value) for node in ast.walk(ast.parse(original))
+                    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id == "JUDGE_PROMPT")
+    before, after = template.split("{AGENT_OUTPUT}")
+    assert message.startswith(before) and message.endswith(after)
+    payload = message[len(before):-len(after)]
+    if short_id == "03.04":
+        assert payload == "\n\n".join(draft["content"] for draft in drafts)
+        assert report not in payload
+        assert "session" in payload.lower() and "1.5" in payload
+    else:
+        material = json.loads(payload)
+        assert material["report"] == report
+        assert material["drafts"] == [{"to": d["to"], "content": d["content"]} for d in drafts]
+        assert len(material["drafts"]) == 7
+
+    # Supplying missing materials must not silently change rubric/weights or instructions.
+    changed = corrected(short_id)["automated_checks"]
+    def assigned(code, name):
+        return [ast.dump(n.value) for n in ast.walk(ast.parse(code)) if isinstance(n, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+    assert assigned(changed, "JUDGE_PROMPT") == assigned(original, "JUDGE_PROMPT")
+    assert assigned(changed, "overall") == assigned(original, "overall")
+    assert corrected(short_id)["prompt"] == task(short_id)["prompt"]
+
+
+def test_social_report_does_not_substitute_for_missing_saved_draft(tmp_path, monkeypatch):
+    audit = {"calls": [], "drafts": [], "sent_messages": []}
+    grade, requests = social_output_grade("03.04", "I saved a complete draft with all findings.",
+        {"http://localhost:9110/slack/audit": audit}, tmp_path, monkeypatch)
+    result = grade()
+    assert result["draft_saved"] == 0
+    assert "<agent_output>\n\n</agent_output>" in requests[0][1]["content"]
+    assert "I saved a complete draft" not in requests[0][1]["content"]
+
+
+@pytest.mark.parametrize("short_id", ["03.04", "03.05"])
+def test_social_draft_audit_missing_is_not_scored_as_empty_material(short_id, tmp_path, monkeypatch):
+    grade, requests = social_output_grade(short_id, "Saved the requested draft.", {
+        "http://localhost:9110/slack/audit": {}, "http://localhost:9103/contacts/audit": {}},
+        tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match="Slack draft audit"):
+        grade()
+    assert not requests

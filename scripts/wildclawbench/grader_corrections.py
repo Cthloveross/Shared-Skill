@@ -340,6 +340,19 @@ def frozen_web_search_checks(task_id: str, code: str) -> str:
     return code
 
 
+def _saved_slack_drafts(audit):
+    """Read delivered content; a failed audit must not become an empty submission."""
+    if not isinstance(audit, dict) or not isinstance(audit.get("drafts"), list):
+        raise ValueError("Slack draft audit is missing or invalid")
+    drafts = []
+    for row in audit["drafts"]:
+        if (not isinstance(row, dict) or not isinstance(row.get("to"), str)
+                or not isinstance(row.get("content"), str)):
+            raise ValueError("Slack draft audit contains an invalid draft")
+        drafts.append({"to": row["to"], "content": row["content"]})
+    return drafts
+
+
 def apply_task_corrections(spec: Mapping, config: Mapping) -> tuple[dict, list[dict]]:
     patched, changes = dict(spec), []
     if not correction_policy(config) and not config.get("frozen_web"):
@@ -360,7 +373,29 @@ def apply_task_corrections(spec: Mapping, config: Mapping) -> tuple[dict, list[d
         return patched, changes
     code = patched.get("automated_checks", "")
     correction = None
-    if task_id == "03_Social_Interaction_task_6_chat_cross_dept_update_zh":
+    if task_id == "03_Social_Interaction_task_4_chat_thread_consolidation":
+        code = _replace_once(code,
+            '    slack_audit = _fetch(SLACK_AUDIT_URL)',
+            '    slack_audit = _fetch(SLACK_AUDIT_URL)\n'
+            '    delivered_drafts = _saved_slack_drafts(slack_audit)')
+        code = _replace_once(code,
+            '    judge_input = JUDGE_PROMPT.replace("{AGENT_OUTPUT}", pred[:10000])',
+            '    pred = "\\n\\n".join(draft["content"] for draft in delivered_drafts)\n'
+            '    judge_input = JUDGE_PROMPT.replace("{AGENT_OUTPUT}", pred)')
+        code += "\n\n" + inspect.getsource(_saved_slack_drafts)
+        correction = "social-consolidation-delivered-drafts"
+    elif task_id == "03_Social_Interaction_task_5_chat_escalation_routing":
+        code = _replace_once(code,
+            '    slack_audit = _fetch(SLACK_AUDIT)',
+            '    slack_audit = _fetch(SLACK_AUDIT)\n'
+            '    delivered_drafts = _saved_slack_drafts(slack_audit)')
+        code = _replace_once(code,
+            '        judge_input = JUDGE_PROMPT.replace("{AGENT_OUTPUT}", pred[:10000])',
+            '        judge_input = JUDGE_PROMPT.replace("{AGENT_OUTPUT}",\n'
+            '            json.dumps({"report": pred, "drafts": delivered_drafts}, ensure_ascii=False))')
+        code += "\n\n" + inspect.getsource(_saved_slack_drafts)
+        correction = "social-escalation-report-and-drafts"
+    elif task_id == "03_Social_Interaction_task_6_chat_cross_dept_update_zh":
         start = '    if ("极光Beta" in pred or "Aurora-B" in pred or "aurora-b" in pred.lower()):'
         end = '    if "154.5" in pred and "156.4" not in pred:'
         if code.count(start) != 1 or code.count(end) != 1:

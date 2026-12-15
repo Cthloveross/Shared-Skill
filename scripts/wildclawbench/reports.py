@@ -182,12 +182,13 @@ def backend_usage(directory: Path) -> dict | None:
         usage = None
         try:
             if response.exists():
-                usage = json.loads(response.read_bytes()).get("usage")
+                payload = json.loads(response.read_bytes())
+                usage = payload.get("usage") if isinstance(payload, dict) else None
             elif stream.exists():
                 for line in stream.read_text().splitlines():
                     if line.startswith("data: ") and line != "data: [DONE]":
                         payload = json.loads(line[6:])
-                        if payload.get("usage"):
+                        if isinstance(payload, dict) and payload.get("usage"):
                             usage = payload["usage"]
         except (ValueError, UnicodeError):
             # A cancelled stream can end mid-JSON and have no final usage chunk.

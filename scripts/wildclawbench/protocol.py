@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 import yaml
 
+from scripts.run_storage import publish_result
 from scripts.wildclawbench.skill_assignments import VERSION as SKILL_CENTRIC_VERSION, is_skill_centric, pair_key
 
 ROOT = Path(__file__).resolve().parent
@@ -135,6 +136,7 @@ def write_json(path: Path, value: object) -> None:
     temporary = path.with_name(path.name + f".{os.getpid()}.tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
     os.replace(temporary, path)
+    publish_result(path)
 
 
 def canonical_hash(value: object) -> str:

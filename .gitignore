@@ -25,6 +25,7 @@ experiment/reproduction/*/local.json
 
 # Frozen experiment evidence, raw outputs and local execution dependencies.
 /artifacts/
+/evidence/
 /outputs/
 /runtime/
 
@@ -32,3 +33,6 @@ experiment/reproduction/*/local.json
 reproduction/reference/*
 !reproduction/reference/source-manifest.json
 !reproduction/reference/wildclawbench-source-manifest.json
+
+# Local generated training datasets
+/datasets/synthetic/*/
