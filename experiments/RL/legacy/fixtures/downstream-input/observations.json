@@ -1,0 +1,5 @@
+[
+  {"id": "sample-c", "value": 19, "active": true},
+  {"id": "sample-a", "value": 7, "active": true},
+  {"id": "sample-b", "value": 11, "active": false}
+]

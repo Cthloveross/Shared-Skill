@@ -1,0 +1,23 @@
+{
+  "dataset_dir": "datasets/synthetic/trajectory-editor-v1",
+  "skill_bank": "datasets/wildclawbench/skills/S0",
+  "tokenizer_python": "runtime/rl-training/.venv/bin/python",
+  "collection_workers": 3,
+  "runtime": {
+    "docker_host": "unix:///home/tc442/projects/Shared-Skill/runtime/wildclawbench/docker/run/docker.sock"
+  },
+  "budgets": {
+    "wall_seconds": 43200,
+    "requests": 4000,
+    "tokens": 32000000,
+    "case_seconds": 900,
+    "case_requests": 32,
+    "request_seconds": 600
+  },
+  "training": {
+    "gpu_index": 1,
+    "max_length": 16384,
+    "max_completion_length": 8192,
+    "wall_seconds": 7200
+  }
+}

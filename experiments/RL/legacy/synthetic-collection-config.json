@@ -1,0 +1,187 @@
+{
+  "schema": "synthetic-collection-v1",
+  "model_id": "Qwen3.8-27B",
+  "model_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+  "base_url": "http://127.0.0.1:18181",
+  "enable_thinking": false,
+  "context_length": 32768,
+  "max_concurrency": 2,
+  "max_output_tokens": {
+    "task": 3072,
+    "trajectory": 8192,
+    "edit": 1536,
+    "check": 8192
+  },
+  "budgets": {
+    "requests": 47,
+    "tokens": 942131,
+    "wall_seconds": 5122,
+    "request_seconds": 180,
+    "case_seconds": 600
+  },
+  "calibration_budgets": {
+    "requests": 20,
+    "tokens": 200000,
+    "wall_seconds": 1800,
+    "request_seconds": 180,
+    "case_seconds": 600
+  },
+  "cases": [
+    {
+      "case_id": "collect-20261114c-productivity-1",
+      "task_family_id": "formal-20261114-productivity-idempotent-ingestion",
+      "domain": "productivity",
+      "capabilities": [
+        "Query and filter",
+        "Idempotent deduplication and conflict detection",
+        "Constrained writes"
+      ],
+      "complexity": "Two tools, three to five objects, one key state decision, and explicit read/write boundaries",
+      "scenario_seed": "Independently construct an idempotent event-registration task. Each new event has an explicit primary key and content fields. Keep the existing record when both its key and content match; reject an event when its key matches but its content differs; insert an event only when its key is absent. Process the provided event list and reconcile the final set of unique records.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-social-1",
+      "task_family_id": "formal-20261114-social-quorum-ballot",
+      "domain": "social",
+      "capabilities": [
+        "Query and filter",
+        "Denominators for valid votes and abstentions",
+        "Summarize and reconcile"
+      ],
+      "complexity": "Two tools, three to five objects, one key state decision, and explicit read/write boundaries",
+      "scenario_seed": "Independently construct a local community vote-counting task. Define rules for identity deduplication, withdrawn votes, abstentions, and quorum. Use synthetic ballots to determine whether each proposal meets its threshold, and save results with their denominators.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-retrieval-1",
+      "task_family_id": "formal-20261114-retrieval-effective-revision",
+      "domain": "retrieval",
+      "capabilities": [
+        "Query and filter",
+        "Version validity intervals",
+        "Record supporting sources"
+      ],
+      "complexity": "Two tools, three to five objects, one key state decision, and explicit read/write boundaries",
+      "scenario_seed": "Independently construct a local manual-version retrieval task. A topic has multiple versions with explicit validity intervals. Select the content applicable to the given business date and cite the document and entry identifiers used for each item. Do not depend on any real website.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-productivity-4",
+      "task_family_id": "formal-20261114-productivity-indivisible-quota",
+      "domain": "productivity",
+      "capabilities": [
+        "Summarize and reconcile",
+        "Discrete quantities and upper bounds",
+        "Verify the final state"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct an allocation task for indivisible quota bundles. Use the supplied deterministic rules to allocate whole bundles of different sizes within the total quota and each group's limit. Report the remaining quota and each group's allocation details, and reconcile the totals.",
+      "split": "validation"
+    },
+    {
+      "case_id": "collect-20261114c-social-4",
+      "task_family_id": "formal-20261114-social-waitlist-groups",
+      "domain": "social",
+      "capabilities": [
+        "Multiple constraints",
+        "Constrained updates",
+        "Verify the final state"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a waitlist-allocation task with minimum group sizes. Provide cancelled slots, a waitlist, and deterministic priority rules. Allocate slots only when an entire group can be accommodated; do not split groups or exceed capacity. Save the final waitlist and seat states.",
+      "split": "validation"
+    },
+    {
+      "case_id": "collect-20261114c-retrieval-4",
+      "task_family_id": "formal-20261114-retrieval-dictionary-two-hop",
+      "domain": "retrieval",
+      "capabilities": [
+        "Dependencies across multiple tool steps",
+        "Resolve ambiguous terms",
+        "Record supporting sources"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a local index-retrieval task. Map input expressions to canonical terms using a supplied alias dictionary, then locate materials through a two-level directory. Resolve ambiguous mappings using explicit disambiguation fields, and output the complete reference path.",
+      "split": "validation"
+    },
+    {
+      "case_id": "collect-20261114c-productivity-2",
+      "task_family_id": "formal-20261114-productivity-fixed-rate-ledger",
+      "domain": "productivity",
+      "capabilities": [
+        "Summarize and reconcile",
+        "Fixed rational conversions",
+        "Generate and save deliverables"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a local timesheet-registration task with multiple units. Records use different units with supplied conversion ratios. Convert exactly to integer counts of the smallest unit, then aggregate by project. Round only for final display using explicitly defined rules, and save details together with a reconciliation of totals.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-social-2",
+      "task_family_id": "formal-20261114-social-consent-lifecycle",
+      "domain": "social",
+      "capabilities": [
+        "Constrained updates",
+        "Valid state-machine transitions",
+        "Tool-state dependencies"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a synthetic group-membership registration task. Define explicit valid state transitions for invitations, acceptance, and withdrawal. Registrations take effect only when the required confirmation conditions for both parties are met. Report successful changes and reasons for rejection.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-retrieval-2",
+      "task_family_id": "formal-20261114-retrieval-unit-evidence-join",
+      "domain": "retrieval",
+      "capabilities": [
+        "Cross-record consistency",
+        "Explicit unit conversions",
+        "Generate and save deliverables"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a comparison task for local observation data. Two sources describe the same kinds of objects using different key names and units with supplied conversions. Join records using the provided mapping, convert units, and save a comparison table citing both sources.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-productivity-3",
+      "task_family_id": "formal-20261114-productivity-capacity-transfer",
+      "domain": "productivity",
+      "capabilities": [
+        "Conservation constraints",
+        "Atomic state changes",
+        "Verify the final state"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a local quota-transfer task between two containers. Each transfer must satisfy both the source balance and destination capacity. Either both sides change while preserving the total, or both retain their original values. Process the given transfer list and save details of successful and rejected transfers.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-social-3",
+      "task_family_id": "formal-20261114-social-audience-digest",
+      "domain": "social",
+      "capabilities": [
+        "Query and filter",
+        "Group by audience constraints",
+        "Generate and save deliverables"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a local event-summary task for different audiences. Event entries have publication times and audience scopes. Generate separate summaries using each group's subscription preferences and fixed time boundaries. Save local drafts only; do not send them.",
+      "split": "train"
+    },
+    {
+      "case_id": "collect-20261114c-retrieval-3",
+      "task_family_id": "formal-20261114-retrieval-citation-independence",
+      "domain": "retrieval",
+      "capabilities": [
+        "Query and filter",
+        "Identify citation dependencies",
+        "Summarize and reconcile"
+      ],
+      "complexity": "Two to three tools, four to six objects, at least one dependency between steps, and a clearly defined final state",
+      "scenario_seed": "Independently construct a local citation-reconciliation task. Documents have explicit citation relationships. Distinguish independent original observations from secondary citations, flag citation cycles using predefined rules, and save the independent-source count for each conclusion.",
+      "split": "train"
+    }
+  ]
+}

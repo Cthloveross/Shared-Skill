@@ -1,0 +1,1 @@
+Using the supplied skill, public tool contract and task specification, create one self-contained user task in English. Use only the supported operations and input format. Return the user request and initial workspace data in the supplied JSON schema. Do not include a solution, expected output or execution trace.

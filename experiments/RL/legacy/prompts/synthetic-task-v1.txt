@@ -1,0 +1,17 @@
+Create a self-contained task using the supplied domain, capabilities, complexity, and scenario seed.
+
+Output one JSON object with exactly these fields:
+- task_requirement: the complete user-facing task, including its goal, constraints, and deliverables.
+- initial_state: a JSON object listing all required concrete data, objects, resources, and initial states.
+- tools: a list of tools, each containing only name, parameters, returns, and state_effects. Use an English identifier for name. parameters and returns are JSON Schema objects. state_effects must concretely define returned data and state transitions; explicitly state that a read-only tool does not change state.
+- completion_conditions: a nonempty list of strings describing conditions that can be checked against data and tool results.
+
+Tool JSON Schema objects may use only type, properties, required, additionalProperties, items, enum, and description. type must be one of object, array, string, integer, number, boolean, or null, never a union. Do not use other keywords such as $ref, anyOf, allOf, default, or minimum. Arrays must declare items. parameters must have type object and additionalProperties:false; properties must list every parameter, and required must list mandatory parameters. Do not use argument values as parameter definitions. returns defines the structure and types of a tool result.
+
+Provide all entities, documents, and resources needed for the task. The task must be solvable using the listed data and tools. Do not assume unlisted information, resources, capabilities, or permissions. Specify read and write targets and their constraints.
+
+Ensure that each completion condition has an implementation path. If the task requires saving to a file, list, table, or object, a tool must explicitly define how it writes that target and what result it returns. Displaying content in the final response does not count as saving it. Assistant narration must not act as an undeclared state update. Define deterministic rules for generated IDs, time values, sorting, and rounding; do not rely on undefined sources such as a "short code" or "current time."
+
+Vary goals, constraints, state transitions, or tool dependencies rather than merely replacing names and numbers. Output only the task definition, without a solution, trajectory, or self-assessment. If the task only requires processing supplied text, tools:[] is allowed.
+
+Write all natural-language content in English. Preserve required identifiers and literal values exactly. Output JSON only, without Markdown fences, explanations, or internal reasoning.

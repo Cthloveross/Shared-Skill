@@ -1,0 +1,14 @@
+{
+  "source_dataset": "datasets/synthetic/ds-source-tasks-v3-r18",
+  "base_candidates": "datasets/synthetic/ds-editor-candidates-v3-r21/candidates.jsonl",
+  "base_score": "artifacts/RL/rl-ds-v3-score-20261214-21/summary.json",
+  "dataset_dir": "datasets/synthetic/ds-editor-candidates-v3-r22",
+  "candidate_number": 3,
+  "budgets": {
+    "wall_seconds": 7200,
+    "request_seconds": 600,
+    "requests": 14,
+    "tokens": 20000000,
+    "cost_usd": 10
+  }
+}

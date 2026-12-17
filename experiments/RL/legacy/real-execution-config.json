@@ -1,0 +1,60 @@
+{
+  "schema": "rl-real-execution-v1",
+  "planned_cases": 1,
+  "budgets": {
+    "requests": null,
+    "tokens": null,
+    "wall_seconds": 600,
+    "request_seconds": 180,
+    "agent_seconds": 180,
+    "command_seconds": 240
+  },
+  "single_user": {
+    "user_id": "user-01",
+    "profile_path": "experiments/RL/legacy/fixtures/single-user/USER.md",
+    "target_skill": "local-record-workflow",
+    "task_family_id": "single-user-record-filter-v1"
+  },
+  "source_bank": "experiments/RL/legacy/fixtures/downstream-bank",
+  "followup": {
+    "task_family_id": "single-user-record-filter-v1",
+    "prompt": "Process observations.json in the current working directory: keep records with active=true, sort by id in ascending order, and save an array containing only the id and value fields to results.json. Finish by briefly reporting the record count.",
+    "input_dir": "experiments/RL/legacy/fixtures/downstream-input",
+    "task_check": {
+      "kind": "json-equals",
+      "path": "results.json",
+      "expected": [
+        {"id": "sample-a", "value": 7},
+        {"id": "sample-c", "value": 19}
+      ]
+    }
+  },
+  "runtime": {
+    "model_evidence_policy": "neutral-model-view-v1",
+    "experiment_root": "/home/tc442/projects/Shared-Skill",
+    "runtime_dir": "/home/tc442/projects/Shared-Skill/runtime/rl-real-execution",
+    "shared_runtime_dir": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench",
+    "docker_host": "unix:///home/tc442/projects/Shared-Skill/runtime/wildclawbench/docker/run/docker.sock",
+    "docker_container": "sharedskill-wildbench-1582702",
+    "model_id": "Qwen3.8-27B",
+    "llm_model": "Qwen3.8-27B",
+    "model_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+    "model_base_url": "http://127.0.0.1:18181/v1",
+    "context_length": 32768,
+    "model_context_window": 32768,
+    "required_interfaces": ["text", "tools"],
+    "max_tokens": 4096,
+    "llm_max_tokens": 4096,
+    "llm_temperature": 0.4,
+    "temperature": 0.4,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 0,
+    "repetition_penalty": 1,
+    "reasoning_effort": "medium",
+    "enable_thinking": false,
+    "seed": 42,
+    "paid_api_budget_usd": 0
+  }
+}

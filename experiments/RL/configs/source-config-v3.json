@@ -1,0 +1,30 @@
+{
+  "dataset_dir": "datasets/synthetic/ds-source-tasks-v3-r15",
+  "skill_bank": "datasets/wildclawbench/skills/S0-gemma4",
+  "collection_workers": 1,
+  "max_tokens": 16384,
+  "writer_max_tokens": 32768,
+  "writer_request_timeout_seconds": 180,
+  "context_length": 1048576,
+  "author_thinking": true,
+  "author_reasoning_effort": "low",
+  "runtime": {
+    "docker_host": "unix:///home/tc442/projects/Shared-Skill/runtime/wildclawbench/docker/run/docker.sock",
+    "execution_note": "Do not run Git commands unless the task explicitly requests a Git operation."
+  },
+  "provider_budget": {
+    "max_requests": 4000,
+    "max_tokens": 32000000,
+    "max_cost_usd": 10,
+    "request_timeout_seconds": 180
+  },
+  "budgets": {
+    "wall_seconds": 86400,
+    "case_seconds": 1200,
+    "agent_seconds": 600,
+    "case_requests": 64,
+    "author_attempts": 4,
+    "author_max_tokens": 30000,
+    "execution_attempts": 2
+  }
+}

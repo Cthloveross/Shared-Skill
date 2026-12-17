@@ -1,0 +1,175 @@
+{
+  "schema": "synthetic-development-v1",
+  "model_id": "Qwen3.8-27B",
+  "model_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+  "base_url": "http://127.0.0.1:18181",
+  "enable_thinking": false,
+  "context_length": 32768,
+  "max_concurrency": 2,
+  "max_output_tokens": {
+    "task": 3072,
+    "trajectory": 8192,
+    "edit": 1536,
+    "check": 8192
+  },
+  "budgets": {
+    "requests": 60,
+    "tokens": 1000000,
+    "wall_seconds": 5400,
+    "request_seconds": 180,
+    "case_seconds": 600
+  },
+  "calibration_budgets": {
+    "requests": 20,
+    "tokens": 200000,
+    "wall_seconds": 1800,
+    "request_seconds": 180,
+    "case_seconds": 600
+  },
+  "cases": [
+    {
+      "case_id": "new-productivity-1",
+      "task_family_id": "independent-productivity-workflow-1",
+      "domain": "productivity",
+      "capabilities": [
+        "Query and filter",
+        "Multiple constraints"
+      ],
+      "complexity": "At most two tools, three to five objects, and evidence supporting the completion status",
+      "scenario_seed": "synthetic-independent-v1-1",
+      "split": "development"
+    },
+    {
+      "case_id": "new-productivity-2",
+      "task_family_id": "independent-productivity-workflow-2",
+      "domain": "productivity",
+      "capabilities": [
+        "Summarize and reconcile",
+        "Cross-record consistency"
+      ],
+      "complexity": "At most two tools, three to five objects, and evidence supporting the completion status",
+      "scenario_seed": "synthetic-independent-v1-2",
+      "split": "development"
+    },
+    {
+      "case_id": "new-productivity-3",
+      "task_family_id": "independent-productivity-workflow-3",
+      "domain": "productivity",
+      "capabilities": [
+        "Constrained updates",
+        "Tool-state dependencies"
+      ],
+      "complexity": "Three to four tools, five to eight objects, and at least one dependency between steps",
+      "scenario_seed": "synthetic-independent-v1-3",
+      "split": "development"
+    },
+    {
+      "case_id": "new-productivity-4",
+      "task_family_id": "independent-productivity-workflow-4",
+      "domain": "productivity",
+      "capabilities": [
+        "Generate and save deliverables",
+        "Verify the final state"
+      ],
+      "complexity": "Three to four tools, five to eight objects, and at least one dependency between steps",
+      "scenario_seed": "synthetic-independent-v1-4",
+      "split": "development"
+    },
+    {
+      "case_id": "new-social-1",
+      "task_family_id": "independent-social-workflow-1",
+      "domain": "social",
+      "capabilities": [
+        "Query and filter",
+        "Multiple constraints"
+      ],
+      "complexity": "At most two tools, three to five objects, and evidence supporting the completion status",
+      "scenario_seed": "synthetic-independent-v1-5",
+      "split": "development"
+    },
+    {
+      "case_id": "new-social-2",
+      "task_family_id": "independent-social-workflow-2",
+      "domain": "social",
+      "capabilities": [
+        "Summarize and reconcile",
+        "Cross-record consistency"
+      ],
+      "complexity": "At most two tools, three to five objects, and evidence supporting the completion status",
+      "scenario_seed": "synthetic-independent-v1-6",
+      "split": "development"
+    },
+    {
+      "case_id": "new-social-3",
+      "task_family_id": "independent-social-workflow-3",
+      "domain": "social",
+      "capabilities": [
+        "Constrained updates",
+        "Tool-state dependencies"
+      ],
+      "complexity": "Three to four tools, five to eight objects, and at least one dependency between steps",
+      "scenario_seed": "synthetic-independent-v1-7",
+      "split": "development"
+    },
+    {
+      "case_id": "new-social-4",
+      "task_family_id": "independent-social-workflow-4",
+      "domain": "social",
+      "capabilities": [
+        "Generate and save deliverables",
+        "Verify the final state"
+      ],
+      "complexity": "Three to four tools, five to eight objects, and at least one dependency between steps",
+      "scenario_seed": "synthetic-independent-v1-8",
+      "split": "development"
+    },
+    {
+      "case_id": "new-retrieval-1",
+      "task_family_id": "independent-retrieval-workflow-1",
+      "domain": "retrieval",
+      "capabilities": [
+        "Query and filter",
+        "Multiple constraints"
+      ],
+      "complexity": "At most two tools, three to five objects, and evidence supporting the completion status",
+      "scenario_seed": "synthetic-independent-v1-9",
+      "split": "development"
+    },
+    {
+      "case_id": "new-retrieval-2",
+      "task_family_id": "independent-retrieval-workflow-2",
+      "domain": "retrieval",
+      "capabilities": [
+        "Summarize and reconcile",
+        "Cross-record consistency"
+      ],
+      "complexity": "At most two tools, three to five objects, and evidence supporting the completion status",
+      "scenario_seed": "synthetic-independent-v1-10",
+      "split": "development"
+    },
+    {
+      "case_id": "new-retrieval-3",
+      "task_family_id": "independent-retrieval-workflow-3",
+      "domain": "retrieval",
+      "capabilities": [
+        "Constrained updates",
+        "Tool-state dependencies"
+      ],
+      "complexity": "Three to four tools, five to eight objects, and at least one dependency between steps",
+      "scenario_seed": "synthetic-independent-v1-11",
+      "split": "development"
+    },
+    {
+      "case_id": "new-retrieval-4",
+      "task_family_id": "independent-retrieval-workflow-4",
+      "domain": "retrieval",
+      "capabilities": [
+        "Generate and save deliverables",
+        "Verify the final state"
+      ],
+      "complexity": "Three to four tools, five to eight objects, and at least one dependency between steps",
+      "scenario_seed": "synthetic-independent-v1-12",
+      "split": "development"
+    }
+  ]
+}

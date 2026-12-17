@@ -1,0 +1,9 @@
+{
+  "training": {
+    "gpu_index": 1,
+    "max_length": 32768,
+    "max_completion_length": 16384,
+    "wall_seconds": 7200,
+    "sft_selection": "editor_review"
+  }
+}

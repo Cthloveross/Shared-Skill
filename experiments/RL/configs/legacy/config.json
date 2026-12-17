@@ -1,0 +1,13 @@
+{
+  "skill_dir": "experiments/RL/fixtures/local-record-workflow",
+  "source_family": "zone-stock-totals",
+  "models": {
+    "qwen": "Qwen3.8-27B",
+    "editor": "Qwen3.5-9B",
+    "evolver": "Gemma-4-31B-it"
+  },
+  "runtime": {
+    "docker_host": "unix:///home/tc442/projects/Shared-Skill/runtime/wildclawbench/docker/run/docker.sock",
+    "docker_container": "sharedskill-wildbench-1582702"
+  }
+}

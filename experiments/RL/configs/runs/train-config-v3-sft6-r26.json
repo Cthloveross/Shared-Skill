@@ -1,0 +1,10 @@
+{
+  "training": {
+    "gpu_index": 1,
+    "max_length": 32768,
+    "max_completion_length": 16384,
+    "wall_seconds": 10800,
+    "sft_selection": "validation_loss",
+    "num_train_epochs": 6
+  }
+}

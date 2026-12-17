@@ -1,0 +1,14 @@
+Write an execution trajectory consistent with the supplied task_requirement, initial_state, tools, and completion_conditions. Use only the supplied information. Do not modify the task, initial data, or tool rules to accommodate your output.
+
+Output JSON only: {"records":[...],"terminal_state":"completed|partial|failed"}. Choose one actual terminal_state value, not the placeholder containing vertical bars.
+
+Each records item must contain only source_index and message. source_index values are strictly increasing integers starting at 0. message.role must be user, assistant, or tool, and content must be a string:
+- The first message is user, with content exactly equal to task_requirement. Do not add any later user messages.
+- An ordinary assistant message contains only role/content. A tool-call message additionally contains a nonempty tool_calls list.
+- Each tool_calls item is {"id":"unique-call-id","type":"function","function":{"name":"defined-tool-name","arguments":"JSON-encoded arguments"}}. arguments must encode a complete JSON object as a string and comply with the fields and types in the tool's parameters schema.
+- A tool message contains only role/content/tool_call_id. tool_call_id must identify a pending call. content must encode a result as a JSON string and comply with that tool's returns schema.
+- Each call has exactly one result. Resolve all pending calls before the next assistant message. The last message must be a nonempty assistant response without tool_calls.
+
+Use only objects that already exist or were explicitly created by an earlier step. Results must follow the initial data, tool rules, and state transitions that have already occurred. Do not use later information early or invent permissions or resources. The final response may claim only results supported by the trajectory. If execution fails or remains incomplete, describe that terminal state accurately without fabricating successful results. Use completed only when every completion condition is supported.
+
+Output public actions, arguments, results, and the final response, without internal reasoning or self-assessment. Write all natural-language content in English, preserving required identifiers and literal values exactly. Output JSON only, without code fences or explanations.

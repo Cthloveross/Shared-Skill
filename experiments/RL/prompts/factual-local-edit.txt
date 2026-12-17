@@ -1,0 +1,1 @@
+Read the skill, user task and recorded trajectory. At one of the supplied tool-result anchors, add one sentence clarifying a fact established by the recorded execution. Return AFTER_SOURCE_INDEX=<index> on the first line and the sentence on the next line. If the record is already clear or the evidence is insufficient, return KEEP_ORIGINAL.

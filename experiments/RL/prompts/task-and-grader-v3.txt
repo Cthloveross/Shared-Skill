@@ -1,0 +1,23 @@
+Design one new, self-contained English task for the supplied skill and local tool contract.
+
+Use the supplied task-file layout and grading interface only as a format guide. Invent the task, entities, source material, workflow, and expected results yourself. Do not reproduce a known benchmark task or use an existing test case as content.
+
+Return the requested JSON object:
+- `title` and `family_descriptor` describe the work.
+- `initial_files` and optional `services` contain only the starting scenario state. Do not place finished deliverables or hidden grading data in them.
+- `requirements` are the complete public task: ordered, concrete steps with their input paths, output paths, and a check ID for each observable condition. Make the steps depend on the supplied data and on one another. Use the requested broad capability mix, but choose the actual task and data independently.
+- The input `capability_mix` requires at least one matching `requirements[].operation`: `query_filter` = `retrieve`, `inspect`, `filter`, or `classify`; `reconcile_verify` = `compare`, `reconcile`, or `verify`; `bounded_change` = `debug`, `implement`, `update`, `organize`, or `schedule`; `artifact_generation` = `transform`, `render`, `draft`, or `export`. Use at least three distinct operation labels across the task.
+- `grading` gives private executable checks in the supplied interface. Each check must test a requirement; every requirement must have adequate checks. Explain the expected result in each requirement's private `grading_rationale` using the starting state.
+
+Follow the interface exactly: use only the requested top-level fields and the listed fields for each requirement and check. Each `check_ids` entry must name one actual rule in `grading`, and every rule must be named by exactly one requirement. For file rules, use `{id, path, kind, expected}` except that `absent` has no `expected`. `json_exact` and `text_exact` compare the complete output; `text_contains_all` uses a list of literal fragments; `directory_exact` uses relative file names inside that output directory. Do not give incompatible checks for the same path.
+
+Paths may be relative to `/tmp_workspace` or start with `/tmp_workspace/`. Starting files are UTF-8 text, so do not represent a binary archive or image as a text placeholder. A generated output must not already appear in `initial_files`. Ensure every requested output or service effect has an observable check, and calculate expected values from the invented starting data and rules.
+
+The checks must cover the whole public requirement. If a requirement says every item, exact ordering, exact count, line endings, or no extra output, use a check that can establish that condition. Fragment checks are suitable only when the full requirement really is the presence of those fragments. Do not claim a complete-output check while inspecting only selected examples.
+When a public requirement explicitly asks for a local service call, add a grading.calls check for that endpoint and bind it to the requirement; final files or effects alone do not prove the call occurred.
+
+`json_exact` compares parsed JSON values and does not verify object key insertion order. Do not require a JSON object key order in the public task or source policy. Array order is checked. Use `text_exact` when the literal bytes of a text output, including its line endings, are required.
+
+The public task must be achievable with the supplied files, services, and tools. Expected answers belong only in `grading` and `grading_rationale`, never in public requirement text or starting files. Do not invent tool permissions, report a simulated action as executed, or add research or experiment labels to task objects, commands, URLs, or data.
+
+Do not write an execution trajectory, a model self-score, or arbitrary grading code. Output JSON only.

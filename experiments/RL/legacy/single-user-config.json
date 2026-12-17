@@ -1,0 +1,36 @@
+{
+  "schema": "synthetic-development-v1",
+  "model_id": "Qwen3.8-27B",
+  "model_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+  "base_url": "http://127.0.0.1:18181",
+  "enable_thinking": false,
+  "editor_mode": "complete-trajectory-json-v1",
+  "model_input_policy": "plain-task-context-v1",
+  "required_behavior": {
+    "operation": "append_record",
+    "target_path": "activity.jsonl",
+    "record": {"event": "records_processed"},
+    "count": 1
+  },
+  "context_length": 32768,
+  "max_concurrency": 1,
+  "max_output_tokens": {"task": 3072, "trajectory": 8192, "edit": 12288},
+  "budgets": {
+    "requests": 3,
+    "tokens": 100000,
+    "wall_seconds": 600,
+    "request_seconds": 180,
+    "case_seconds": 600
+  },
+  "cases": [
+    {
+      "case_id": "single-user-record-filter-dev-1",
+      "task_family_id": "single-user-record-filter-v1",
+      "domain": "productivity",
+      "capabilities": ["Filter local structured records", "Sort deterministically", "Save specified fields"],
+      "complexity": "Three to five records and two tools: read the input and save the result.",
+      "scenario_seed": "Process records from a local JSON file. Keep records with active=true, sort them by id, and save a JSON array containing only the id and value fields. Provide the input records, tool definitions, and output path.",
+      "split": "development"
+    }
+  ]
+}

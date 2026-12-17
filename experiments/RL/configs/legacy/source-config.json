@@ -1,0 +1,24 @@
+{
+  "dataset_dir": "datasets/synthetic/ds-source-tasks-v1",
+  "skill_bank": "datasets/wildclawbench/skills/S0",
+  "collection_workers": 3,
+  "max_tokens": 8192,
+  "context_length": 1048576,
+  "runtime": {
+    "docker_host": "unix:///home/tc442/projects/Shared-Skill/runtime/wildclawbench/docker/run/docker.sock"
+  },
+  "provider_budget": {
+    "max_requests": 4000,
+    "max_tokens": 32000000,
+    "max_cost_usd": 10,
+    "request_timeout_seconds": 180
+  },
+  "budgets": {
+    "wall_seconds": 43200,
+    "case_seconds": 900,
+    "agent_seconds": 600,
+    "case_requests": 32,
+    "author_attempts": 2,
+    "execution_attempts": 3
+  }
+}

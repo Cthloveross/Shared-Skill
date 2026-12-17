@@ -1,0 +1,12 @@
+{
+  "source_dataset": "datasets/synthetic/ds-source-tasks-v3-r15",
+  "dataset_dir": "datasets/synthetic/ds-editor-candidates-v3-r15",
+  "collection_workers": 3,
+  "budgets": {
+    "wall_seconds": 5400,
+    "request_seconds": 600,
+    "requests": 60,
+    "tokens": 70000000,
+    "cost_usd": 10
+  }
+}

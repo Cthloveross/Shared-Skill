@@ -1,0 +1,14 @@
+{
+  "run_id": "rl-ds-v3-salvage-20261214-23",
+  "source_dataset": "datasets/synthetic/ds-source-tasks-v3-r18",
+  "base_candidates": "datasets/synthetic/ds-editor-candidates-v3-r22/candidates.jsonl",
+  "base_score": "artifacts/RL/rl-ds-v3-score-20261214-22/summary.json",
+  "draft_evidence": "evidence/RL/rl-ds-v3-revisions-20261214-22",
+  "dataset_dir": "datasets/synthetic/ds-editor-candidates-v3-r23",
+  "targets": {
+    "code-intelligence-source-02": "restore_original_tool_result",
+    "code-intelligence-source-07": "restore_original_tool_result",
+    "social-coordination-source-02": "compact_json",
+    "social-coordination-source-04": "restore_original_tool_result"
+  }
+}

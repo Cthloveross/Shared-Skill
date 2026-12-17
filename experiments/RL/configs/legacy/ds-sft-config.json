@@ -1,0 +1,11 @@
+{
+  "dataset_dir": "datasets/synthetic/ds-editor-sft-v2",
+  "tokenizer_python": "runtime/rl-training/.venv/bin/python",
+  "training": {
+    "gpu_index": 1,
+    "max_length": 16384,
+    "max_completion_length": 8192,
+    "wall_seconds": 7200,
+    "sft_selection": "validation_loss"
+  }
+}
