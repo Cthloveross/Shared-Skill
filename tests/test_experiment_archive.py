@@ -109,14 +109,14 @@ def test_rejects_conflicting_digests_in_proof(archive):
 @pytest.fixture
 def relocated_archive(tmp_path):
     old = tmp_path / "artifacts/old-run"
-    moved = tmp_path / "artifacts/history/early/old-run"
+    moved = tmp_path / "evidence/baseline/old-run"
     moved.mkdir(parents=True)
     original_index = json.dumps({
         "schema": "sharedskill-experiment-archive-v1", "run_id": "old-run",
         "roots": [{"original": "/old/evidence", "mirrors": ["artifacts/old-run/evidence"]}],
     }).encode()
     (moved / "archive.json").write_bytes(original_index)
-    history = tmp_path / "artifacts/history/archive.json"
+    history = tmp_path / "evidence/archive.json"
     history.write_text(json.dumps({
         "schema": "sharedskill-experiment-archive-v1", "run_id": "history",
         "roots": [{"original": str(old), "mirrors": [str(moved.relative_to(tmp_path))]}],

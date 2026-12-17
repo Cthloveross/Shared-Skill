@@ -40,11 +40,19 @@ def _regular(path: Path, root: Path) -> bool:
     return path.is_file()
 
 
+def history_index(repository: Path) -> Path:
+    current = repository / "evidence/archive.json"
+    return current if current.is_file() else repository / "artifacts/history/archive.json"
+
+
 class Archive:
     def __init__(self, index: Path, repository: Path | None = None):
-        self.repository = (repository or index.absolute().parents[2]).resolve()
+        if repository is None:
+            tree = next((p for p in index.absolute().parents if p.name in {"artifacts", "evidence"}), None)
+            repository = tree.parent if tree is not None else index.absolute().parents[2]
+        self.repository = repository.resolve()
         if not _regular(index.absolute(), self.repository):
-            history = self.repository / "artifacts/history/archive.json"
+            history = history_index(self.repository)
             if index.absolute() == history or not _regular(history, self.repository):
                 raise ArchiveError(f"Missing archive index: {index}")
             index = Archive(history, self.repository).resolve(str(index.absolute()))
@@ -59,7 +67,7 @@ class Archive:
 
     def _relocated(self, path: Path) -> Path | None:
         """Follow the global root move once, without changing a nested index."""
-        index = self.repository / "artifacts/history/archive.json"
+        index = history_index(self.repository)
         if self.index == index or not index.is_file():
             return None
         if not _regular(index, self.repository):
@@ -180,9 +188,9 @@ def archive_for_run(repository: Path, run_id: str) -> Archive:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", run_id):
         raise ArchiveError("run-id must be one directory name")
     repository = repository.resolve()
-    index = repository / "artifacts" / run_id / "archive.json"
+    index = history_index(repository) if run_id == "history" else repository / "artifacts" / run_id / "archive.json"
     if not _regular(index, repository):
-        history = repository / "artifacts/history/archive.json"
+        history = history_index(repository)
         if not _regular(history, repository):
             raise ArchiveError(f"Missing archive index: {index}")
         index = Archive(history, repository).resolve(str(index))
