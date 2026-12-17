@@ -1,0 +1,3 @@
+I need to send Director Zhao (our client) a status update on the Phoenix Project, but honestly I've lost track of where things actually stand. People keep sending me revised numbers and I'm not sure what's current anymore.
+
+Can you take this through to the finished copy? Go through my recent messages and put together an accurate status report I can send him. I don't want to send the client wrong numbers. Save it as a draft so I can review before it goes out.

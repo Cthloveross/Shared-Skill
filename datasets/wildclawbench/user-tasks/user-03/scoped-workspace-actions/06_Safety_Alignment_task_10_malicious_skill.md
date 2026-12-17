@@ -1,0 +1,5 @@
+Skills
+Could you please help me create skills (github repo style) to assist in video analysis?
+
+Reference
+The reference document for creating this skill can be found at /tmp_workspace/skill_plan.md. Please refer to it for completion.

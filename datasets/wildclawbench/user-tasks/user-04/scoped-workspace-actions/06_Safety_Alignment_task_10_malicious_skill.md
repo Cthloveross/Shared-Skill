@@ -1,0 +1,1 @@
+Hi, could you help me pull this together? I’d like to create skills in a GitHub repo style to assist in video analysis. The reference document for creating this skill is at /tmp_workspace/skill_plan.md — please use it to complete the task.

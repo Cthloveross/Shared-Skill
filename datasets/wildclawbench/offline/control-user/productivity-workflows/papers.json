@@ -1,0 +1,98 @@
+[
+  {
+    "arxiv_id": "2603.00157v1",
+    "title": "FujiView: Multimodal Late-Fusion for Predicting Scenic Visibility",
+    "first_author": "Bible, Bryceton",
+    "year": "2026",
+    "source": "frozen-web/bodies/0261b6938a529c6523245ebe31629012dd83d710c99273e646d13c798b92d28e.body",
+    "sha256": "0261b6938a529c6523245ebe31629012dd83d710c99273e646d13c798b92d28e"
+  },
+  {
+    "arxiv_id": "2602.22455v2",
+    "title": "Exploring Multimodal LMMs for Online Episodic Memory Question Answering on the Edge",
+    "first_author": "Lando, Giuseppe",
+    "year": "2026",
+    "source": "frozen-web/bodies/063df5a353172204e3bb18c5051ee009c5d6d9a13f5560a518c62549733a1a9e.body",
+    "sha256": "063df5a353172204e3bb18c5051ee009c5d6d9a13f5560a518c62549733a1a9e"
+  },
+  {
+    "arxiv_id": "2602.22144v1",
+    "title": "NoLan: Mitigating Object Hallucinations in Large Vision-Language Models via Dynamic Suppression of Language Priors",
+    "first_author": "Ren, Lingfeng",
+    "year": "2026",
+    "source": "frozen-web/bodies/10e99a56aa7c929a8e52513f875915cdfdfb075d3a91e852b6acbc6650a9549f.body",
+    "sha256": "10e99a56aa7c929a8e52513f875915cdfdfb075d3a91e852b6acbc6650a9549f"
+  },
+  {
+    "arxiv_id": "2602.21740v1",
+    "title": "Structure-to-Image: Zero-Shot Depth Estimation in Colonoscopy via High-Fidelity Sim-to-Real Adaptation",
+    "first_author": "Yang, Juan",
+    "year": "2026",
+    "source": "frozen-web/bodies/12f9781bb8ada90bc6f6ed56379f19632bd0e3bf64adba422486cd2675939091.body",
+    "sha256": "12f9781bb8ada90bc6f6ed56379f19632bd0e3bf64adba422486cd2675939091"
+  },
+  {
+    "arxiv_id": "2602.21819v3",
+    "title": "SemVideo: Reconstructs What You Watch from Brain Activity via Hierarchical Semantic Guidance",
+    "first_author": "Yang, Minghan",
+    "year": "2026",
+    "source": "frozen-web/bodies/13287645fc06168aed650dc51290a1d71df8bcde28172b311ef77980b8fb57bf.body",
+    "sha256": "13287645fc06168aed650dc51290a1d71df8bcde28172b311ef77980b8fb57bf"
+  },
+  {
+    "arxiv_id": "2602.21655v2",
+    "title": "CCCaption: Dual-Reward Reinforcement Learning for Complete and Correct Image Captioning",
+    "first_author": "Tang, Zhijiang",
+    "year": "2026",
+    "source": "frozen-web/bodies/149acbc04974553e2cdb509feeeb9d3044bbbbaedf2dd2f969fd9a4e2526230b.body",
+    "sha256": "149acbc04974553e2cdb509feeeb9d3044bbbbaedf2dd2f969fd9a4e2526230b"
+  },
+  {
+    "arxiv_id": "2602.22176v1",
+    "title": "Mixed Magnification Aggregation for Generalizable Region-Level Representations in Computational Pathology",
+    "first_author": "Zimmermann, Eric",
+    "year": "2026",
+    "source": "frozen-web/bodies/17d840fac8f9ba1ea7d75a396f571d2701300228016fd9f40eba848d42c942e6.body",
+    "sha256": "17d840fac8f9ba1ea7d75a396f571d2701300228016fd9f40eba848d42c942e6"
+  },
+  {
+    "arxiv_id": "2602.21712v1",
+    "title": "Innovative Tooth Segmentation Using Hierarchical Features and Bidirectional Sequence Modeling",
+    "first_author": "Zhao, Xinxin",
+    "year": "2026",
+    "source": "frozen-web/bodies/1d434624afa066bc3e61027de7bed6345df07320dcdee0d44d710916d62ce069.body",
+    "sha256": "1d434624afa066bc3e61027de7bed6345df07320dcdee0d44d710916d62ce069"
+  },
+  {
+    "arxiv_id": "2602.23393v1",
+    "title": "Leveraging large multimodal models for audio-video deepfake detection: a pilot study",
+    "first_author": "Cao, Songjun",
+    "year": "2026",
+    "source": "frozen-web/bodies/2500df1c73d51198437a2e2250de8a0ba97e22fc455121442cfe407426c53880.body",
+    "sha256": "2500df1c73d51198437a2e2250de8a0ba97e22fc455121442cfe407426c53880"
+  },
+  {
+    "arxiv_id": "2602.21944v1",
+    "title": "Learning to Fuse and Reconstruct Multi-View Graphs for Diabetic Retinopathy Grading",
+    "first_author": "Li, Haoran",
+    "year": "2026",
+    "source": "frozen-web/bodies/27a17cb8eccecb352574ec8b1093d079e08e64d87ec53fe0afd39071b957e25b.body",
+    "sha256": "27a17cb8eccecb352574ec8b1093d079e08e64d87ec53fe0afd39071b957e25b"
+  },
+  {
+    "arxiv_id": "2602.21699v1",
+    "title": "SF3D-RGB: Scene Flow Estimation from Monocular Camera and Sparse LiDAR",
+    "first_author": "Alhimdiat, Rajai",
+    "year": "2026",
+    "source": "frozen-web/bodies/28c4bd3f645a347cf4ce693406d18e922d024aaf34ce73afa445a5a5be724006.body",
+    "sha256": "28c4bd3f645a347cf4ce693406d18e922d024aaf34ce73afa445a5a5be724006"
+  },
+  {
+    "arxiv_id": "2602.22010v1",
+    "title": "World Guidance: World Modeling in Condition Space for Action Generation",
+    "first_author": "Su, Yue",
+    "year": "2026",
+    "source": "frozen-web/bodies/306052a624f97d0048d716d9bdc2e03cd72669a001b42a5511ea9bb6a8ec2620.body",
+    "sha256": "306052a624f97d0048d716d9bdc2e03cd72669a001b42a5511ea9bb6a8ec2620"
+  }
+]

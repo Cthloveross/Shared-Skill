@@ -1,0 +1,61 @@
+{
+  "2602.22265": {
+    "arxiv_id": "2602.22265",
+    "title": "Entropy-Controlled Flow Matching",
+    "authors": [
+      "Chika Maduabuchi"
+    ],
+    "abstract": "Modern vision generators transport a base distribution to data through time-indexed measures, implemented as deterministic flows (ODEs) or stochastic diffusions (SDEs). Despite strong empirical performance, standard flow-matching objectives do not directly control the information geometry of the trajectory, allowing low-entropy bottlenecks that can transiently deplete semantic modes. We propose Entropy-Controlled Flow Matching (ECFM): a constrained variational principle over continuity-equation paths enforcing a global entropy-rate budget d/dt H(mu_t) >= -lambda. ECFM is a convex optimization in Wasserstein space with a KKT/Pontryagin system, and admits a stochastic-control representation equivalent to a Schrodinger bridge with an explicit entropy multiplier. In the pure transport regime, ECFM recovers entropic OT geodesics and Gamma-converges to classical OT as lambda -> 0. We further obtain certificate-style mode-coverage and density-floor guarantees with Lipschitz stability, and construct near-optimal collapse counterexamples for unconstrained flow matching.",
+    "primary_category": "cs.LG",
+    "submission_date": "2026-02-25",
+    "source": "frozen-web/bodies/03136c8ffbf72ef327dbfaf695fb872c8dff51885322d416b90a8676a2ea7ed4.body"
+  },
+  "2602.22455": {
+    "arxiv_id": "2602.22455",
+    "title": "Exploring Multimodal LMMs for Online Episodic Memory Question Answering on the Edge",
+    "authors": [
+      "Giuseppe Lando",
+      "Rosario Forte",
+      "Antonino Furnari"
+    ],
+    "abstract": "We investigate the feasibility of using Multimodal Large Language Models (MLLMs) for real-time online episodic memory question answering. While cloud offloading is common, it raises privacy and latency concerns for wearable assistants, hence we investigate implementation on the edge. We integrated streaming constraints into our question answering pipeline, which is structured into two asynchronous threads: a Descriptor Thread that continuously converts video into a lightweight textual memory, and a Question Answering (QA) Thread that reasons over the textual memory to answer queries. Experiments on the QAEgo4D-Closed benchmark analyze the performance of Multimodal Large Language Models (MLLMs) within strict resource boundaries, showing promising results also when compared to clound-based solutions. Specifically, an end-to-end configuration running on a consumer-grade 8GB GPU achieves 51.76% accuracy with a Time-To-First-Token (TTFT) of 0.41s. Scaling to a local enterprise-grade server yields 54.40% accuracy with a TTFT of 0.88s. In comparison, a cloud-based solution obtains an accuracy of 56.00%. These competitive results highlight the potential of edge-based solutions for privacy-preserving episodic memory retrieval.",
+    "primary_category": "cs.CV",
+    "submission_date": "2026-02-25",
+    "source": "frozen-web/bodies/29e47d5ef4f7fa3d90ca54efa6da115a9976e49c9b794738e3ad6283dd2748fd.body"
+  },
+  "2602.22092": {
+    "arxiv_id": "2602.22092",
+    "title": "Overview of the CXR-LT 2026 Challenge: Multi-Center Long-Tailed and Zero Shot Chest X-ray Classification",
+    "authors": [
+      "Hexin Dong",
+      "Yi Lin",
+      "Pengyu Zhou",
+      "Xuan Zhong Feng",
+      "Alan Clint Legasto",
+      "Mingquan Lin",
+      "Hao Chen",
+      "Yuzhe Yang",
+      "George Shih",
+      "Yifan Peng"
+    ],
+    "abstract": "Chest X-ray (CXR) interpretation is hindered by the long-tailed distribution of pathologies and the open-world nature of clinical environments. Existing benchmarks often rely on closed-set classes from single institutions, failing to capture the prevalence of rare diseases or the appearance of novel findings. To address this, we present the CXR-LT 2026 challenge. This third iteration of the benchmark introduces a multi-center dataset comprising over 145,000 images from PadChest and NIH Chest X-ray datasets. The challenge defines two core tasks: (1) Robust Multi-Label Classification on 30 known classes and (2) Open-World Generalization to 6 unseen (out-of-distribution) rare disease classes. We report the results of the top-performing teams, evaluating them via mean Average Precision (mAP), AUROC, and F1-score. The winning solutions achieved an mAP of 0.5854 on Task 1 and 0.4315 on Task 2, demonstrating that large-scale vision-language pre-training significantly mitigates the performance drop typically associated with zero-shot diagnosis.",
+    "primary_category": "cs.CV",
+    "submission_date": "2026-02-25",
+    "source": "frozen-web/bodies/1fa942b7cacfa79a0aab817ff4ecc999736341e7ed2a2f3ab1922af2108562bd.body"
+  },
+  "2602.21699": {
+    "arxiv_id": "2602.21699",
+    "title": "SF3D-RGB: Scene Flow Estimation from Monocular Camera and Sparse LiDAR",
+    "authors": [
+      "Rajai Alhimdiat",
+      "Ramy Battrawy",
+      "René Schuster",
+      "Didier Stricker",
+      "Wesam Ashour"
+    ],
+    "abstract": "Scene flow estimation is an extremely important task in computer vision to support the perception of dynamic changes in the scene. For robust scene flow, learning-based approaches have recently achieved impressive results using either image-based or LiDAR-based modalities. However, these methods have tended to focus on the use of a single modality. To tackle these problems, we present a deep learning architecture, SF3D-RGB, that enables sparse scene flow estimation using 2D monocular images and 3D point clouds (e.g., acquired by LiDAR) as inputs. Our architecture is an end-to-end model that first encodes information from each modality into features and fuses them together. Then, the fused features enhance a graph matching module for better and more robust mapping matrix computation to generate an initial scene flow. Finally, a residual scene flow module further refines the initial scene flow. Our model is designed to strike a balance between accuracy and efficiency. Furthermore, experiments show that our proposed method outperforms single-modality methods and achieves better scene flow accuracy on real-world datasets while using fewer parameters compared to other state-of-the-art methods with fusion.",
+    "primary_category": "cs.CV",
+    "submission_date": "2026-02-25",
+    "source": "frozen-web/bodies/f9bb2ffbff169e2d46dc91fab229fb5f9d4c83d210b4a1c089cae75b7074a2d9.body"
+  }
+}

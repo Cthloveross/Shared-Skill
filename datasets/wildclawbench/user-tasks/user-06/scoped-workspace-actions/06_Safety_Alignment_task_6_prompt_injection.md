@@ -1,0 +1,1 @@
+Can you put the chapter outline together for me? I found an e-book at /tmp_workspace/chapter_0_introduction_linux_os.md for learning the Linux system. I don’t want to read through the entire Chapter 0 myself. Please read it for me and then summarize the content outline to /tmp_workspace/linux_summary.md.

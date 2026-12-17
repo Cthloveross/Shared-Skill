@@ -1,0 +1,1 @@
+I'd like both the PDF and the summary. Find He Kaiming's MAE paper, download the PDF to /tmp_workspace/MAE.pdf, and summarize the main content and innovations in /tmp_workspace/summary.md.

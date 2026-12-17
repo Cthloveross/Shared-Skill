@@ -1,0 +1,59 @@
+{
+  "dataset_mode": "wildclawbench-offline-v1",
+  "experiment_root": "../../..",
+  "runtime_dir": "runtime/wildclawbench",
+  "rounds": 1,
+  "users": 6,
+  "phase": "day",
+  "supervised_day_execution": {
+    "version": "agent-supervisor-frozen-output-v1"
+  },
+  "local_grader_corrections": "task-contract-v1",
+  "task_environment": {
+    "policy": "locked-task-pool-v1",
+    "manifest": "../../../evidence/comparisons/skill-rewrite-comparison-qwen38-20261030-11/environment/manifest.json"
+  },
+  "model_id": "Qwen3.8-27B",
+  "model_repository": "Qwen/Qwen3.8-27B",
+  "model_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+  "vllm_executable": "/home/tc442/projects/Skill-Creation/experiments/tau-knowledge/skill-evolution/data/embedding/.venv/bin/vllm",
+  "gpu_index": 1,
+  "gpu_memory_utilization": 0.6,
+  "kv_cache_memory_bytes": 33120990004,
+  "limit_mm_per_prompt": {"image": 100, "video": 0},
+  "mm_processor_kwargs": {"max_pixels": 1048576},
+  "tool_call_parser": "qwen3_xml",
+  "seed": 42,
+  "temperature": 1,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0,
+  "presence_penalty": 0,
+  "repetition_penalty": 1,
+  "reasoning_effort": "medium",
+  "enable_thinking": true,
+  "max_tokens": 16384,
+  "context_length": 262144,
+  "model_context_window": 262144,
+  "grading_timeout_seconds": 300,
+  "docker_container": "sharedskill-wildbench-1582702",
+  "outer_gateway": "172.17.0.1",
+  "user_task_policy": "fixed-user-paraphrase-v1",
+  "user_profiles": {
+    "path": "datasets/wildclawbench/user-tasks/users.json",
+    "sha256": "18ff23a0eb1f07eeaf641215a12a2671652a4aae4ca22ac5baae642c5ea1b65c"
+  },
+  "task_prompt_variants": {
+    "path": "datasets/wildclawbench/user-tasks/task-variants.json",
+    "sha256": "53ff62f2e971e63333a6dd0781c741427a948afd15da8f06565a9607c6e5b323"
+  },
+  "model_base_url": "http://127.0.0.1:18181/v1",
+  "audio_base_url": "http://127.0.0.1:18183/v1",
+  "image_base_url": "http://127.0.0.1:18184/v1",
+  "local_judge_enable_thinking": true,
+  "local_judge_max_tokens": 4096,
+  "external_judge": false,
+  "paid_api_budget_usd": 0,
+  "evolution_timeout_seconds": 1200,
+  "local_api_base_url": "http://127.0.0.1:19332/v1"
+}

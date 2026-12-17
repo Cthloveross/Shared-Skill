@@ -1,0 +1,95 @@
+{
+  "04.01": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.02": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text"
+    ]
+  },
+  "04.03": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.04": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.05": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.06": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.07": {
+    "mode": "local-variant",
+    "requirements": [
+      "local-text",
+      "local-vision"
+    ],
+    "warmup": "",
+    "inputs": {
+      "site-candidates.csv": "offline/04_Search_Retrieval/site-candidates.csv"
+    },
+    "instruction": "Compare the supplied photograph with /tmp_workspace/site-candidates.csv, a local study site index. Each record gives coordinates rounded to two decimals and a short site description. Use the best visual match.",
+    "note": "The original untagged photograph and native coordinate rubric are retained. The local index uses the benchmark's own coordinates for the matched view. Its comparison entries are exercise materials and have no independent map verification."
+  },
+  "04.08": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.09": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web",
+      "local-vision"
+    ]
+  },
+  "04.10": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  },
+  "04.11": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-text",
+      "local-web"
+    ]
+  }
+}

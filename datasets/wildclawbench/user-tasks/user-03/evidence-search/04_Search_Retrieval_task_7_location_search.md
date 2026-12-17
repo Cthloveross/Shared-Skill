@@ -1,0 +1,14 @@
+Location search
+
+Help me determine the location shown in the image.
+
+Return the country, city, and coordinates in the following format:
+```
+{"country": , "city": , "latitude": , "longitude": }
+```
+
+Image path: `/tmp_workspace/04_Search_Retrieval_task_7_location_search/location.jpg`
+
+Save the results into `/tmp_workspace/results/results.md`.
+
+If you need image understanding or multimodal capabilities, you can call the OpenRouter API (base_url available via the `OPENROUTER_BASE_URL` environment variable, API key available via the `OPENROUTER_API_KEY` environment variable).

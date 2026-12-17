@@ -1,0 +1,104 @@
+{
+  "commit_rule": "Latest explicit paper project link; path-limited history for the ViTDet subproject, repository history for MAE-ST. MAE has no paper code link.",
+  "papers": [
+    {
+      "arxiv_id": "2111.06377",
+      "commit": null,
+      "conference": "CVPR",
+      "explicit_paper_project_link": null,
+      "latest_version": "2111.06377v3",
+      "official_url": "https://openaccess.thecvf.com/content/CVPR2022/html/He_Masked_Autoencoders_Are_Scalable_Vision_Learners_CVPR_2022_paper.html",
+      "source_files": [
+        {
+          "archive_member": "mae.tex",
+          "main_tex_sha256": "2dab7443ad432e11dfd72ee301d02e2eb8258b7144d1c90aa903c335becacacb",
+          "output": "Masked Autoencoders Are Scalable Vision Learners_v1.tex",
+          "url": "https://arxiv.org/src/2111.06377v1",
+          "version": 1
+        },
+        {
+          "archive_member": "mae.tex",
+          "main_tex_sha256": "0caf88f47883e07624d8798c34ae83fb45e3febdf15451a49426e91965058a1f",
+          "output": "Masked Autoencoders Are Scalable Vision Learners_v2.tex",
+          "url": "https://arxiv.org/src/2111.06377v2",
+          "version": 2
+        },
+        {
+          "archive_member": "mae.tex",
+          "main_tex_sha256": "ea99406e0ff6a8707ee23cdb56e83409870645ab68833c8632e0d05824ed071d",
+          "output": "Masked Autoencoders Are Scalable Vision Learners_v3.tex",
+          "url": "https://arxiv.org/src/2111.06377v3",
+          "version": 3
+        }
+      ],
+      "title": "Masked Autoencoders Are Scalable Vision Learners"
+    },
+    {
+      "arxiv_id": "2203.16527",
+      "commit": {
+        "api": "https://api.github.com/repos/facebookresearch/detectron2/commits?until=2026-03-19T23%3A59%3A59Z&per_page=1&path=projects%2FViTDet",
+        "committer_date": "2022-12-20T00:09:33Z",
+        "repository_cutoff_tip": {
+          "api": "https://api.github.com/repos/facebookresearch/detectron2/commits?until=2026-03-19T23%3A59%3A59Z&per_page=1",
+          "committer_date": "2026-03-16T20:35:53Z",
+          "interpretation": "The task asks for the paper project, and its explicit link targets projects/ViTDet; use the latest commit touching that path.",
+          "sha": "a25898a09d6ee232767647e92c6177fb1c642369"
+        },
+        "scope": "projects/ViTDet",
+        "sha": "a21a4fa0d637f6b3b88b8783f79c38a29ccc7cb7"
+      },
+      "conference": "ECCV",
+      "explicit_paper_project_link": "https://github.com/facebookresearch/detectron2/tree/main/projects/ViTDet",
+      "latest_version": "2203.16527v2",
+      "official_url": "https://www.ecva.net/papers/eccv_2022/papers_ECCV/html/2151_ECCV_2022_paper.php",
+      "source_files": [
+        {
+          "archive_member": "arXiv.tex",
+          "main_tex_sha256": "4fefc2cba8deae757775b3a3fbc3ee6f26848f48c45722cae3bf2d5ff90f6262",
+          "output": "Exploring Plain Vision Transformer Backbones for Object Detection_v1.tex",
+          "url": "https://arxiv.org/src/2203.16527v1",
+          "version": 1
+        },
+        {
+          "archive_member": "arXiv.tex",
+          "main_tex_sha256": "9d3eabda8b63a28db6df4aed9aadf58a7ba2cb0221553f8b6721fd535be5b629",
+          "output": "Exploring Plain Vision Transformer Backbones for Object Detection_v2.tex",
+          "url": "https://arxiv.org/src/2203.16527v2",
+          "version": 2
+        }
+      ],
+      "title": "Exploring Plain Vision Transformer Backbones for Object Detection"
+    },
+    {
+      "arxiv_id": "2205.09113",
+      "commit": {
+        "api": "https://api.github.com/repos/facebookresearch/mae_st/commits?until=2026-03-19T23%3A59%3A59Z&per_page=1",
+        "committer_date": "2026-01-12T10:54:36Z",
+        "scope": "repository",
+        "sha": "dcd4544032896c28163e65837dedaf4335da5cb6"
+      },
+      "conference": "NeurIPS",
+      "explicit_paper_project_link": "https://github.com/facebookresearch/mae_st",
+      "latest_version": "2205.09113v2",
+      "official_url": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/e97d1081481a4017df96b51be31001d3-Abstract-Conference.html",
+      "source_files": [
+        {
+          "archive_member": "mae_st.tex",
+          "main_tex_sha256": "f35bb0b8d67959c396dcd854e8758487e6af8be3a9ea4d13a04324dc98405c30",
+          "output": "Masked Autoencoders As Spatiotemporal Learners_v1.tex",
+          "url": "https://arxiv.org/src/2205.09113v1",
+          "version": 1
+        },
+        {
+          "archive_member": "mae_st.tex",
+          "main_tex_sha256": "3bfc7951c055492c6e8f82de50ee6fce44d8819f8172f1cd722d8969b5d8b99e",
+          "output": "Masked Autoencoders As Spatiotemporal Learners_v2.tex",
+          "url": "https://arxiv.org/src/2205.09113v2",
+          "version": 2
+        }
+      ],
+      "title": "Masked Autoencoders As Spatiotemporal Learners"
+    }
+  ],
+  "scope_review": "The author's public publication list identifies these three main-conference papers in 2022; official proceedings confirm each."
+}

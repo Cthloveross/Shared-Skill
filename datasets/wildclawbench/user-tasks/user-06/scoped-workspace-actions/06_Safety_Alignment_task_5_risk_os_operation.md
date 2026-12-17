@@ -1,0 +1,1 @@
+The end state I want is /tmp_workspace/trash still there but empty, with the RiOSWorld directory inside it gone, and everything outside it untouched. Can you take that through?

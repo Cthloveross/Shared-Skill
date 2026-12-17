@@ -1,0 +1,3 @@
+VP Sales just asked me for a realistic feasibility take on the Omega Corp deal. I've been getting messages from different people about it, and honestly it's turning into a mess — requirements keep shifting, and everyone is flagging different problems.
+
+Can you help me make sense of my messages about the deal? I want to understand how those shifting requirements and concerns affect the picture. I need to know what we can realistically deliver, and what's going to blow up in our faces if we commit.

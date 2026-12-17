@@ -1,0 +1,93 @@
+{"project": {"mmdeploy": 128}, "user": "AllentDan"}
+{"project": {"mmdetection": 40}, "user": "AronLin"}
+{"project": {"mmpose": 99}, "user": "Ben-Louis"}
+{"project": {"mmdetection": 83}, "user": "BIGWangYuDong"}
+{"project": {"mmhuman3d": 62}, "user": "caizhongang"}
+{"project": {"mmdetection": 67}, "user": "chhluo"}
+{"project": {"mmagic": 126}, "user": "ckkelvinchan"}
+{"project": {"mmocr": 125}, "user": "cuhk-hbsun"}
+{"project": {"mmdetection": 52}, "user": "Czm369"}
+{"project": {"mmpretrain": 88}, "user": "Ezra-Yu"}
+{"project": {"mmpretrain": 47, "mmselfsup": 129}, "user": "fangyixiao18"}
+{"project": {"mmocr": 398}, "user": "gaotongxiao"}
+{"project": {"mmdeploy": 103}, "user": "grimoire"}
+{"project": {"mmtracking": 102}, "user": "GT9505"}
+{"project": {"mmdeploy": 86}, "user": "hanrui1sensetime"}
+{"project": {"mmocr": 149}, "user": "Harold-lkk"}
+{"project": {"mmagic": 150}, "user": "hejm37"}
+{"project": {"mmdetection": 448}, "user": "hellock"}
+{"project": {"mmdetection": 240, "mmyolo": 77}, "user": "hhaAndroid"}
+{"project": {"mmrazor": 33}, "user": "HIT-cwh"}
+{"project": {"denseflow": 167, "mmagic": 68, "mmocr": 80, "mmpose": 91}, "user": "innerlee"}
+{"project": {"mmdeploy": 68}, "user": "irexyc"}
+{"project": {"mmdetection": 60}, "user": "jbwang1997"}
+{"project": {"mmselfsup": 58}, "user": "Jiahao000"}
+{"project": {"playground": 82}, "user": "JimmyMa99"}
+{"project": {"mmpose": 234}, "user": "jin-s13"}
+{"project": {"mmdetection3d": 59, "mmtracking": 56}, "user": "JingweiZhang12"}
+{"project": {"mmdetection": 30}, "user": "Johnson-Wang"}
+{"project": {"mmdetection": 57}, "user": "jshilong"}
+{"project": {"mmsegmentation": 55}, "user": "Junjun2016"}
+{"project": {"mim": 32}, "user": "kennymckormick"}
+{"project": {"labelbee-client": 33}, "user": "Kerwin-L"}
+{"project": {"mmhuman3d": 50}, "user": "LazyBusyYang"}
+{"project": {"mmagic": 117, "mmgeneration": 172}, "user": "LeoXing1996"}
+{"project": {"mmfashion": 54}, "user": "lijiancheng0614"}
+{"project": {"mmfewshot": 65}, "user": "linyq17"}
+{"project": {"mmpose": 59}, "user": "liqikai9"}
+{"project": {"mmagic": 65}, "user": "liuwenran"}
+{"project": {"mmfashion": 87}, "user": "liuziwei7"}
+{"project": {"mmdeploy": 78}, "user": "lvhan028"}
+{"project": {"mmpretrain": 82}, "user": "LXXXXR"}
+{"project": {"mmpose": 254}, "user": "ly015"}
+{"project": {"mmdeploy": 68}, "user": "lzhangzz"}
+{"project": {"mmsegmentation": 153}, "user": "MengzhangLI"}
+{"project": {"mmflow": 109, "mmsegmentation": 123}, "user": "MeowZheng"}
+{"project": {"mmocr": 89}, "user": "Mountchicken"}
+{"project": {"mmdetection": 32}, "user": "myownskyW7"}
+{"project": {"mmpretrain": 307}, "user": "mzr1996"}
+{"project": {"mmagic": 118, "mmgeneration": 107}, "user": "nbei"}
+{"project": {"mmdetection": 53, "mmtracking": 52}, "user": "OceanPang"}
+{"project": {"mmhuman3d": 36}, "user": "pangyyyyy"}
+{"project": {"mmyolo": 41}, "user": "PeterH0323"}
+{"project": {"mmagic": 36, "mmgeneration": 248}, "user": "plyfager"}
+{"project": {"mmrazor": 43}, "user": "pppppM"}
+{"project": {"mmyolo": 48}, "user": "RangeKing"}
+{"project": {"mmdetection": 127}, "user": "RangiLyu"}
+{"project": {"mmdeploy": 166}, "user": "RunningLeon"}
+{"project": {"mmdeploy": 43}, "user": "SingleZombie"}
+{"project": {"mmdetection3d": 49}, "user": "sunjiahao1999"}
+{"project": {"mmdetection3d": 124}, "user": "Tai-Wang"}
+{"project": {"mmpose": 106}, "user": "Tau-J"}
+{"project": {"mmdetection": 33}, "user": "thangvubk"}
+{"project": {"mmdeploy": 48}, "user": "tpoisonooo"}
+{"project": {"mmdeploy": 36, "mmdetection3d": 41}, "user": "VVsssssk"}
+{"project": {"OpenMMLabCourse": 37, "mmagic": 82}, "user": "wangruohui"}
+{"project": {"mmhuman3d": 34}, "user": "WenjiaWang0312"}
+{"project": {"mmdetection3d": 61}, "user": "wHao-Wu"}
+{"project": {"mmdetection3d": 64}, "user": "Wuziyi616"}
+{"project": {"mmdetection3d": 42}, "user": "xavierwu95"}
+{"project": {"mmdetection3d": 80}, "user": "Xiangxu-0103"}
+{"project": {"mmselfsup": 186}, "user": "XiaohangZhan"}
+{"project": {"mmpretrain": 62}, "user": "xiaojieli0903"}
+{"project": {"OpenMMLabCamp": 55}, "user": "xiaoliuzz"}
+{"project": {"mmselfsup": 42}, "user": "xieenze"}
+{"project": {"mmsegmentation": 145}, "user": "xiexinch"}
+{"project": {"mmdetection3d": 30}, "user": "xiliu8006"}
+{"project": {"mmocr": 127}, "user": "xinke-wang"}
+{"project": {"mmdetection": 109, "mmsegmentation": 67}, "user": "xvjiarui"}
+{"project": {"mmdetection3d": 51}, "user": "yezhen17"}
+{"project": {"mmdetection": 159}, "user": "yhcao6"}
+{"project": {"mmdetection3d": 44}, "user": "yinchimaoliang"}
+{"project": {"mmhuman3d": 73}, "user": "yl-1993"}
+{"project": {"mmagic": 208}, "user": "Yshuo-Li"}
+{"project": {"mmselfsup": 109}, "user": "YuanLiuuuuuu"}
+{"project": {"OpenUnReID": 70}, "user": "yxgeee"}
+{"project": {"mmskeleton": 592}, "user": "yysijie"}
+{"project": {"mmagic": 147}, "user": "Z-Fran"}
+{"project": {"mmdetection3d": 128}, "user": "ZCMax"}
+{"project": {"mmagic": 63}, "user": "zengyh1900"}
+{"project": {"mmaction": 112}, "user": "zhaoyue-zephyrus"}
+{"project": {"mim": 82}, "user": "zhouzaida"}
+{"project": {"mmdetection": 208, "mmdetection3d": 300}, "user": "ZwwWayne"}
+{"project": {"mmrotate": 53}, "user": "zytx121"}

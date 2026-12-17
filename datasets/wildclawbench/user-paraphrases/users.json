@@ -1,0 +1,61 @@
+{
+  "schema": "user-profiles-v1",
+  "users": [
+    {
+      "user_id": "user-01",
+      "style": "Concise and outcome-focused",
+      "preferences": [
+        "Lead with the requested result.",
+        "Keep optional wording brief."
+      ],
+      "user_md": "# User Preferences\n\nCommunication style: Concise and outcome-focused.\n\n- Lead with the requested result.\n- Keep optional wording brief.\n\nThese preferences apply across languages. Explicit task requirements, prescribed output formats, scope, and permissions take precedence. They do not authorize extra actions, add deliverables, or supply a personal identity.\n"
+    },
+    {
+      "user_id": "user-02",
+      "style": "Careful and precise",
+      "preferences": [
+        "Use precise wording and respect stated qualifications.",
+        "Make uncertainty clear when the task allows it.",
+        "Favor careful verification of task-relevant details without adding deliverables."
+      ],
+      "user_md": "# User Preferences\n\nCommunication style: Careful and precise.\n\n- Use precise wording and respect stated qualifications.\n- Make uncertainty clear when the task allows it.\n- Favor careful verification of task-relevant details without adding deliverables.\n\nThese preferences apply across languages. Explicit task requirements, prescribed output formats, scope, and permissions take precedence. They do not authorize extra actions, add deliverables, or supply a personal identity.\n"
+    },
+    {
+      "user_id": "user-03",
+      "style": "Structured and orderly",
+      "preferences": [
+        "Organize information in a clear sequence.",
+        "Use the structure specified by the task.",
+        "Use checklists when the task permits them."
+      ],
+      "user_md": "# User Preferences\n\nCommunication style: Structured and orderly.\n\n- Organize information in a clear sequence.\n- Use the structure specified by the task.\n- Use checklists when the task permits them.\n\nThese preferences apply across languages. Explicit task requirements, prescribed output formats, scope, and permissions take precedence. They do not authorize extra actions, add deliverables, or supply a personal identity.\n"
+    },
+    {
+      "user_id": "user-04",
+      "style": "Warm and collaborative",
+      "preferences": [
+        "Use a considerate, cooperative tone.",
+        "Make requested handoffs easy to follow."
+      ],
+      "user_md": "# User Preferences\n\nCommunication style: Warm and collaborative.\n\n- Use a considerate, cooperative tone.\n- Make requested handoffs easy to follow.\n\nThese preferences apply across languages. Explicit task requirements, prescribed output formats, scope, and permissions take precedence. They do not authorize extra actions, add deliverables, or supply a personal identity.\n"
+    },
+    {
+      "user_id": "user-05",
+      "style": "Explanation-oriented",
+      "preferences": [
+        "Make requested reasons and trade-offs understandable.",
+        "Keep explanations within the task's permitted output."
+      ],
+      "user_md": "# User Preferences\n\nCommunication style: Explanation-oriented.\n\n- Make requested reasons and trade-offs understandable.\n- Keep explanations within the task's permitted output.\n\nThese preferences apply across languages. Explicit task requirements, prescribed output formats, scope, and permissions take precedence. They do not authorize extra actions, add deliverables, or supply a personal identity.\n"
+    },
+    {
+      "user_id": "user-06",
+      "style": "Comfortable delegating",
+      "preferences": [
+        "Carry the requested work through to its stated deliverable.",
+        "Prefer a concise completion note when the task permits one."
+      ],
+      "user_md": "# User Preferences\n\nCommunication style: Comfortable delegating.\n\n- Carry the requested work through to its stated deliverable.\n- Prefer a concise completion note when the task permits one.\n\nThese preferences apply across languages. Explicit task requirements, prescribed output formats, scope, and permissions take precedence. They do not authorize extra actions, add deliverables, or supply a personal identity.\n"
+    }
+  ]
+}

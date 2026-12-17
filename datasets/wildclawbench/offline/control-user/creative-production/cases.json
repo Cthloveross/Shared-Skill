@@ -1,0 +1,104 @@
+{
+  "CU-creative-production-01": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-vision"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/."
+  },
+  "CU-creative-production-02": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-vision"
+    ],
+    "instruction": "Use /tmp_workspace/screenshots/ for /home/user/screenshots/ and /tmp_workspace/outputs/ for /home/user/output/."
+  },
+  "CU-creative-production-03": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-image",
+      "local-vision"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/."
+  },
+  "CU-creative-production-04": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-vision"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/."
+  },
+  "CU-creative-production-05": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-vision"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/.",
+    "note": "The timestamp is the first appearance of each label. The case contains four safety labels."
+  },
+  "CU-creative-production-06": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-audio"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/.",
+    "note": "Narrated English tutorial with the input examples, traces, empty-list case and assertions."
+  },
+  "CU-creative-production-07": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-audio",
+      "local-vision"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/.",
+    "note": "Narrated synthetic university workshop including independent work intervals."
+  },
+  "CU-creative-production-08": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/.",
+    "note": "The local offsite location photograph was resized once when preparing the 5472 × 3648 source. Submitted centered crops are compared pixel-for-pixel to that source."
+  },
+  "CU-creative-production-09": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/. The project facts and contact are supplied in /tmp_workspace/inputs/project.txt. The local browser is the bundled Chromium; Node Playwright Core is installed at /usr/lib/node_modules/openclaw/node_modules/playwright-core."
+  },
+  "CU-creative-production-10": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [
+      "local-vision"
+    ],
+    "instruction": "In this local workspace use /tmp_workspace/inputs/ for /data/inputs/ and /tmp_workspace/outputs/ for /data/outputs/."
+  }
+}

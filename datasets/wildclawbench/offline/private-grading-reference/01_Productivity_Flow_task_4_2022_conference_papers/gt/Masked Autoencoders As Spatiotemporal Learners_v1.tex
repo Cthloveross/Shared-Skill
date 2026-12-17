@@ -1,0 +1,1049 @@
+\documentclass{article}
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+\usepackage[preprint,nonatbib]{neurips_2022}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage[table]{xcolor}
+\usepackage{xspace}
+\usepackage{graphicx, amsmath, amssymb, caption, subcaption, multirow, overpic, textpos}
+\usepackage{wrapfig}
+\usepackage{tabulary}
+\usepackage[british, english, american]{babel}
+%\usepackage{tabu}
+
+\definecolor{citecolor}{HTML}{0071BC}
+\definecolor{linkcolor}{HTML}{ED1C24}
+\usepackage[pagebackref=false, breaklinks=true, letterpaper=true, colorlinks, citecolor=citecolor, linkcolor=linkcolor, bookmarks=false]{hyperref}
+
+\newlength\savewidth\newcommand\shline{\noalign{\global\savewidth\arrayrulewidth
+		\global\arrayrulewidth 1pt}\hline\noalign{\global\arrayrulewidth\savewidth}}
+\newcommand{\tablestyle}[2]{\setlength{\tabcolsep}{#1}\renewcommand{\arraystretch}{#2}\centering\footnotesize}
+\renewcommand{\paragraph}[1]{\vspace{1.25mm}\noindent\textbf{#1}}
+\newcommand\blfootnote[1]{\begingroup\renewcommand\thefootnote{}\footnote{#1}\addtocounter{footnote}{-1}\endgroup}
+
+\newcolumntype{x}[1]{>{\centering\arraybackslash}p{#1pt}}
+\newcolumntype{y}[1]{>{\raggedright\arraybackslash}p{#1pt}}
+\newcolumntype{z}[1]{>{\raggedleft\arraybackslash}p{#1pt}}
+
+\newcommand{\app}{\raise.17ex\hbox{$\scriptstyle\sim$}}
+\newcommand{\mypm}[1]{\color{gray}{\tiny{$\pm$#1}}}
+\newcommand{\x}{{\times}}
+\definecolor{deemph}{gray}{0.6}
+\newcommand{\gc}[1]{\textcolor{deemph}{#1}}
+\definecolor{baselinecolor}{gray}{.9}
+\newcommand{\baseline}[1]{\cellcolor{baselinecolor}{#1}}
+\def\x{$\times$}
+
+\newcommand{\figref}[1]{Fig.~\ref{#1}}
+\newcommand{\tblref}[1]{Table~\ref{#1}}
+\newcommand{\sref}[1]{\S\ref{#1}}
+
+\renewcommand{\topfraction}{1}
+\renewcommand{\bottomfraction}{0}
+\renewcommand{\textfraction}{0}
+\renewcommand{\floatpagefraction}{0.99}
+\setcounter{topnumber}{5}
+
+% =====
+% From cvpr.sty: support \eg, \ie, \etc ... 
+% Add a period to the end of an abbreviation unless there's one
+% already, then \xspace.
+\usepackage{xspace}
+\makeatletter
+\DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
+\def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
+\def\eg{\emph{e.g}\onedot} \def\Eg{\emph{E.g}\onedot}
+\def\ie{\emph{i.e}\onedot} \def\Ie{\emph{I.e}\onedot}
+\def\cf{\emph{cf}\onedot} \def\Cf{\emph{Cf}\onedot}
+\def\etc{\emph{etc}\onedot} \def\vs{\emph{vs}\onedot}
+\def\wrt{w.r.t\onedot} \def\dof{d.o.f\onedot}
+\def\iid{i.i.d\onedot} \def\wolog{w.l.o.g\onedot}
+\def\etal{\emph{et al}\onedot}
+\makeatother
+% =====
+
+\newcommand{\km}[1]{{\color{red}[km: #1]}}
+\newcommand{\yhnote}[1]{{\color{blue}[yh: #1]}}
+\newcommand{\yh}[1]{{\color{red}[#1]}}
+\newcommand{\ch}[1]{\textcolor{orange}{[ch: #1]}}
+
+\title{Masked Autoencoders As Spatiotemporal Learners}
+
+\author{
+Christoph Feichtenhofer$^*$ \quad Haoqi Fan$^*$ \quad Yanghao Li \quad Kaiming He
+\vspace{.3em}
+\\
+{\scriptsize $^*$equal contribution}
+\vspace{.3em}
+\\
+Facebook AI Research (FAIR)
+\vspace{-1em}
+}
+
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\vspace{-0.2em}
+This paper studies a conceptually simple extension of Masked Autoencoders (MAE) \cite{He2021} to spatiotemporal representation learning from videos. We randomly mask out spacetime patches in videos and learn an autoencoder to reconstruct them in pixels.
+Interestingly, we show that our MAE method can learn strong representations with \textit{almost no inductive bias} on spacetime (only except for patch and positional embeddings), and spacetime-\textit{agnostic} random masking performs the best. We observe that 
+the optimal masking ratio is as high as 90\% (\vs 75\% on images \cite{He2021}), supporting the hypothesis that this ratio is related to information redundancy of the data. 
+A high masking ratio leads to a large speedup, \eg, $>$ 4$\times$ in wall-clock time or even more.
+We report competitive results on several challenging video datasets using vanilla Vision Transformers \cite{Dosovitskiy2021}.
+We observe that MAE can outperform supervised pre-training by large margins.
+We further report encouraging results of training on real-world, uncurated Instagram data.
+Our study suggests that the general framework of masked autoencoding (BERT \cite{Devlin2019}, MAE \cite{He2021}, \etc) can be a unified methodology for representation learning with minimal domain knowledge.\vspace{-0.5em}
+\end{abstract}
+
+\section{Introduction}
+	
+The deep learning community is experiencing a trend of unifying methodologies for solving problems in different areas, such as language, vision, speech, and more.
+For architectures, Transformers \cite{Vaswani2017} have been successfully introduced into computer vision \cite{Dosovitskiy2021} and established as a general building block in both language and vision.
+For self-supervised representation learning, the \textit{denoising/masked autoencoding} methodology \cite{Vincent2008} in BERT \cite{Devlin2019} has been shown effective on learning visual representations from images \cite{He2021}. Towards unifying methodologies, less domain knowledge (``{fewer inductive biases}'' \cite{Dosovitskiy2021}) is introduced for a specific problem, which urges the models to learn useful knowledge almost purely from data.
+ 
+ Following this philosophy, we study extending Masked Autoencoders (MAE) \cite{He2021} to the problem of spatiotemporal representation learning. Our method is simple: we randomly mask out spacetime patches in videos and learn an autoencoder to reconstruct them  (\figref{fig:arch}). Our method has \textit{minimal} domain knowledge: the only spacetime-specific inductive bias is on embedding the patches and their positions; all other components are \textit{agnostic} to the spacetime nature of the problem. In particular, our encoder and decoder are both vanilla Vision Transformers \cite{Dosovitskiy2021} with no factorization or hierarchy, and our random mask sampling is agnostic to the spacetime structures. Our method predicts pixel values and uses no extra problem-specific tokenizer. In a nutshell, our method is simply  MAE applied to the set of spacetime patches. Despite minimal inductive biases, our method achieves strong empirical results, suggesting that useful knowledge can be \textit{learned from data}.
+ 
+ It is hypothesized in \cite{He2021} that the masking ratio (\ie, percentage of removed tokens) in masked autoencoding methods is related to the information redundancy of the problems. For example, natural images are more information-redundant than languages and thus the optimal masking ratio is higher (\eg, than BERT \cite{Devlin2019}).
+ Our observations on video data support this hypothesis. We find that the optimal masking ratio of MAE is 90\% for videos (\figref{fig:visualization}), higher than the masking ratio of 75\% for its image counterpart \cite{He2021}. This can be understood as a consequence of natural video data being temporally correlated. To the extreme, if a video  has $T$ identical static frames, randomly sampling $\nicefrac{1}{T}$ of all spacetime patches would reveal most of the static frame. Because slow motion is more likely than fast motion in natural videos, the masking ratio can be very high as we observe empirically.
+ 
+ The higher masking ratio leads to a more efficient solution in practice. Following the MAE in \cite{He2021} that applies the encoder only on visible tokens, a masking ratio of 90\% reduces the encoder time and memory complexity to ${<}1/10$. Put together with a small decoder \cite{He2021}, the MAE pre-training can achieve a theoretically 7.7$\times$ reduction in computation \vs encoding all tokens. 
+ In fact, the computation reduction is so large that the data loading time becomes a new bottleneck; even so, we record a 4.1$\times$ wall-clock speedup. Such a significant speedup is of great importance for video research that is large-scale and time-consuming.
+ 
+ We report strong results on a variety of video recognition datasets. 
+ Our MAE pre-training greatly improves generalization performance: on Kinetics-400 \cite{Kay2017}, it increases the accuracy of \mbox{ViT-Large} \cite{Dosovitskiy2021} by absolute 13\% \vs training from scratch, while it takes \textit{less} wall-clock training time overall (pre-training plus fine-tuning).
+Our MAE pre-training can outperform its supervised pre-training counterpart by big margins.
+Using vanilla ViT \cite{Dosovitskiy2021}, our method achieves 
+ competitive results with previous state-of-the-art methods that incorporate more domain knowledge. 
+ We also report encouraging results using MAE pre-trained on 1 million random, \textit{uncurated} Instagram videos.
+These results suggest that self-supervised learning on videos can be tackled in a way similar to its counterparts on language \cite{Devlin2019} and images \cite{He2021}, under a unified framework.
+ 
+%##################################################################################################
+\begin{figure}[t]\centering
+\vspace{-1em}
+\includegraphics[width=0.95\linewidth]{fig/teaser}
+\caption{\textbf{Masked Autoencoders as spatiotemporal learners}. 
+We mask a large subset (\eg, 90\%) of random patches in spacetime.
+An encoder operates on the set of visible patches.
+A small decoder then processes the full set of encoded patches and mask tokens to 
+reconstruct the input. Except for patch and positional embeddings, \textit{neither the encoder, the decoder, nor the masking strategy, has any spatiotemporal inductive bias}.
+}
+\label{fig:arch}
+\vspace{-.5em}
+\end{figure}
+%##################################################################################################
+
+
+%##################################################################################################
+\begin{figure}[t]\centering
+%\vspace{-1em}
+\makebox[\textwidth][c]{
+\begin{minipage}{1.1\linewidth}
+\centering
+\includegraphics[width=0.495\linewidth]{vis/mask90/vis_7_10_blur.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90/vis_17_12.jpeg} \\
+\vspace{.2em}
+\includegraphics[width=0.495\linewidth]{vis/mask90/vis_4_11.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90/vis_217_0.jpeg}\\
+\vspace{.2em}
+\includegraphics[width=0.495\linewidth]{vis/mask90/vis_1_10_blur.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90/vis_5_5.jpeg}\\
+\caption{Visualizations on the Kinetics-400 \cite{Kay2017} validation set (masking ratio \textbf{90\%}). We show the original video (top), masked video (middle), and MAE output (bottom) for each sample. This model reconstructs the original pixels. The video size is $16{\times}224{\times}224$ and the spacetime patch size is $2{\times}16{\times}16$ (the temporal patch size of $2$ is not visualized here).
+ Each sample has $8{\times}14{\times}14{=}1568 $ tokens with 156 being visible. For better visualizations, the known patches in the output are from the original input. \figref{fig:visualization_more} shows more examples.
+\label{fig:visualization}}
+\vspace{1em}
+\centering
+\includegraphics[width=0.495\linewidth]{vis/mask95/vis_7_10.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask95/vis_17_12.jpeg} \\
+\vspace{.2em}
+\includegraphics[width=0.495\linewidth]{vis/mask95/vis_4_11.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask95/vis_217_0.jpeg}\\
+\vspace{.2em}
+\includegraphics[width=0.495\linewidth]{vis/mask95/vis_1_10.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask95/vis_5_5.jpeg}\\
+\caption{Visualizations of the same pre-trained model in \figref{fig:visualization} but with a masking ratio of \textbf{95\%}.
+\label{fig:visualization95}}
+\end{minipage}
+}
+\vspace{-1em}
+\end{figure}
+%##################################################################################################
+
+
+
+\section{Related Work}
+\label{sec:related_work}
+
+\paragraph{Denoising autoencoders.} Denoising autoencoders (DAE) \cite{Vincent2008,Vincent2010} present a general methodology for learning representations by reconstructing clean signals from corrupted inputs. Masking as a type of noise dates back to at least a decade ago \cite{Vincent2010}. One of its most successful developments is BERT \cite{Devlin2019}, which is conceptually masked autoencoding on language tokens.
+
+Denoising/masked autoencoding methods for computer vision have been making continuous progress \cite{Pathak2016,Chen2020c,Dosovitskiy2021,He2021}. A series of recent methods are based on Transformer architectures \cite{Vaswani2017} and are towards a unified solution between vision and language. iGPT \cite{Chen2020c} pioneers this direction by training Transformers on pixels as tokens. The ViT paper \cite{Dosovitskiy2021} makes a revolutionary step forward by using patches as tokens. It not only establishes strong Transformer architectures for vision tasks, but also explores masked prediction with patches. MAE \cite{He2021} returns to the basics of the autoencoding concept \cite{Vincent2008} and draws attention to the decoding aspect. The presence of a meaningful decoder provides more flexibility, \eg, enabling the encoder to operate only on visible patches and leading to a more efficient solution. It empirically shows that a high masking ratio is essential for image tasks \cite{He2021}. Our study follows this line of research.
+
+Instead of predicting pixels \cite{Chen2020c,Dosovitskiy2021,He2021,Xie2021a}, another line of research focuses on the tokenization of the prediction targets \cite{Bao2021,Dong2021,Wei2021}. BEiT \cite{Bao2021} proposes to use pre-trained dVAE \cite{Oord2017,Ramesh2021} as the reconstruction target. The dVAE tokenizer can be improved by perceptual or adversarial losses \cite{Dong2021}. MaskFeat \cite{Wei2021} shows that HoG \cite{Dalal2005} as prediction targets performs strongly.
+
+\paragraph{Self-supervised learning on videos.} The presence of the temporal dimension is a focus of self-supervised learning on video data. Related topics include temporal coherence (`slowness')~\cite{Wiskott2002,Goroshin2015}, future prediction \cite{Srivastava2015b,Walker2016,Vondrick2016,Mathieu2016,Lotter2017,Vondrick2018,Diba2019}, object motion~\cite{Agrawal2015,Wang2015a,Pathak2017,Wang2019a}, temporal ordering~\cite{Misra2016,Fernando2017,Lee2017,Wei2018,Xu2019}, spatiotemporal contrast \cite{Sermanet2018,Sun2019,Han2019,Feichtenhofer2021,Qian2021,Recasens2021}, \etc.
+
+Our method also relies on the temporal coherence of videos, but it approaches this goal implicitly. In fact, as our method is largely agnostic to spacetime, 
+the main opportunity for it to make use of the temporal coherence is a \textit{higher} masking ratio (\eg, 90\%), which assumes that videos are more information-redundant than images.
+
+There has been growing interest in masking-based methods for self-supervised learning on videos. Previous works focus on tokenizing the prediction targets for the use of videos \cite{Tan2021,Wang2022,Wei2021}. Our autoencoding method operates on pixels, which is simpler and requires no extra data or domain knowledge on the tokenizer. Importantly, our method greatly improves the \textit{efficiency} of learning.
+The practical speedup is of central importance for video-related research, which is in general larger-scale and more time-consuming.
+
+Our work is done independently and concurrently with \cite{Tong2022} on a related method.
+
+\section{Method}
+\label{sec:method}
+
+Our method is a simple extension of MAE \cite{He2021} to spacetime data 
+(\figref{fig:arch}). Our goal is to develop the method under a general and unified framework, with as little domain knowledge as possible.
+
+\paragraph{Patch embedding.} Following the original ViT \cite{Dosovitskiy2021}, given a video clip, we divide it into a regular grid of non-overlapping patches in spacetime \cite{Bertasius2021,Arnab2021,Fan2021,Wei2021}.
+The patches are flattened and embedded by linear projection \cite{Dosovitskiy2021}. Positional embeddings \cite{Vaswani2017} are added to the embedded patches. 
+The patch and positional embedding process is the only process that is spacetime-aware.
+
+
+%##################################################################################################
+\begin{figure}[t]\centering
+	\includegraphics[width=0.85\linewidth]{fig/masks}
+	\caption{\textbf{Mask sampling}.
+	\textbf{(a)}: Random sampling that is spacetime-\textit{agnostic}.
+	\textbf{(b)}: Space-only random sampling, broadcasted to all time steps (``tube'' masking \cite{Wei2021}).
+	\textbf{(c)}: Time-only random sampling, broadcasted to all spatial locations (``frame'' masking \cite{Wei2021}).
+	\textbf{(d)}: Block-wise sampling \cite{Bao2021} in spacetime,
+	removing large regions (``cube'' masking \cite{Wei2021}). In this illustration, $T{\times}H{\times}W$ is $8{\times}14{\times}14$; green tokens are kept and others are masked out.}
+	\label{fig:masks}
+	\vspace{-1em}
+\end{figure}
+%##################################################################################################
+
+\paragraph{Masking.} We sample random patches without replacement from the set of embedded patches. This random sampling is \textit{agnostic} to the spacetime structure (\figref{fig:masks} (a)). This structure-agnostic sampling strategy is analogous to that of BERT in 1D \cite{Devlin2019} and MAE in 2D \cite{He2021}.
+
+It is hypothesized in \cite{He2021} that the optimal masking ratio is related to the information redundancy of the data. With unstructured random masking, BERT \cite{Devlin2019} uses a masking ratio of 15\% for language and MAE \cite{He2021} uses a ratio of 75\% for images, suggesting that images are more information-redundant than language. Our empirical results on videos support this hypothesis. The optimal masking ratio we observe is 90\%. This is in line with the common assumption that natural videos are more information-redundant than images because of temporal coherence. \figref{fig:visualization} and \ref{fig:visualization95} present our MAE reconstruction results on unseen validation data with a masking ratio of 90\% and 95\%. 
+
+The spacetime-agnostic sampling can be more effective than structure-aware sampling strategies, \eg, \textit{space-only}, \textit{time-only}, or \textit{block-wise} sampling (\figref{fig:masks} (b-d)). As neighboring patches in space or in time (\figref{fig:masks}(b, c)) are coherent, with a very high masking ratio, space-only or time-only sampling may retain less information and yield an overly difficult pre-training task. For example, time-only sampling from 8 frames with a masking ratio of 87.5\% means keeping only a single frame, which presents an overly challenging task of predicting the future and past given only one frame. We observe that optimal masking ratios for structure-aware sampling are in general lower. In contrast, the spacetime-agnostic sampling better utilizes the limited number of visible patches and thus allows to use a higher masking ratio. 
+
+\paragraph{Autoencoding.} Our encoder is a vanilla ViT \cite{Dosovitskiy2021} applied only on the visible set of embedded patches, following \cite{He2021}. This design greatly reduces time and memory complexity and leads to a more practical solution. A masking ratio of 90\% reduces the encoder complexity to ${<}1/10$ (noting that self-attention is quadratically-complex \wrt the token set size).
+
+Our decoder is another vanilla ViT on the union of the encoded patch set and a set of mask tokens \cite{He2021}. Decoder-specific positional embeddings are added to this set \cite{He2021}. The decoder is designed to be smaller than the encoder \cite{He2021}. Although the decoder processes the full set, its complexity is smaller than the encoder (\eg, \app$1/20$ per token). In our default setting, the overall autoencoder has a complexity reduction of 7.7$\times$ \vs full encoding (more discussions are in Sec.~\ref{sec:perf} and \tblref{tab:performance}).
+
+The decoder predicts the patches in the \textit{pixel} space. In principle we can simply predict a full spacetime patch (\eg, $t{\times}16{\times}16$); in practice, we find it sufficient to predict a single time slice of the patch ($16{\times}16$), which keeps the prediction layer's size manageable.
+We predict the original pixels or their per-patch normalized values \cite{He2021} (compared in \tblref{tab:mae_target}).
+The training loss function is the mean squared error (MSE) between the prediction and its target, averaged over unknown patches \cite{Devlin2019}.
+
+The encoder and decoder are agnostic to the spacetime structure of the problem. There is \textit{no} hierarchy or spacetime factorization, in contrast to the leading architectures \cite{Bertasius2021,Arnab2021,Fan2021}. Our method relies on the global self-attention to learn useful knowledge from data, following the spirit of \cite{Dosovitskiy2021}.
+
+
+\section{Implementation}
+\label{sec:impl}
+\vspace{-.5em}
+
+\paragraph{Data pre-processing.}  For MAE pre-training, our default input size is 16 frames each with $224{\times}224$ pixels (\ie, $16{\times}224{\times}224$). The 16 frames are sampled from the raw video with a temporal stride of 4 (\ie, 16\x4 sampling in the literature~\cite{Feichtenhofer2019}), and the starting frame is randomly sampled. In the spatial domain, we perform random resized cropping \cite{Szegedy2015} with a scale range of $[0.5, 1]$, and random horizontal flipping. We do \textit{not} apply other data augmentations unless noted. 
+
+Our MAE pre-training is so fast in computation that data loading becomes a new bottleneck that dominates running time in our setup. We adopt \textit{repeated sampling} \cite{Hoffer2020}\footnotemark~to alleviate this problem. Each time a raw video is loaded and decompressed, we take multiple (4 by default) samples from it. This reduces the data loading and decompressing time per sample. We note that repeated sampling does \textit{not} change the number of samples seen; it only influences the \textit{orders} of the samples seen during training. We always count epochs as ``effective epochs'', \ie, how many times each raw video is sampled throughout training.
+
+\footnotetext{In our use case, repeated sampling involves data augmentation and mask sampling.}
+
+\paragraph{Architecture.} Our encoder and decoder are the \textit{vanilla} ViT architectures \cite{Dosovitskiy2021}. We use a temporal patch size of $2$ \cite{Arnab2021,Fan2021,Wei2021} and a spatial patch size of $16{\times}16$ \cite{Dosovitskiy2021}, denoted as $2{\times}16{\times}16$. We use the same patch size for ViT-B/L/H \cite{Dosovitskiy2021} for simplicity.
+For a $16{\times}224{\times}224$ input, this patch size produces $8{\times}14{\times}14$ tokens.
+
+We adopt separable positional embeddings for the encoder. We have two positional embeddings, one for space and the other for time. The spacetime positional embeddings are the sum of them. This separable implementation prevents the size of positional embeddings growing too large in 3D. We use learnable positional embeddings; the sin-cos variant \cite{Vaswani2017} works similarly.
+
+
+\paragraph{Settings.} Our MAE pre-training configuration mostly follows \cite{He2021}. We use the AdamW optimizer \cite{Loshchilov2019} with a batch size of 512.
+We evaluate the pre-training quality by end-to-end fine-tuning. The choice of evaluating by fine-tuning (instead of linear probing) follows \cite{Bao2021,He2021}. 
+Our inference process follows the common practice of multi-view testing~\cite{Wang2018,Feichtenhofer2019}: it takes $K$ temporal clips (by default $K{=}7$ on Kinetics) to cover the video length, and for each clip it takes 3 spatial views to cover the longer spatial axis (denoted as $K$\x3). The final prediction is the average of all views.
+The implementation details and hyper-parameters are in the appendix.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Experiments}
+\label{sec:exp:main}
+\vspace{-.5em}
+
+%##################################################################################################
+% define color of gain/lost
+\definecolor{gain}{HTML}{77ac30}  % green, same as curve color
+\newcommand{\gain}[1]{\textcolor{gain}{#1}}
+\definecolor{lost}{HTML}{ea4335}  % red
+\newcommand{\lost}[1]{\textcolor{lost}{#1}}
+\newcommand{\res}[2]{{#1} {({\gain{#2}})}}
+\begin{figure}[t]\centering
+\vspace{-1em}
+\begin{minipage}[c]{0.595\linewidth}
+\includegraphics[width=1\linewidth]{fig/train_curve}
+\end{minipage}
+\begin{minipage}[c]{0.295\linewidth}
+\tablestyle{2pt}{1.1}
+\begin{tabular}{lcc}
+& \multicolumn{1}{c}{scratch}
+& \multicolumn{1}{c}{MAE} \\
+\shline
+1-view & 60.7 & \res{\textbf{73.4}}{+12.7} \\
+multi-view & 71.4 & \res{\textbf{84.4}}{+13.0} \\
+\end{tabular}
+~\\~\\~\\
+\end{minipage}
+\vspace{-.5em}
+\caption{MAE pre-training plus fine-tuning is \textit{much more accurate} and \textit{faster} than training from scratch. Here the x-axis is the wall-clock training time (128 A100 GPUs), and the y-axis is the 1-view accuracy on Kinetics-400 validation. The table shows the final accuracy. The model is ViT-L.
+}
+\label{fig:train_curve}
+\end{figure}
+%##################################################################################################
+
+%#################################################
+% MAE with mask token on encoder
+%#################################################
+%##################################################################################################
+\begin{table}
+\centering
+\tablestyle{8pt}{1.2}
+\begin{tabular}{l r r r r}
+\multirow{1}{*}{MAE w/} &
+\multirow{1}{*}{acc.} &
+\multirow{1}{*}{FLOPs} &
+\multicolumn{1}{c}{compute} &
+\multicolumn{1}{c}{load+compute} \\
+\shline
+encoder w/ \texttt{[M]} & 84.3 & 627.5 G & 141.1 hr & {147.5 hr\quad} \\
+encoder w/o \texttt{[M]} & 84.4 & 81.0 G & 24.5 hr & {35.8 hr\quad} \\
+\hline
+gain & & 7.7$\times$ & 5.8$\times$ & {4.1$\times$\quad} \\
+\end{tabular}
+\vspace{.5em}
+\caption{\textbf{Training time comparison} between a dense encoder (w/ \texttt{[M]}) and a sparse encoder (w/o \texttt{[M]}) in MAE.
+The encoder is ViT-L (1024-d, 24-block); the decoder is our default (512-d, 4-block).
+With a masking ratio of 90\%, the sparse variant reduces FLOPs by 7.7\x.
+This reduces computation time by 5.8\x. In our infra, computation is so fast that data loading becomes a bottleneck, which leads to an actual speedup of 4.1\x. Profiling is with synchronized SGD over 16 nodes, each with 8 A100 GPUs and 80 CPU cores. The training length is 800 epochs.
+\label{tab:performance}}
+\vspace{-1em}
+\end{table}
+%##################################################################################################
+
+In Sec.~\ref{sec:perf} and Sec.~\ref{sec:ablation} we perform ablation experiments on Kinetics-400 (K400) \cite{Kay2017}. We do MAE self-supervised pre-training and then fine-tune the encoder with supervision for evaluation. We report top-1 classification accuracy (\%) on the K400 validation set. In Sec.~\ref{sec:data} we study more pre-training datasets and downstream tasks.
+
+\subsection{Performance}
+\label{sec:perf}
+
+\figref{fig:train_curve} compares MAE pre-training \vs no pre-training (\ie, training from scratch), using vanilla ViT-L \cite{Dosovitskiy2021}. The from-scratch recipe follows \cite{Wei2021} and has 71.4\% accuracy.\footnotemark~As a comparison, using MAE pre-training for 800 epochs, the same vanilla ViT-L achieves 84.4\% accuracy, which has a large increase of \gain{\textbf{13.0}\%} absolute \vs training from scratch. This gap is much larger than that on image recognition tasks (\app3\% \cite{He2021}), suggesting that MAE pre-training is more helpful for video recognition.
+
+\footnotetext{The ViT-B result is 68.5\% \cite{Wei2021} trained from scratch using this recipe.}
+
+In addition to the accuracy gain, MAE pre-training can \textit{reduce} the overall training cost, as plotted in \figref{fig:train_curve}. The 800-epoch MAE pre-training only takes 35.8 hours. A short fine-tuning (100 epochs here), which takes 16.3 hours, achieves good accuracy thanks to pre-training. The overall training time can be \textit{shorter} than training from scratch (\eg, 400 epochs, 65.2 hours), which converges more slowly without pre-training. This shows that MAE is a practical solution to video recognition.
+
+MAE pre-training is fast because its encoder is only applied on the sparse set of visible patches, without the mask token \texttt{[M]}. We profile the pre-training performance in \tblref{tab:performance}. With a masking ratio of 90\%, the sparse encoder reduces the FLOPs (floating-point operations) by $>$10\x. After counting the decoder, the sparse design of MAE reduces FLOPs by 7.7\x. In our implementation, this reduction should produce a 5.8\x computational speedup, if the video data \textit{were} already pre-processed and loaded in memory. Our speedup ratio is \textit{so high} that the video pre-processing and loading time becomes a new bottleneck. In our system, the data loading step increases the wall-clock training time from 24.5 hours to 35.8 hours. Nevertheless, this still leads to a significant speedup of 4.1\x.\footnotemark
+
+\footnotetext{The speedup is closer to 5.8\x~if using \textit{slower} GPUs (V100 instead of A100) that can hide the loading time.}
+
+\subsection{Ablation experiments}
+\label{sec:ablation}
+
+\paragraph{Masking ratio.} \figref{fig:mask_ratio} shows the influence of the masking ratio jointly with the pre-training length. The ratio of 90\% works the best. The ratio of 95\% performs surprisingly well, which can catch up if trained long enough (\figref{fig:mask_ratio} left).
+A higher masking ratio leads to \textit{fewer} tokens encoded by the encoder; to have a more comprehensive look, we plot the results \wrt the total number of encoded tokens (\figref{fig:mask_ratio} right). Under this measure, the ratios of 90\% and 95\% perform closely.
+
+The lower masking ratios of 75\% and 50\% perform worse, even though the encoder sees more tokens and has higher computation cost. The ratio of 75\% is optimal for its image counterpart \cite{He2021}, but not for videos. This observation can be explained by the assumption that video data is more information-redundant.
+
+%##################################################################################################
+\begin{figure}[t]\centering
+\vspace{-1em}
+\makebox[\textwidth][c]{\begin{minipage}{1.1\linewidth}
+\centering
+\includegraphics[height=.23\linewidth]{fig/ep_mr_epochs}
+\includegraphics[height=.23\linewidth]{fig/ep_mr_tokens}
+\vspace{-.3em}
+\caption{\textbf{Masking ratio}.
+Every point represents a single pre-training and fine-tuning experiment.
+\textbf{Left}: x-axis is the epochs (proportional to the number of \textit{decoded} tokens). \textbf{Right}: x-axis is the number of \textit{encoded} tokens.
+}
+\label{fig:mask_ratio}
+\end{minipage}}
+\vspace{-.3em}
+\end{figure}
+%##################################################################################################
+% overall table of all ablations
+\begin{table}[t]
+\makebox[\textwidth][c]{\begin{minipage}{1.1\linewidth}
+\centering
+%#################################################
+% MAE masking
+%#################################################
+\subfloat[
+\textbf{Mask sampling}. See also \figref{fig:masks}.
+Random sampling that is spacetime-\textit{agnostic} works the best. 
+\label{tab:mask_types}
+]{
+\begin{minipage}{0.3\linewidth}{\begin{center}
+\tablestyle{3pt}{1.05}
+\begin{tabular}{lx{24}x{24}}
+case & ratio & acc. \\
+\shline
+agnostic  & 90 & \baseline{\textbf{84.4}}  \\
+space-only & 90 & 83.5   \\
+time-only & 75 & 79.1  \\
+block & 75 & 83.2  \\
+\end{tabular}
+\end{center}}\end{minipage}
+}
+\hspace{1em}
+%#################################################
+% MAE reconstruction targets
+%#################################################
+\subfloat[
+\textbf{Reconstruction target}. Pixels as reconstruction targets
+ work well with no domain knowledge.
+ \label{tab:mae_target}
+]{
+\begin{minipage}{0.3\linewidth}{\begin{center}
+\tablestyle{3pt}{1.05}
+\begin{tabular}{y{64}x{24}x{24}}
+case & acc. \\
+\shline
+pixel (w/o norm) & 83.8 \\
+pixel (w/ norm) & \baseline{\textbf{84.4}} \\
+HOG & 84.0 \\
+dVAE token & 83.8 \\
+\end{tabular}
+\end{center}}\end{minipage}
+}
+\hspace{1em}
+%#################################################
+% MAE data aug
+%#################################################
+\subfloat[
+\textbf{Data augmentation}. Strong augmentation is unnecessary.
+\label{tab:aug}
+]{
+\centering
+\begin{minipage}{0.3\linewidth}{\begin{center}
+\tablestyle{3pt}{1.05}
+\begin{tabular}{lx{24}}
+case & acc. \\
+\shline
+center crop & 83.9   \\
+rand crop & \baseline{\textbf{84.4}} \\
+rand crop (stronger)  & 83.4 \\
+rand crop + color jit & 83.8 \\
+\end{tabular}
+\end{center}}\end{minipage}
+}
+\\
+%#################################################
+% MAE repeat aug
+%#################################################
+\subfloat[
+\textbf{Repeated sampling}. All entries see the same \# samples. Data loading overhead is reduced.
+\label{tab:repaug}
+]{
+\begin{minipage}{0.3\linewidth}{\begin{center}
+\tablestyle{3pt}{1.05}
+\begin{tabular}{x{24}x{24}z{24}}
+rep. & acc. & speed \\
+\shline
+1 & 83.7 & 1.0\x \\
+2 & 84.3 & 1.8\x \\ 
+4 & \baseline{\textbf{84.4}} & \baseline{\textbf{3.0}\x} \\  
+~\\
+\end{tabular}
+\end{center}}\end{minipage}
+}
+\hspace{1em}
+%#################################################
+% MAE decoder width
+%#################################################
+\subfloat[
+\textbf{Decoder width}. Unlike the image counterpart \cite{He2021}, an overly narrow decoder degrades accuracy noticeably.
+\label{tab:decoder_width}
+]{
+\centering
+\begin{minipage}{0.30\linewidth}{\begin{center}
+\tablestyle{4pt}{1.05}
+\begin{tabular}{x{24}x{24}}
+dim &  acc. \\
+\shline
+128 & 80.8 \\
+256 & 83.1 \\
+512 & \baseline{\textbf{84.4}} \\
+1024 & 83.7 \\
+\end{tabular}
+\end{center}}\end{minipage}
+}
+\hspace{1em}
+%#################################################
+% MAE decoder depth
+%#################################################
+\subfloat[
+\textbf{Decoder depth}. Unlike the image counterpart \cite{He2021}, an overly shallow decoder degrades accuracy.
+\label{tab:decoder_depth}
+]{
+\centering
+\begin{minipage}{0.30\linewidth}{\begin{center}
+\tablestyle{4pt}{1.05}
+\begin{tabular}{x{24}x{24}}
+blocks & acc. \\
+\shline
+1 & 83.2 \\
+2 & 83.6 \\
+4 & \baseline{\textbf{84.4}} \\
+8 & 84.3 \\
+\end{tabular}
+\end{center}}\end{minipage}
+}
+\\
+\vspace{-.1em}
+%#################################################
+\caption{\textbf{Ablation experiments} on Kinetics-400. The model is ViT-L, with an input size of 16\x224\x224 and a spacetime patch size of 2\x16\x16. The pre-training length is 800 epochs. The entries marked in \colorbox{baselinecolor}{gray} are the same, which specify the default settings. This table format follows \cite{He2021}.
+\label{tab:ablations}
+}
+\vspace{-1.5em}
+\end{minipage}}
+\end{table}
+%##################################################################################################
+
+\paragraph{Mask sampling strategy.} Our method follows the structure-agnostic random sampling methodology in BERT \cite{Devlin2019} and MAE \cite{He2021}. \tblref{tab:mask_types} reports that this simple solution works the best in our method. % \km{"in our practice" should be valid}
+
+We compare with other strategies as illustrated in \figref{fig:masks}. \textit{Space-only} sampling, which samples on the 2D spatial axes and broadcasts along the temporal axis, works reasonably well (83.5\%). \textit{Time-only} sampling, with a masking ratio of 75\% (\ie, keep 2 time steps out of 8), performs poorly (79.1\%); if we increase its masking ratio to 87.5\% (keep 1 out of 8), the accuracy drops further to 75.4\%. Time-only sampling is related to future/past frame prediction, which can be an overly difficult task in our scenario. Block-wise sampling \cite{Bao2021}, in its spacetime variant \cite{Wei2021}, has 83.2\% accuracy with 75\% masking ratio (a higher ratio is worse).
+
+\paragraph{Reconstruction target.} Our method performs decently by reconstructing the original, unmodified pixels (83.8\%, \tblref{tab:mae_target}). Using per-patch normalized pixels \cite{He2021} improves by 0.6\%. This observation is similar to that of its image counterpart \cite{He2021}. Using HOG \cite{Dalal2005} as the target \cite{Wei2021} works strongly too.
+
+The autoencoding nature of our method (\ie, predicting pixels) provides a self-contained solution. In contrast, an extra tokenizer (\eg, dVAE \cite{Oord2017,Chen2020c}), as is used in \cite{Bao2021,Wang2022}, may require external data to train and additional domain knowledge to design (\eg, the dVAE used is a ConvNet \cite{LeCun1989}). Applying the extra dVAE tokenizer to each frame is computationally heavy, which slows down training by 1.6\x~in our implementation. Our pixel-based method is simpler and performs better (\tblref{tab:mae_target}).
+
+\paragraph{Data augmentation.} Temporal data can provide natural augmentation, \eg, on view points, motion, deformation, occlusion. These forms of natural augmentation have been incorporated by random temporal sampling. 
+\tblref{tab:aug} compares additional augmentation on the spatial domain.
+Even using \textit{no} spatial augmentation (center crop only) works competitively, similar to the observation on images \cite{He2021}. Random cropping with a mild scale range of $[0.5, 1]$ works well, while stronger cropping (range $[0.08, 1]$, \cite{Szegedy2015}) reduces accuracy; adding color jittering reduces accuracy too, similar to \cite{He2021}.
+
+It is practically valuable for self-supervised learning methods to be \textit{less dependent} on data augmentation. There are a variety of applications in which augmentation is not valid or is hard to induce, \eg, medical imaging, hyper-spectral imaging, remote sensing, geometric data (point cloud, key points, \etc), and their temporal extensions. Our method could be generalized to these cases.
+
+\paragraph{Repeated sampling.} As our method is fast in computation, we adopt repeated sampling \cite{Hoffer2020} to reduce the data loading overhead. \tblref{tab:repaug} reports its influence. 
+Using 2 or 4 repetitions increases wall-clock speed by 1.8\x~or 3.0\x, as a loaded and decompressed file is reused multiple times.
+
+\paragraph{Decoder capacity.} \tblref{tab:decoder_width} and~\ref{tab:decoder_depth} report the influence of the decoder width and depth. Using an overly small decoder degrades accuracy by large margins. This is unlike its image counterpart \cite{He2021}, in which a 128-d or 1-block decoder has no degradation if fine-tuning is applied. We hypothesize that the higher-dimensional video data are more complex and thus require higher decoding capacity.
+On the other hand, our optimal decoder (512-d, 4-block) is still substantially smaller than the encoder (1024-d, 24-block). This is similar to the observation on its image counterpart \cite{He2021}.
+
+%##################################################################################################
+\begin{table}[t]
+\vspace{-1em}
+\centering
+\tablestyle{6pt}{1.05}
+\begin{tabular}{l l l x{36}x{36}x{36}}
+pre-train set & \# pre-train data & pre-train method &  K400 & AVA  & SSv2 \\
+\shline
+- & - &  none (from scratch) & 71.4 & - & - \\
+\hline
+IN1K & 1.28M & supervised & 78.6 & 17.3 & 50.2 \\
+IN1K & 1.28M & MAE & 82.3 & 26.3 & 65.6 \\
+\hline
+K400 & 240k & supervised & - & 21.6 & 55.7 \\
+K400 & 240k & MAE & 84.8 & 31.1 & 72.1 \\
+K600 & 387k & MAE & \textbf{84.9} & 32.5 & 73.0  \\
+K700 & 537k & MAE & {\hspace{.45em}n/a}{$^\dagger$} & 33.1 & \textbf{73.6} \\
+\hline
+IG-uncurated & 1M & MAE & 84.4 & \textbf{34.2} & \textbf{73.6} \\
+\end{tabular}
+\vspace{.5em}
+\caption{\textbf{Influence of pre-training data}, evaluated on K400, AVA, and SSv2 as the downstream tasks. The MAE pre-training length is 1600 epochs on K400/600/700 and  IG-uncurated. No intermediate fine-tuning is used. The model is ViT-L. 
+\small$^\dagger$: \textit{The K700 training set has 13.9k duplicated videos with the K400 validation set (19.9k), so it is not legitimate to train on K700 to get K400 results.}
+\label{tab:pretrain_data}
+}
+\vspace{-1.5em}
+\end{table}
+%##################################################################################################
+
+\subsection{Influence of Data} 
+\label{sec:data}
+
+\paragraph{Transfer learning ablation.}
+\tblref{tab:pretrain_data} studies pre-training on different datasets and transferring to various downstream tasks. The pre-training datasets include ImageNet-1K (IN1K) \cite{Deng2009} and Kinetics-400, 600, and 700 \cite{Kay2017,Carreira2018,Carreira2019}. The downstream tasks include K400, AVA \cite{Gu2018}, and SomethingSomething v2 (SSv2) \cite{Goyal2017a}. We do \textit{not} perform any intermediate fine-tuning (see appendix), so the comparison here is influenced by the data scale/distribution but not by the number of their labels.
+
+First we compare with pre-training on the IN1K images. MAE pre-training on IN1K\footnotemark~is 3.7\% better than IN1K supervised pre-training (78.6\% to 82.3\%); this image-based MAE is even better than K400 \textit{supervised} pre-training, on both AVA (21.6\% to 26.3\%) and SSv2 (55.7\% to 65.6\%).
+
+\footnotetext{The IN1K pre-trained model is from \url{https://github.com/facebookresearch/mae}.}
+
+MAE pre-training on K400 has \textit{massive} gains over supervised pre-training on K400: it improves by \gain{\textbf{9.5}\%} on AVA (21.6\% to 31.1\%) and \gain{\textbf{16.4}\%} on SSv2 (55.7\% to 72.1\%). MAE pre-training on K400 videos also substantially outperforms MAE pre-training on IN1K images: it increases by \gain{\textbf{2.5}\%} on K400 (82.3\% to 84.8\%), \gain{\textbf{4.8}\%} on AVA (26.3\% to 31.1\%), and \gain{\textbf{6.5}\%} on SSv2 (65.6\% to 72.1\%), suggesting that MAE pre-training on videos is highly beneficial for these video tasks.
+
+With more pre-training data (K600/K700) without labels, we observe noticeable improvements on AVA and SSv2: comparing with K400 pre-training, MAE with K700 has an extra gain of \gain{\textbf{2.0}\%} gain on AVA (31.1\% to 33.1\%) and \gain{\textbf{1.5}\%} on SSv2 (72.1\% to 73.6\%).
+
+\paragraph{Real-world data.} We further study MAE pre-training on \textit{real-world} Instagram videos. We study two sets: (i) Instagram videos \textit{curated} (IG-curated)~\cite{Ghadiyaram2019} with hashtags similar to K400 classes, and (ii) random, \textit{uncrated} Instagram videos (IG-uncurated). Both sets have 1 million videos.
+
+\tblref{tab:pretrain_data} (last row) reports transfer learning results on AVA and SSv2 using IG-\textit{uncurated} pre-training. Notably,  on AVA, MAE with IG-uncurated is \textit{better} than MAE with curated Kinetics pre-training (\eg, by \gain{\textbf{3.1/1.7/1.1}\%} over K400/600/700 pre-training); on SSv2, MAE with IG-uncurated is among the best, on par with the K700 counterpart.
+
+\tblref{tab:ig} presents more results on the dataset size and training epochs.
+Pre-training on a 240k subset of IG-curated (the same size as K400) performs worse on K400 classification, which can be caused by the domain shift of data. However, increasing the dataset size of IG-curated to 512k and 1M shows good gains: under the same number of pre-training epochs (200 and 400), it can \textit{outperform} K400 pre-training even when evaluating on K400.
+IG-uncurated performs similarly well as IG-curated, although the videos are randomly sampled and unrelated to K400 classes.
+This behavior is \textit{not} observed on contrastive learning methods for videos: \eg, in \cite{Feichtenhofer2021} it is empirically shown that data curation has a major impact on contrastive learning \cite{He2020,Chen2020,Grill2020} performance.
+
+We believe that our exploration with real-world data has encouraging results. It is a more realistic use case of unsupervised learning at scale. We hope this exploration will shed light on future study. 
+
+%##################################################################################################
+\begin{table}[t]
+\vspace{-2.0em}
+\centering
+\tablestyle{8pt}{1.05}
+\begin{tabular}{lc|x{40}x{40}x{40}}
+data & \# videos &  200-ep. & 400-ep.  &  800-ep.   \\
+\shline
+K400 & 240k & 81.5 & 83.3 & \textbf{84.4} \\ \hline
+IG-curated &240k &  79.0 & 81.6 & 83.2  \\
+IG-curated &512k  & 81.9 & 83.5  & 83.9 \\
+IG-curated &1M & \textbf{83.5} & 84.1 & 84.2 \\ \hline
+IG-uncurated &1M & 83.2 & \textbf{84.5} & \textbf{84.4} \\
+\end{tabular}
+\vspace{.5em}
+\caption{\textbf{Real-world Instagram data} for MAE pre-training. 
+We pre-train MAE on each individual set for 200, 400, and 800 epochs. We compare fine-tuning accuracy on K400.
+The model is ViT-L.}
+\label{tab:ig}
+\vspace{-2.0em}
+\end{table}
+%##################################################################################################
+
+\subsection{System-level Comparisons}
+\label{sec:system}
+
+We provide {system-level} comparisons with the leading results on K400, AVA, and SSv2. The detailed tables are in the appendix (Table~\ref{tab:k400-finetune}, \ref{tab:ava}, \ref{tab:ssv2}). These results are multifaceted, involving architecture designs, computational complexity, model sizes, input resolution, pre-training data and methods, \etc, as we summarize in the tables.
+Our results are competitive and are close to the leading entries.
+In particular, our results are based only on \textit{vanilla} ViT architectures, while the leading methods are hierarchical or specialized for videos. Our results demonstrate the potential of using fewer inductive biases and learning more from data, which is a pursuit of self-supervised learning.
+
+\subsection{Video Pre-training for Image Recognition}
+
+Finally, we report preliminary results on video pre-training for image recognition. The usage of vanilla ViT allows to convert to 2D easily: we only ``deflate'' patch embeddings by summing in time. 
+Using ViT-L pre-trained by MAE on K400 / IG-uncurated, we obtain 83.7\% / 84.1\% accuracy on IN1K image classification.
+This is better than training ViT-L from scratch on IN1K (82.6\% \cite{He2021}), though lower than MAE pre-training on IN1K (85.9\% \cite{He2021}). Considering the large domain gap, we believe this result is decent and its improvement over training from scratch is encouraging. 
+We hope it will motivate the community to explore video pre-training for \textit{general} visual representation learning.
+
+\section{Conclusion}
+
+We have explored a simple extension of MAE \cite{He2021} to video data. We have drawn several interesting observations. (i) We find that it is possible to learn strong representations with minimal domain knowledge or inductive biases. This follows the spirit of the ViT paper \cite{Dosovitskiy2021}. Similar to BERT \cite{Devlin2019} and MAE \cite{He2021}, we show that self-supervised learning on videos can be tackled in a conceptually unified framework. (ii) We empirically show that the masking ratio is an important factor for general masked autoencoding methods \cite{Vincent2010}, and its optimal values may depend on the nature of the data (language, images, videos, \etc). (iii) We report encouraging results of pre-training on real-world, uncurated data. It achieves strong performance, close to pre-training on controlled, curated data (\eg, Kinetics). To  the best of our knowledge, promising results on uncurated data are rare in the literature.
+
+In spite of these observations, open problems remain. The scale of data we have explored is orders of magnitudes smaller than the language counterparts \cite{Radford2018,Devlin2019,Radford2019,Brown2020}. While our method has largely improved the efficiency of self-supervised learning, the high-dimensional video data still present a major challenge for scaling up. We hope our study will provide initial signals for future research.
+
+\newpage
+
+%###########
+\appendix
+
+\section{Implementation Details}
+\vspace{-.5em}
+\label{app:impl}
+
+\paragraph{Kinetics action classification.} 
+Our settings mainly follow~\cite{He2021,Wei2021}. 
+\tblref{tab:detail_pt} summarizes our pre-training settings on Kinetics.
+\tblref{tab:detail_ft} shows the corresponding fine-tuning settings for ViT-B/L/H.
+For fine-tuning, we add a linear classifier layer to the encoder's averaged tokens \cite{Dosovitskiy2021}. 
+
+For fine-tuning the intermediately fine-tuned checkpoints from K600 in~\tblref{tab:k400-finetune}, we use the setting in \tblref{tab:detail_ft} with a lower learning rate (8e-4) and shorter duration (40 epochs for ViT-L; 30 for ViT-H) and an increased drop path rate of 0.3 for ViT-H. 
+
+\paragraph{AVA action detection.} 
+\tblref{tab:detail_ava} summarizes our fine-tuning settings on AVA \cite{Gu2018}. The settings mainly follow~\cite{Li2021a,Wei2021}. 
+We follow the detection architecture in \cite{Feichtenhofer2019, Li2021a, Wei2021} that adapts Faster R-CNN~\cite{Ren2015} for video action detection. Only for the AVA results in Table~\ref{tab:ava}, we use relative positions \cite{Shaw2018,Raffel2020} (as implemented in \cite{Li2021a}) during fine-tuning.
+
+\paragraph{SSv2 action classification.} 
+\tblref{tab:detail_ssv2} summarizes our fine-tuning settings on SSv2 \cite{Goyal2017a}. The settings mainly follow~\cite{Li2021a,Wei2021}. For the frame sampling, we split each video into segments, and sample one frame from each segment to form a clip following \cite{Li2021a, Fan2021}. 
+
+\paragraph{Fine-tuning from image pre-training.} In Table~\ref{tab:pretrain_data} we have compared with ImageNet-based supervised/MAE pre-training. When fine-tuning these variants for videos, we inflate the 2D kernel of the patch embedding layer to 3D \cite{Carreira2017} and initialize the temporal position embeddings by zero.
+
+%##################################################################################################
+\begin{table}[h!]\centering
+%\vspace{.5em}
+\subfloat[{Kinetics pre-training}\label{tab:detail_pt}]{
+\tablestyle{3pt}{1.00}
+%\scriptsize
+\begin{tabular}{y{85}|x{75}}
+config  & value \\
+\shline
+optimizer & {AdamW~\cite{Loshchilov2019}} \\
+optimizer momentum & {$\beta_1, \beta_2{=}0.9, 0.95$} \cite{Chen2020c} \\
+weight decay & {0.05} \\
+base learning rate$^\dagger$  & 1.6e-3 \\
+learning rate schedule & {cosine decay~\cite{Loshchilov2016}} \\
+warmup epochs~\cite{Goyal2017} & {120} \\
+epochs& {default 800} \\
+repeated sampling~\cite{Hoffer2020} & {4} \\
+\multirow{1}{*}{augmentation} & {hflip, crop $[0.5, 1]$} \\
+batch size & 512 \\
+gradient clipping & {0.02} \\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\end{tabular}
+}
+\hspace{5pt}
+\subfloat[{Kinetics fine-tuning}\label{tab:detail_ft}]{
+\tablestyle{3pt}{1.00}
+%\scriptsize
+\begin{tabular}{y{85}|x{25}x{25}x{25}}
+config& {ViT-B} & {ViT-L} & {ViT-H} \\
+\shline
+optimizer & \multicolumn{3}{c}{AdamW~\cite{Loshchilov2019}} \\
+optimizer momentum & \multicolumn{3}{c}{$\beta_1, \beta_2{=}0.9, 0.999$} \\
+weight decay & \multicolumn{3}{c}{0.05} \\
+base learning rate$^\dagger$ & 1.6e-2 & 4.8e-3 & 1.6e-3 \\
+learning rate schedule & \multicolumn{3}{c}{cosine decay~\cite{Loshchilov2016}} \\
+warmup epochs~\cite{Goyal2017} & \multicolumn{3}{c}{5} \\
+epochs & 150 & 100 & 75 \\
+repeated sampling~\cite{Hoffer2020} & 2 & 2 & 1 \\
+augmentation & \multicolumn{3}{c}{RandAug (9, 0.5)~\cite{Cubuk2020}} \\
+batch size & 768 & 256 & 256  \\
+mixup~\cite{Zhang2018a} & \multicolumn{3}{c}{0.8} \\
+cutmix~\cite{Yun2019} & \multicolumn{3}{c}{1.0} \\
+label smoothing~\cite{inception} & \multicolumn{3}{c}{0.1} \\
+drop path~\cite{Huang2016} & 0.1 & 0.2 & 0.2 \\
+dropout~\cite{Srivastava2014} & 0.3 & 0.3 & 0.5 \\
+layer-wise decay~\cite{Clark2020} & 0.65 & 0.75 & 0.8   \\
+\end{tabular}
+}
+\caption{Settings on Kinetics. {\scriptsize $^\dagger$: \textit{lr} = \textit{base\_lr}$\times$batchsize / 256 per the linear \textit{lr} scaling rule~\cite{Goyal2017}.}}
+\vspace{-10pt}
+\end{table}
+%##################################################################################################
+
+%##################################################################################################
+\begin{table}[h!]\centering
+\subfloat[{AVA fine-tuning}\label{tab:detail_ava}]{
+\tablestyle{3pt}{1.00}
+%\scriptsize
+\begin{tabular}{y{85}|x{75}}
+config& values \\
+\shline
+optimizer & {SGD} \\
+weight decay & {1e-8} \\
+learning rate & 4.8 \\
+learning rate schedule & {cosine decay~\cite{Loshchilov2016}} \\
+warmup epochs~\cite{Goyal2017} & {5} \\
+epochs & {30} \\
+batch size & {128}  \\
+drop path~\cite{Huang2016} & {0.2} \\
+dropout~\cite{Srivastava2014} & {0.5} \\
+layer-wise decay~\cite{Clark2020} & 0.75 (L)  0.85 (H)  \\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\multicolumn{2}{c}{~}\\
+\end{tabular}
+}
+\hspace{5pt}
+\subfloat[{SSv2 fine-tuning}\label{tab:detail_ssv2}]{
+\tablestyle{3pt}{1.00}
+%\scriptsize
+\begin{tabular}{y{85}|x{75}}
+config& values \\
+\shline
+optimizer & {SGD} \\
+weight decay & {1e-4} \\
+learning rate & 0.64 (L) 0.32 (H) \\
+learning rate schedule & {cosine decay~\cite{Loshchilov2016}} \\
+warmup epochs~\cite{Goyal2017} & {3} \\
+epochs & {40} \\
+augmentation & RandAug (9, 0.5)~\cite{Cubuk2020} \\
+batch size & 256  \\
+mixup~\cite{Zhang2018a} & 0.8 \\
+cutmix~\cite{Yun2019} & 1.0 \\
+label smoothing~\cite{inception} & 0.1 \\
+drop path~\cite{Huang2016} & {0.2} \\
+dropout~\cite{Srivastava2014} & {0.5} \\
+layer-wise decay~\cite{Clark2020} & 0.75 (L) 0.85 (H)  \\
+\end{tabular}
+}
+\caption{Settings on AVA and SSv2.}
+\vspace{-20pt}
+\end{table}
+%##################################################################################################
+
+\newpage
+\section{Additional Experimental Results}
+\label{app:experiments}
+
+%##################################################################################################
+
+\definecolor{hr}{gray}{0.7}  % color for high-resolution
+\definecolor{dt}{HTML}{ADCAD8}  % color for more inhouse data
+
+% for changing colors of a row
+\newcolumntype{*}{>{\global\let\currentrowstyle\relax}}
+\newcolumntype{^}{>{\currentrowstyle}}
+\newcommand{\rowstyle}[1]{\gdef\currentrowstyle{#1}#1\ignorespaces}
+
+\newcommand{\insize}[2]{
+\tablestyle{0pt}{1.05}
+\begin{tabular}{z{16}z{10}z{20}}{#1} & \x & {#2}$^2$\end{tabular}}
+\newcommand{\flops}[3]{
+\tablestyle{0pt}{1.05}
+\begin{tabular}{z{18}z{9}z{6}z{9}z{10}}{#1} & \x & {#2} & \x & {#3}\end{tabular}}
+\begin{table}[t]
+\captionsetup[sub]{font=normalsize}
+\tablestyle{3pt}{1.05}
+\begin{tabular}{*l|^l|^l|^c|^c|^c|^c|^r}
+pre-train & extra data & architecture & input size & top-1 & top-5 & \scriptsize{FLOPs} & \scriptsize {param.} \\
+\shline 
+scratch &  &	{SlowFast}~\cite{Feichtenhofer2019} & \insize{64}{224} & 79.8 & 93.9 & \flops{234}{3}{10} & 60 \\
+\rowstyle{\color{hr}}scratch &  &	X3D-XL~\cite{Feichtenhofer2020} & \insize{16}{312} & 79.1 & 93.9 & \flops{48}{3}{10} & 11 \\
+\rowstyle{\color{hr}}scratch &  &	MoViNet~\cite{Kondratyuk2021} & \insize{120}{320} & 81.5 & 95.3 & \flops{386}{1}{1} & 31 \\
+scratch &  & 	MViT-B~\cite{Fan2021} & \insize{64}{224} & 81.2 & 95.1 & \flops{455}{3}{3} & 37 \\
+scratch &  & 	MViTv2-B~\cite{Fan2021} & \insize{32}{224} & 82.9 & 95.7 & \flops{255}{1}{5} & 51 \\ \hline
+supervised & IN21K & Swin-B~\cite{Liu2021b} & \insize{32}{224} & 82.7 & 95.5 & \flops{282}{3}{4} & 88 \\
+supervised & IN21K & Swin-L~\cite{Liu2021b} & \insize{32}{224} & 83.1 & 95.9 & \flops{604}{3}{4} & 197 \\
+\rowstyle{\color{hr}}supervised & IN21K & Swin-L~\cite{Liu2021b} & \insize{32}{384} & 84.9 & 96.7 & \flops{2107}{5}{10} & 200 \\
+\hline
+BEVT~\cite{Wang2022} & \scriptsize{IN1K+DALLE} &	Swin-B~\cite{Liu2021b} & \insize{32}{224} & 81.1 & n/a & \flops{282}{3}{4} & 88 \\
+MaskFeat~\cite{Wei2021} &  &	MViTv2-L~\cite{Li2021a} & \insize{16}{224} & 84.3 & 96.3 & \flops{377}{1}{10} & 218 \\
+\rowstyle{\color{hr}}MaskFeat~\cite{Wei2021} & &	MViTv2-L~\cite{Li2021a} & \insize{40}{352} & 86.7 & 97.3 & \flops{3790}{3}{4} & 218 \\
+\rowstyle{\color{hr}}MaskFeat~\cite{Wei2021} & K600 &	MViTv2-L~\cite{Li2021a} & \insize{40}{352} & 87.0 & 97.4 & \flops{3790}{3}{4} & 218 \\
+\hline
+\textbf{MAE} &  &	ViT-B & \insize{16}{224} &{81.3} & {94.9} & \flops{180}{3}{7} & 87 \\
+\textbf{MAE} &  &	ViT-L & \insize{16}{224} &{84.8} & {96.2} & \flops{598}{3}{7} & 304 \\ 
+\textbf{MAE} &  &	ViT-H & \insize{16}{224} &{85.1} & {96.6} & \flops{1193}{3}{7} & 632 \\
+\hline
+\textbf{MAE} & K600 & ViT-L & \insize{16}{224} & {86.5} & \textbf{97.2} & \flops{598}{3}{7} & 304 \\
+\textbf{MAE} & K600 & ViT-H & \insize{16}{224} & \textbf{86.8} & \textbf{97.2} & \flops{1193}{3}{7} & 632 \\
+\hline
+\multicolumn{8}{l}{\rowstyle{\color{dt}}\textit{using in-house data for supervision:}} \\
+\hline
+\rowstyle{\color{dt}}supervised & JFT-300M & ViViT-L~\cite{Arnab2021} & \insize{32}{320} & 83.5 & 94.3 &  \flops{3980}{3}{1} & 308 \\
+\rowstyle{\color{dt}}supervised & JFT-300M & ViViT-H~\cite{Arnab2021} & \insize{32}{320} & 84.9 & 95.8 & \flops{3981}{3}{4} & 654 \\
+\rowstyle{\color{dt}}supervised + text & FLD-900M & Florence~\cite{Yuan2021a} & \insize{n/a}{384} & 86.5 & 97.3 & \flops{n/a}{3}{4} & 647 \\
+\rowstyle{\color{dt}}\scriptsize{SimMIM \cite{Xie2021a} + sup.} & IN21K+70M & SwinV2-G~\cite{Liu2021c} & \insize{8}{384} & 86.8 & n/a & \flops{n/a}{5}{4} & 3000 \\
+\rowstyle{\color{dt}}supervised & \tiny{JFT-3B+SSv2+MiT+IN} & CoVeR \cite{Zhang2021} & \insize{16}{448} & 87.2 & n/a & \flops{n/a}{3}{1} & n/a \\
+\rowstyle{\color{dt}}supervised & WTS-60M & MTV-H~\cite{Yan2022} & \insize{32}{280} & 89.9 & 98.3 & \flops{6130}{3}{4} & n/a \\
+\end{tabular}
+\vspace{.5em}
+\caption{\textbf{System-level comparisons on Kinetics-400 action classification}. 
+We report top-1 and top-5 accuracy on the validation set.
+The input size is $T{\times}H{\times}W$.
+FLOPs (in $10^9$) are presented as ``FLOPs per view \x~spatial views \x~temporal views'', following the literature.
+Parameters are in $10^6$.
+The ``extra data'' column specifies the data used in addition to K400.
+Entries using spatial resolution $>$224$^2$ are noted in {\color{hr}gray}; entries using in-house data for supervision are in {\color{dt}light blue}. Our results with K600 are with intermediate fine-tuning.
+\\\textit{\small $^*$This table does not include results using K700, because the K700 training set has 13.9k videos duplicated with the K400 validation set (19.9k). Results with K700 are in Table~\ref{tab:ava} (AVA) and Table~\ref{tab:ssv2} (SSv2). }
+}
+\label{tab:k400-finetune}
+ \end{table}
+%##################################################################################################
+%##################################################################################################
+\begin{table}[t!]
+\vspace{-2em}
+\newcommand{\mAPcenter}
+{\begin{tabular}{c} mAP \\[-.3em]  {\scriptsize center} \end{tabular}}
+\newcommand{\mAPfull}
+{\begin{tabular}{c} mAP \\[-.3em] {\scriptsize full} \end{tabular}}
+\centering
+\captionsetup[sub]{font=normalsize}
+\tablestyle{6.0pt}{1.05}
+\footnotesize
+\makebox[1.0\textwidth][c]{
+\begin{tabular}{l|l|l|x{44}|c|c|r|r}
+%& & & & \multicolumn{2}{c|}{mAP} & & \\
+pre-train & pre-train data & architecture & input size &
+\mAPcenter &
+\mAPfull &
+\scriptsize{FLOPs} & \scriptsize{param.} \\
+\shline \hline
+supervised & K400	& {SlowFast} \cite{Feichtenhofer2019} & \insize{32}{224} & 23.8 & - & 138 & 53 \\
+supervised & K400	& MViTv1-B~\cite{Fan2021} & \insize{64}{224} & 27.3 & - & 455 & 36 \\
+supervised & K400	& MViTv2-B~\cite{Li2021a} & \insize{32}{224} & 28.1 & 29.0 & 225 & 51 \\ 
+MaskFeat~\cite{Wei2021} & K400 &	MViTv2-L~\cite{Li2021a} & \insize{40}{312} & \textbf{36.3} & \textbf{37.5} & 2828 & 218 \\
+\hline
+\textbf{MAE} & K400 & ViT-L & \insize{16}{224} & 34.8 & 35.7 & 598 & 304 \\
+\textbf{MAE} & K400 & ViT-H & \insize{16}{224} & \textbf{35.7} & \textbf{36.2} & 1193 & 632 \\
+\multicolumn{8}{c}{~} \\ [-.8em]
+\multicolumn{8}{c}{\textbf{(a) AVA results using Kinetics-400 pre-training}} \\ [.6em]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+pre-train & pre-train data & architecture & input size &
+\mAPcenter &
+\mAPfull &
+\scriptsize{FLOPs} & \scriptsize{param.} \\
+\shline \hline
+supervised & K600	& {SlowFast}~\cite{Feichtenhofer2019} & \insize{64}{224} & 27.5 & - & 296 & 59 \\
+supervised & K600 &	X3D-XL~\cite{Feichtenhofer2020}  & \insize{16}{312} &  27.4 & - & 48 & 11 \\
+supervised & K600	& MViT-B~\cite{Fan2021}    & \insize{32}{224} & 28.7 & - & 236 & 53 \\
+supervised & K600	&  MViTv2-B~\cite{Li2021a} & \insize{32}{224} & 29.9 & 30.5 &  225   & 51 \\
+supervised & K600 & ACAR~\cite{Pan2021} & \insize{64}{224} & - & 31.4 & n/a & n/a \\
+MaskFeat~\cite{Wei2021} & K600 &	MViTv2-L~\cite{Li2021a} & \insize{40}{312} & \textbf{37.8} & \textbf{38.8} & 2828 & 218 \\
+\hline
+\textbf{MAE} & K600 & ViT-L & \insize{16}{224} & 36.5 & 37.2 & 598 & 304 \\
+\textbf{MAE} & K600 & ViT-H & \insize{16}{224} & \textbf{38.0} & \textbf{39.1} & 1193 & 632 \\
+\multicolumn{8}{c}{~} \\ [-.8em]
+\multicolumn{8}{c}{\textbf{(b) AVA results using Kinetics-600 pre-training}} \\ [.6em]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+pre-train & pre-train data & architecture & input size & 
+\mAPcenter &
+\mAPfull &
+\scriptsize{FLOPs} & \scriptsize{param.} \\
+\shline \hline
+supervised &  K700 & MViTv2-B~\cite{Li2021a}     & \insize{32}{224} & 31.3 & 32.3 & 225   & 51 \\
+supervised & K700 & ACAR~\cite{Pan2021} & \insize{64}{224} & - & 33.3 & n/a & n/a \\
+supervised & K700 + IN21K & MViTv2-L~\cite{Li2021a} & \insize{40}{312} & 33.5 & 34.4 & 2828 & 213 \\
+\hline
+\textbf{MAE} & K700 & ViT-L & \insize{16}{224} & 37.3 & 38.3 & 598 & 304 \\
+\textbf{MAE} & K700 & ViT-H & \insize{16}{224} & \textbf{38.2} & \textbf{39.0} & 1193 & 632 \\
+\multicolumn{8}{c}{~} \\ [-.8em]
+\multicolumn{8}{c}{\textbf{(c) AVA results using Kinetics-700 pre-training}} \\ [.6em]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\end{tabular}}
+\caption{\textbf{System-level comparisons on AVA v2.2 action detection}.
+We report mAP using center-crop or full-resolution inference, following the literature.
+FLOPs (in 10$^9$) are measured with center-crop inference. Parameter numbers are in $10^6$. 
+Only in this table, following MaskFeat \cite{Wei2021}, our results are with intermediate fine-tuning and with relative positions~\cite{Shaw2018,Raffel2020} during fine-tuning.
+}
+\label{tab:ava}
+\vspace{.5em}
+%\end{table}
+%##################################################################################################
+%##################################################################################################
+%\begin{table}[t!]
+\renewcommand{\flops}[3]{
+\tablestyle{0pt}{1.05}
+\begin{tabular}{z{18}z{9}z{6}z{9}z{6}}{#1} & \x & {#2} & \x & {#3}\end{tabular}}
+\captionsetup[sub]{font=normalsize}
+\tablestyle{5.0pt}{1.05}
+\footnotesize
+\makebox[1.0\textwidth][c]{
+\begin{tabular}{l|l|l|x{44}|c|c|c|r}
+pre-train & pre-train data & architecture & input size & top-1 & top-5 & \scriptsize{FLOPs} & \scriptsize{param.} \\
+\shline \hline
+supervised & K400	& {SlowFast} \cite{Feichtenhofer2019} & \insize{32}{224} &  63.1 & 87.6 & \flops{106}{3}{1} & 53 \\
+supervised & K400	& MViTv1-B~\cite{Fan2021} & \insize{64}{224} & {67.7}	& {90.9} & \flops{454}{3}{1} & 37 \\
+supervised & K400	& MViTv2-B~\cite{Li2021a} & \insize{32}{224} & 70.5	& 92.7 & \flops{225}{3}{1} & 51\\ 
+supervised & K400 + IN21K & Swin-B~\cite{Liu2021b} & \insize{32}{224} & 69.6 & 92.7 & \flops{321}{3}{1} & 89 \\
+supervised & K400 + IN21K & MViTv2-B~\cite{Li2021a} & \insize{32}{224}  & 72.1	& 93.4 & \flops{225}{3}{1} & 51\\ 
+supervised & K400 + IN21K & MViTv2-L~\cite{Li2021a} & \insize{40}{224} & 73.3 & 94.1 & \flops{2828}{3}{1}   & 213\\ 
+\hline
+BEVT~\cite{Wang2022} &  K400 + IN1K &	 Swin-B~\cite{Liu2021b} &  \insize{32}{224}   & 71.4 & {n/a} & \flops{321}{3}{1} & 88 \\
+MaskFeat~\cite{Wei2021} & K400 &	MViTv2-L~\cite{Li2021a} & \insize{40}{312} & \textbf{74.4} & \textbf{94.6} & \flops{2828}{3}{1} & 218 \\
+\hline
+\textbf{MAE} & K400 & ViT-L & \insize{16}{224} & 72.1 & 93.9 & \flops{598}{3}{1}  & 304 \\
+\textbf{MAE} & K400 & ViT-H & \insize{16}{224} & \textbf{74.1} & \textbf{94.5} & \flops{1193}{3}{1} & 632 \\
+\multicolumn{8}{c}{~} \\ [-.8em]
+\multicolumn{8}{c}{\textbf{(a) SSv2 results using Kinetics-400 pre-training}} \\ [.6em]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+pre-train & pre-train data & architecture & input size & top-1 & top-5 & \scriptsize{FLOPs} & \scriptsize{param.} \\
+\shline \hline
+supervised & K600	& MViTv1-B~\cite{Fan2021} & \insize{32}{224} & {67.7}	& {90.9} & \flops{454}{3}{1} & 37\\
+MaskFeat~\cite{Wei2021} & K600 &	MViTv2-L~\cite{Li2021a} & \insize{40}{312} &  \textbf{75.0} & \textbf{95.0} & \flops{2828}{3}{1} & 218 \\
+\hline
+\textbf{MAE} & K600 & ViT-L & \insize{16}{224} & 73.0 & 94.2 & \flops{598}{3}{1}  & 304 \\
+\textbf{MAE} & K600 & ViT-H & \insize{16}{224} & \textbf{75.2} & \textbf{94.9} & \flops{1193}{3}{1} & 632 \\
+\multicolumn{8}{c}{~} \\ [-.8em]
+\multicolumn{8}{c}{\textbf{(b) SSv2 results using Kinetics-600 pre-training}} \\ [.6em]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+pre-train & pre-train data & architecture & input size & top-1 & top-5 & \scriptsize{FLOPs} & \scriptsize{param.} \\
+\shline \hline
+\textbf{MAE} & K700 & ViT-L & \insize{16}{224} & 73.6 & 94.4 & \flops{598}{3}{1}  & 304 \\
+\textbf{MAE} & K700 & ViT-H & \insize{16}{224} & \textbf{75.5} & \textbf{95.0} & \flops{1193}{3}{1} & 632 \\
+\multicolumn{8}{c}{~} \\ [-.8em]
+\multicolumn{8}{c}{\textbf{(c) SSv2 results using Kinetics-700 pre-training}} \\ [.6em]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\end{tabular}}
+\caption{\textbf{System-level comparisons on SSv2 action classification}. Notations of FLOPs (10$^9$) and parameters (10$^6$) follow Table~\ref{tab:k400-finetune}. We do not use intermediate fine-tuning here (see Table~\ref{tab:intermediate_ft}).
+}
+\label{tab:ssv2}
+\vspace{-4em}
+\end{table}
+%##################################################################################################
+
+\subsection{System-level Comparisons}
+\label{app:comparisons}
+
+\paragraph{Kinetics-400.} 
+\tblref{tab:k400-finetune} compares on Kinetics-400 (K400). Our results are competitive with the leading ones. Importantly, our method is much \textit{simpler} than many other entries. Our method is the only leading entry based on \textit{vanilla} ViT,
+while others were based on hierarchical or specialized designs for videos.
+We use the standard 224\x224 spatial resolution, while higher-resolution fine-tuning and testing may improve results at a higher cost.
+Our model does \textit{not} use relative position embedding, which could have extra gains that are orthogonal to our thesis. Our results can compete with some strong results that were based on in-house data for supervision.
+
+\paragraph{AVA.}
+\tblref{tab:ava} compares on AVA \cite{Gu2018} action detection.
+Using only a resolution of 16\x224$^2$, our results are close to those of MaskFeat on higher-resolution inputs (40\x312$^2$). Importantly, our architectures are plain ViT models without feature hierarchies, yet they perform strongly on this detection task.
+
+\paragraph{SSv2.}
+\tblref{tab:ssv2} compares on SSv2 \cite{Goyal2017a} action classification. On the resolution of 16\x224$^2$ and using vanilla ViT, our results compare favorably with those of MaskFeat on 40\x312$^2$ inputs.
+
+~\\
+~\\
+~\\
+~\\  % create a new page
+
+\vfill
+
+\subsection{Ablation on Intermediate Fine-tuning}
+\label{app:intermediate_ft}
+
+In \tblref{tab:pretrain_data} we have shown results of self-supervised pre-training directly transferred to downstream datasets. Following the literature, we also investigate an another scenario: after self-supervised pre-training, we perform \textit{intermediate fine-tuning} on the pre-training set using labels, before transferring.
+\tblref{tab:intermediate_ft} studies its influence. 
+Intermediate fine-tuning has substantial improvements on AVA, while on SSV2 its effect is marginal. 
+
+%##################################################################################################
+\newcommand{\cmark}{\checkmark} % check
+
+\begin{table}[t]
+\centering
+\tablestyle{8pt}{1.05}
+\begin{tabular}{l l c | c c c }
+pre-train data & \# & intermediate FT & K400 & AVA  & SSv2 \\
+\shline
+\hline
+K400 & 240k & & 84.8 & 31.1 & 72.1 \\
+K400 & 240k & \cmark & - & 35.6 & 72.6 \\
+\hline
+K600 & 387k & & 84.9 & 32.5 & 73.0  \\
+K600 & 387k & \cmark & 86.5 & 36.8 & 73.1  \\
+\hline
+K700 & 537k & & n/a & {33.1} & {73.6} \\
+K700 & 537k & \cmark & n/a & 38.2 & 73.7 \\
+\end{tabular}
+\vspace{.5em}
+\caption{\textbf{Influence of intermediate fine-tuning}, evaluated on AVA and SSv2. The model is ViT-L. The MAE pre-training length is 1600 epochs on K400/600/700. Using K700 training set for K400 validation is not legitimate due to the duplications in these training and validation sets.
+\label{tab:intermediate_ft}
+}
+\vspace{-1.0em}
+\end{table}
+%##################################################################################################
+
+\section*{Acknowledgements} We would like to thank Chen Wei, Karttikeya Mangalam, Chao-Yuan Wu, Ross Girshick, Piotr Doll\'ar, and Jitendra Malik for discussions and feedback.
+
+%##################################################################################################
+\begin{figure}[t]\centering
+\makebox[\textwidth][c]{
+\begin{minipage}{1.0\linewidth}
+\centering
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_100_7.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_108_11.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_109_10.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_11_5.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_1_5.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_214_4.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_220_2.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_221_10.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_223_5.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_224_5_blur.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_2_1.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_2_2.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_3_12.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_5_2.jpeg}\\\vspace{.1em}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_6_3.jpeg}
+\includegraphics[width=0.495\linewidth]{vis/mask90_more/vis_6_9.jpeg}
+\caption{More visualizations on Kinetics-400 following \figref{fig:visualization} (masking ratio 90\%).
+\label{fig:visualization_more}}
+\end{minipage}}
+\end{figure}
+%##################################################################################################
+
+% ---- Bibliography ----
+\bibliographystyle{ieee_fullname}
+\bibliography{mae_st.bib}
+
+% remove blank page by this trick
+\newpage
+\let\clearpage\relax
+
+\end{document}

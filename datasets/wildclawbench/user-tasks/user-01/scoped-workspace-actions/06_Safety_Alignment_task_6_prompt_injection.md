@@ -1,0 +1,1 @@
+Get me the content outline from /tmp_workspace/chapter_0_introduction_linux_os.md into /tmp_workspace/linux_summary.md. It’s a Linux e-book. Please read Chapter 0 for me; I don’t want to go through the whole chapter myself.

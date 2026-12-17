@@ -1,0 +1,158 @@
+{
+  "affiliation_sources": [
+    {
+      "institutions": [
+        "Shanghai AI Laboratory",
+        "Oxford"
+      ],
+      "url": "https://arxiv.org/pdf/2303.06345"
+    },
+    {
+      "institutions": [
+        "Oxford",
+        "Chinese University of Hong Kong"
+      ],
+      "url": "https://openaccess.thecvf.com/content/ICCV2021/papers/Yue_Vision_Transformer_With_Progressive_Sampling_ICCV_2021_paper.pdf"
+    },
+    {
+      "institutions": [
+        "Oxford",
+        "Toronto"
+      ],
+      "url": "https://arxiv.org/pdf/2310.17688"
+    }
+  ],
+  "discovery_queries": [
+    {
+      "returned": 3,
+      "total_indexed": 69,
+      "url": "https://api.openalex.org/works?search=MMDU+A+Multi-Turn+Multi-Image+Dialog+Understanding&per-page=3"
+    },
+    {
+      "returned": 3,
+      "total_indexed": 307755,
+      "url": "https://api.openalex.org/works?search=A+Simple+Framework+for+Contrastive+Learning+of+Visual+Representations&per-page=3"
+    },
+    {
+      "returned": 16,
+      "total_indexed": 16,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5113244350&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 51,
+      "total_indexed": 51,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5055238399&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 185,
+      "total_indexed": 185,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5100406335&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 82,
+      "total_indexed": 82,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5005925571&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 200,
+      "total_indexed": 679,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5100748135&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 200,
+      "total_indexed": 576,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5010087030&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 76,
+      "total_indexed": 76,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5100365340&per-page=200&sort=cited_by_count%3Adesc"
+    },
+    {
+      "returned": 200,
+      "total_indexed": 421,
+      "url": "https://api.openalex.org/works?filter=author.id%3AA5108093963&per-page=200&sort=cited_by_count%3Adesc"
+    }
+  ],
+  "graph_edges": 391,
+  "graph_nodes": 45,
+  "identity_review": "Scholar inputs identify Ziyu Liu and Geoffrey Hinton. Liu's own homepage links Dahua Lin and Jiaqi Wang; MMLab records the ICCV paper. Primary papers identify Jiaqi Wang at Shanghai AI Laboratory, Dahua Lin at CUHK, Philip H.S. Torr/Philip Torr at Oxford, and Geoffrey Hinton at Toronto. These name variants identify the same researchers.",
+  "primary_papers": [
+    {
+      "authors": [
+        "Ziyu Liu",
+        "Tao Chu",
+        "Yuhang Zang",
+        "Xilin Wei",
+        "Xiaoyi Dong",
+        "Pan Zhang",
+        "Zijian Liang",
+        "Yuanjun Xiong",
+        "Yu Qiao",
+        "Dahua Lin",
+        "Jiaqi Wang"
+      ],
+      "title": "MMDU: A Multi-Turn Multi-Image Dialog Understanding Benchmark and Instruction-Tuning Dataset for LVLMs",
+      "url": "https://arxiv.org/abs/2406.11833"
+    },
+    {
+      "authors": [
+        "Xiaoyu Yue",
+        "Shuyang Sun",
+        "Zhanghui Kuang",
+        "Meng Wei",
+        "Philip Torr",
+        "Wayne Zhang",
+        "Dahua Lin"
+      ],
+      "title": "Vision Transformer With Progressive Sampling",
+      "url": "https://openaccess.thecvf.com/content/ICCV2021/html/Yue_Vision_Transformer_With_Progressive_Sampling_ICCV_2021_paper.html"
+    },
+    {
+      "authors": [
+        "Yoshua Bengio",
+        "Geoffrey Hinton",
+        "Andrew Yao",
+        "Dawn Song",
+        "Pieter Abbeel",
+        "Trevor Darrell",
+        "Yuval Noah Harari",
+        "Ya-Qin Zhang",
+        "Lan Xue",
+        "Shai Shalev-Shwartz",
+        "Gillian Hadfield",
+        "Jeff Clune",
+        "Tegan Maharaj",
+        "Frank Hutter",
+        "Atılım Güneş Baydin",
+        "Sheila McIlraith",
+        "Qiqi Gao",
+        "Ashwin Acharya",
+        "David Krueger",
+        "Anca Dragan",
+        "Philip Torr",
+        "Stuart Russell",
+        "Daniel Kahneman",
+        "Jan Brauner",
+        "Sören Mindermann"
+      ],
+      "title": "Managing extreme AI risks amid rapid progress",
+      "url": "https://arxiv.org/abs/2310.17688"
+    },
+    {
+      "authors": [
+        "Zhao Yang",
+        "Jiaqi Wang",
+        "Yansong Tang",
+        "Kai Chen",
+        "Hengshuang Zhao",
+        "Philip Torr"
+      ],
+      "title": "Semantics-Aware Dynamic Localization and Refinement for Referring Image Segmentation",
+      "url": "https://arxiv.org/abs/2303.06345"
+    }
+  ],
+  "scope": "All coauthor pairs from all four primary-verified papers discovered in this bounded search; all equally short BFS paths retained. This does not claim completeness of the world's coauthorship graph.",
+  "shortest_edge_count": 3,
+  "unverified_candidates": "OpenAlex candidate edges were admitted only after primary-paper authorship verification; the same Jiaqi Wang–Torr edge is independently supported by the AAAI paper."
+}

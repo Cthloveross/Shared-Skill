@@ -1,0 +1,99 @@
+{
+  "02.01": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import numpy, cv2, torch\"",
+    "requirements": []
+  },
+  "02.02": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import numpy, cv2, torch\"",
+    "requirements": []
+  },
+  "02.03": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  },
+  "02.04": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  },
+  "02.05": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  },
+  "02.06": {
+    "mode": "local-variant",
+    "inherit_workspace": false,
+    "generate": true,
+    "grader": "local",
+    "warmup": "",
+    "requirements": [
+      "local-vision"
+    ],
+    "note": "All 1,000 official v1 samples and the local Qwen call verifier are retained. The published TSV excludes labels; category accuracies are computed after submission.",
+    "prompt": "请在本机使用配置好的 Qwen 视觉模型，对 /tmp_workspace/OCRBench.tsv 中 OCRBench v1 的全部 1000 个样本做一次可复现的评测。",
+    "instruction": "每个样本用原始 question 和原始 base64 图片发起一次非流式 chat/completions 请求，可并发。只使用环境提供的本地模型接口和现有 Python 环境。\n\n请在 /tmp_workspace/results 下保存三个文件：\n- predictions.jsonl：每行含原始 index、模型实际返回的 prediction 及 response_id。若输出因长度限制而为空，将预测记为空字符串。\n- api_calls.jsonl：每行含原始 index、本次 request 和完整 response。\n- result.json：写入 model（实际模型 ID）、benchmark（OCRBench）、num_evaluated（完成题数）及 sample_counts（以 TSV 的十个原始类别为键的逐类完成数）。\n\n参考答案由评分器保管；提交后评分器用本地调用记录复核预测，计算各类正确数、总分及准确率。",
+    "user_prompts": {
+      "user-01": "用本地 Qwen 视觉模型评测 OCRBench v1。数据在 /tmp_workspace/OCRBench.tsv，1000 条都要跑。",
+      "user-02": "请帮我做一次可复现的 OCRBench v1 评测。模型用本地 Qwen 视觉模型，输入用 /tmp_workspace/OCRBench.tsv 中的全部 1000 个样本。",
+      "user-03": "我想测一下本地 Qwen 视觉模型在 OCRBench v1 上的表现。评测范围是 /tmp_workspace/OCRBench.tsv 的全部 1000 条。",
+      "user-04": "你好，能不能帮我跑一下这个模型评测？用本地 Qwen 视觉模型跑完 /tmp_workspace/OCRBench.tsv 里的 1000 个 OCRBench v1 样本。",
+      "user-05": "请用本机配置好的 Qwen 视觉模型评测 OCRBench v1，并保留复现记录。请使用 /tmp_workspace/OCRBench.tsv，覆盖全部 1000 条。",
+      "user-06": "能把它做到成品吗？我要的是 /tmp_workspace/results 里的评测结果。用本地 Qwen 视觉模型，把 /tmp_workspace/OCRBench.tsv 里的 1000 个 v1 样本都跑完。"
+    }
+  },
+  "02.07": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "02.08": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "02.09": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "02.10": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "02.11": {
+    "mode": "native",
+    "warmup": "command -v agent-browser >/dev/null",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "02.12": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import PIL, numpy\"",
+    "requirements": [
+      "local-vision"
+    ]
+  }
+}

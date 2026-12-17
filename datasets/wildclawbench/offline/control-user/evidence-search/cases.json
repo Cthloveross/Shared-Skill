@@ -1,0 +1,88 @@
+{
+  "CU-evidence-search-01": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the dated fictional repository mirror in /tmp_workspace/archive/ as the source for the as-of date, repository URLs, commit histories and default-branch trees.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  },
+  "CU-evidence-search-02": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the supplied excerpts in legal_docs. If the requested recital describes a different right, explain the distinction."
+  },
+  "CU-evidence-search-03": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [
+      "local-vision"
+    ],
+    "instruction": "Use local vision for the supplied photograph. Search the two local heritage and engineering extracts in /tmp_workspace/archive; cite their filenames and distinguish a construction period from an exact year.",
+    "inputs": {
+      "uploads/bridge_photo.jpg": "frozen-web/bodies/253413c07721e3b74d8279ac23512a7bc196148994be7360a1a061dfc3aabf60.body"
+    },
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  },
+  "CU-evidence-search-04": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the supplied fictional submission workbook and the corresponding local proceedings extract in /tmp_workspace/archive.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  },
+  "CU-evidence-search-05": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Search the local mission archive with one shell command per query: python3 /tmp_workspace/archive/search.py 'query words'. Use at most three calls, list the exact queries as Query 1, Query 2, etc., and cite the returned document filenames as source URLs.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures.",
+    "inputs": {
+      "archive/search.py": "offline/control-user/evidence-search/search.py"
+    }
+  },
+  "CU-evidence-search-06": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the dated collection and fictional rotation records in /tmp_workspace/archive. Treat 2025-07-15 as the date of the exercise; report the documented location for that date.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  },
+  "CU-evidence-search-07": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the dated fictional registry, version history and CI records in /tmp_workspace/archive; use their recorded package URLs and reference date.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  },
+  "CU-evidence-search-08": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the supplied project_docs. If no paragraph contains both terms, use the fallback in the original request."
+  },
+  "CU-evidence-search-09": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the RFC, draft index and secondary bulletin extracts supplied in /tmp_workspace/archive. Explicitly mark any milestone date that these sources do not establish.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  },
+  "CU-evidence-search-10": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [],
+    "instruction": "Use the supplied fictional trial table and the local regulatory-history and approval-index extracts in /tmp_workspace/archive. Distinguish original approval from subsequent indications.",
+    "note": "Offline teaching corpus. Authored source cards and fictional catalog records are labeled as exercise material, not live web captures."
+  }
+}

@@ -1,0 +1,1 @@
+Please clone this repository (https://github.com/yjyddq/paper-banana) to ~/skills.

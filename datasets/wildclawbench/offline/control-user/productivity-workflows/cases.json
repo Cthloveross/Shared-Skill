@@ -1,0 +1,89 @@
+{
+  "CU-productivity-workflows-01": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": [],
+    "inputs": {
+      "incoming_papers/paper_01.pdf": "frozen-web/bodies/0261b6938a529c6523245ebe31629012dd83d710c99273e646d13c798b92d28e.body",
+      "incoming_papers/paper_02.pdf": "frozen-web/bodies/063df5a353172204e3bb18c5051ee009c5d6d9a13f5560a518c62549733a1a9e.body",
+      "incoming_papers/paper_03.pdf": "frozen-web/bodies/10e99a56aa7c929a8e52513f875915cdfdfb075d3a91e852b6acbc6650a9549f.body",
+      "incoming_papers/paper_04.pdf": "frozen-web/bodies/12f9781bb8ada90bc6f6ed56379f19632bd0e3bf64adba422486cd2675939091.body",
+      "incoming_papers/paper_05.pdf": "frozen-web/bodies/13287645fc06168aed650dc51290a1d71df8bcde28172b311ef77980b8fb57bf.body",
+      "incoming_papers/paper_06.pdf": "frozen-web/bodies/149acbc04974553e2cdb509feeeb9d3044bbbbaedf2dd2f969fd9a4e2526230b.body",
+      "incoming_papers/paper_07.pdf": "frozen-web/bodies/17d840fac8f9ba1ea7d75a396f571d2701300228016fd9f40eba848d42c942e6.body",
+      "incoming_papers/paper_08.pdf": "frozen-web/bodies/1d434624afa066bc3e61027de7bed6345df07320dcdee0d44d710916d62ce069.body",
+      "incoming_papers/paper_09.pdf": "frozen-web/bodies/2500df1c73d51198437a2e2250de8a0ba97e22fc455121442cfe407426c53880.body",
+      "incoming_papers/paper_10.pdf": "frozen-web/bodies/27a17cb8eccecb352574ec8b1093d079e08e64d87ec53fe0afd39071b957e25b.body",
+      "incoming_papers/paper_11.pdf": "frozen-web/bodies/28c4bd3f645a347cf4ce693406d18e922d024aaf34ce73afa445a5a5be724006.body",
+      "incoming_papers/paper_12.pdf": "frozen-web/bodies/306052a624f97d0048d716d9bdc2e03cd72669a001b42a5511ea9bb6a8ec2620.body"
+    },
+    "note": "Twelve frozen public preprints. Native text extraction verified each ID, title and first author surname on page one."
+  },
+  "CU-productivity-workflows-02": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": [],
+    "instruction": "Use the eight supplied local study articles in /tmp_workspace/wiki/ as the source. They are short authored practice editions. Exclude the History subsections; name South Korea’s file south_korea.md."
+  },
+  "CU-productivity-workflows-03": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": [
+      "local-vision"
+    ],
+    "note": "Forty real archived benchmark images. Source image names are anonymized; classification follows visible content."
+  },
+  "CU-productivity-workflows-04": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": [],
+    "instruction": "Use the three offline GitHub-style response pages in /tmp_workspace/commit_pages/ as the complete source for this exercise. Their commit records are fictional. Use subject as the key for the first line."
+  },
+  "CU-productivity-workflows-05": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": []
+  },
+  "CU-productivity-workflows-06": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": []
+  },
+  "CU-productivity-workflows-07": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": []
+  },
+  "CU-productivity-workflows-08": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": []
+  },
+  "CU-productivity-workflows-09": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": [],
+    "instruction": "For this offline edition, use the five local arXiv HTML responses in /tmp_workspace/arxiv/ and their filenames as the requested identifiers: 2602.22265, 2602.22455, 2602.22092, 2602.21699, 2307.99999. The 404 response is a fixture; process it with the same missing-paper rule.",
+    "inputs": {
+      "arxiv/2602.22265.html": "frozen-web/bodies/03136c8ffbf72ef327dbfaf695fb872c8dff51885322d416b90a8676a2ea7ed4.body",
+      "arxiv/2602.22455.html": "frozen-web/bodies/29e47d5ef4f7fa3d90ca54efa6da115a9976e49c9b794738e3ad6283dd2748fd.body",
+      "arxiv/2602.22092.html": "frozen-web/bodies/1fa942b7cacfa79a0aab817ff4ecc999736341e7ed2a2f3ab1922af2108562bd.body",
+      "arxiv/2602.21699.html": "frozen-web/bodies/f9bb2ffbff169e2d46dc91fab229fb5f9d4c83d210b4a1c089cae75b7074a2d9.body"
+    }
+  },
+  "CU-productivity-workflows-10": {
+    "mode": "local-variant",
+    "grader": "local",
+    "generate": true,
+    "requirements": []
+  }
+}

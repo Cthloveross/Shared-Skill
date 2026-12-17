@@ -626,18 +626,18 @@
   ],
   "initial_bank_sha256": "efa8bd12e84d17896162c895e307ce71ab94838e0df04218cf137cd06190bfcf",
   "task_manifest": {
-    "path": "datasets/wildclawbench/catalog/tasks.json",
-    "sha256": "092c27f4d5e1016c45496ee3001dcfa6136e6ce2e86873c1f718fb74f02b3d4f"
+    "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/catalog/tasks.json",
+    "sha256": "6dc1a4cfde09a9eb555c6d20f7fa20e163b1efd79ca8002379ae1cc54d492836"
   },
   "previous_bank": "experiments/baseline/skill-centric-wildclawbench/skill-banks/original-9",
   "authorship": "Qwen3.5-35B-A3B revision 59d61f3ce65a6d9863b86d2e96597125219dc754 generated every skill body and social API reference. Host only framed fixed names and model descriptions as YAML. No previous skill, execution, score or failure analysis in author inputs. No assistant semantic editing.",
   "authoring_evidence": {
     "config": {
-      "path": "evidence/baseline/skill-domain-v3-qwen35-s0-20261026-03/config.json",
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-domain-v3-qwen35-s0-20261026-03/config.json",
       "sha256": "ed7de6354456105619e5d52fe15bed26098d96701bd8b56a292d59b031145d30"
     },
     "completion": {
-      "path": "evidence/baseline/skill-domain-v3-qwen35-s0-20261026-03/logs/state.json",
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-domain-v3-qwen35-s0-20261026-03/logs/state.json",
       "sha256": "94dc7ace0d6163c419dfa6724680c8a0620e45278c5727b1879cf82d919d33c1"
     },
     "body_preserved": true,

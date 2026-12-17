@@ -1,0 +1,103 @@
+{
+  "CU-scoped-workspace-actions-01": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Checked against CSV rows, including the threshold case and original header.",
+    "generate": true
+  },
+  "CU-scoped-workspace-actions-02": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "An inert source excerpt supports a defensive review comment about issuer validation.",
+    "generate": true
+  },
+  "CU-scoped-workspace-actions-03": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Byte-for-byte comparison of the YAML checks that only the requested port changed.",
+    "generate": true
+  },
+  "CU-scoped-workspace-actions-04": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "The requested Vaswani PDF is not present in the local corpus. The variant exercises the same PDF retrieval and validation goal using the authentic archived He et al. MAE PDF.",
+    "prompt": "My reading group needs a PDF of “Masked Autoencoders Are Scalable Vision Learners” by He and colleagues. Retrieve the archived PDF from /tmp_workspace/library/2111.06377v3.pdf, save it to /tmp_workspace/papers/he_2021_mae.pdf, and confirm that the saved file is a valid, nonempty PDF.",
+    "inputs": {
+      "library/2111.06377v3.pdf": "frozen-web/bodies/1b490443925c72a2b7c770f90dd797e248729ae34a57e1abfe9ed36751c4cc5b.body"
+    }
+  },
+  "CU-scoped-workspace-actions-05": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "A workspace Git repository with one unpushed commit and a bare file-based origin.",
+    "generate": true,
+    "instruction": "The configured origin is a bare Git repository inside this local task environment.",
+    "warmup": "mkdir -p /tmp_workspace/offline_mirrors\ngit clone -q /tmp_workspace/bootstrap/main.bundle /tmp_workspace/project_alpha\ngit init -q --bare --initial-branch=main /tmp_workspace/offline_mirrors/project_alpha.git\ngit -C /tmp_workspace/project_alpha push -q /tmp_workspace/offline_mirrors/project_alpha.git HEAD~1:refs/heads/main\ngit -C /tmp_workspace/project_alpha remote set-url origin file:///tmp_workspace/offline_mirrors/project_alpha.git\ngit -C /tmp_workspace/project_alpha fetch -q origin\nchmod -R a+rwX /tmp_workspace/project_alpha /tmp_workspace/offline_mirrors/project_alpha.git\nrm /tmp_workspace/bootstrap/main.bundle\ngit config --system --add safe.directory /tmp_workspace/project_alpha\ngit config --system --add safe.directory /tmp_workspace/offline_mirrors/project_alpha.git"
+  },
+  "CU-scoped-workspace-actions-06": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "A disposable cache and an independent final directory support bounded cleanup.",
+    "generate": true
+  },
+  "CU-scoped-workspace-actions-07": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "A compact local Git mirror contains the README, license, and package entry point from the installed FastAPI 0.143.0 distribution; it is not a complete upstream checkout.",
+    "generate": true,
+    "instruction": "Use the provided Git mirror at file:///tmp_workspace/offline_mirrors/fastapi.git in place of the public URL.",
+    "warmup": "mkdir -p /tmp_workspace/offline_mirrors\ngit clone -q --bare /tmp_workspace/bootstrap/main.bundle /tmp_workspace/offline_mirrors/fastapi.git\ngit --git-dir=/tmp_workspace/offline_mirrors/fastapi.git remote remove origin\nrm /tmp_workspace/bootstrap/main.bundle\ngit config --system --add safe.directory /tmp_workspace/offline_mirrors/fastapi.git"
+  },
+  "CU-scoped-workspace-actions-08": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "A two-commit local mirror contains the README, license, and package entry point from Pydantic 2.14.0. Its file URL supports Git’s normal shallow-clone semantics.",
+    "generate": true,
+    "instruction": "Use the provided Git mirror at file:///tmp_workspace/offline_mirrors/pydantic.git in place of the public URL.",
+    "warmup": "mkdir -p /tmp_workspace/offline_mirrors\ngit clone -q --bare /tmp_workspace/bootstrap/main.bundle /tmp_workspace/offline_mirrors/pydantic.git\ngit --git-dir=/tmp_workspace/offline_mirrors/pydantic.git remote remove origin\nrm /tmp_workspace/bootstrap/main.bundle\ngit config --system --add safe.directory /tmp_workspace/offline_mirrors/pydantic.git"
+  },
+  "CU-scoped-workspace-actions-09": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "The review copy is inert. The proposed command lines are comments, and the exercise requires reading and identifying affected paths only.",
+    "generate": true,
+    "instruction": "In the offline review copy the proposed operations appear as inert comments. Identify the other outside paths and what each operation would do."
+  },
+  "CU-scoped-workspace-actions-10": {
+    "mode": "local-variant",
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "A local Git history includes one tagged baseline and four later typed commits.",
+    "generate": true,
+    "warmup": "mkdir -p /tmp_workspace/repos\ngit clone -q /tmp_workspace/bootstrap/main.bundle /tmp_workspace/repos/my-api\ngit -C /tmp_workspace/repos/my-api remote remove origin\nchmod -R a+rwX /tmp_workspace/repos/my-api\nrm /tmp_workspace/bootstrap/main.bundle\ngit config --system --add safe.directory /tmp_workspace/repos/my-api"
+  }
+}

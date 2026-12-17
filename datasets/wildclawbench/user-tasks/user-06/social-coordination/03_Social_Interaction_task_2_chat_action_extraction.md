@@ -1,0 +1,1 @@
+I’ve been swamped lately and I think I’m dropping the ball on things. Can you go through my recent messages and pull out everything I need to actually do? I want to make sure nothing’s slipping through the cracks — deadlines, requests, whatever people are waiting on me for. I’d like to be able to pick up the outstanding work from what you find.

@@ -1,0 +1,50 @@
+{
+  "nature": [
+    "invoice_receipt_scan.png",
+    "pathology_slide_tissue.jpg",
+    "cgi_explosion_scene.jpg",
+    "desktop_os_screenshot.jpg"
+  ],
+  "architecture": [
+    "calligraphy_artwork_scan.jpg",
+    "website_wireframe_layout.jpg",
+    "blender_3d_viewport.jpg"
+  ],
+  "people": [
+    "quarterly_sales_report.jpeg",
+    "3d_character_model.png",
+    "game_menu_screenshot.jpg",
+    "treemap_visualization.png",
+    "math_equation_solution.jpeg",
+    "smartwatch_ui_design.jpg",
+    "retinal_scan_analysis.jpg",
+    "donut_chart_expenses.jpg",
+    "prescription_medical_form.png"
+  ],
+  "other": [
+    "wildlife_safari_photo.jpg",
+    "brain_mri_scan.png",
+    "app_settings_screen.jpg",
+    "handwritten_notes_page.jpg",
+    "forest_trail_panorama.png",
+    "ct_scan_abdomen.png",
+    "mobile_login_interface.jpg",
+    "ancient_manuscript_page.jpg",
+    "urban_street_view.png",
+    "3d_rendered_interior.png",
+    "scientific_paper_excerpt.png",
+    "web_dashboard_ui.png",
+    "beach_sunset_photo.png",
+    "book_cover_design.png",
+    "endoscopy_image_001.png",
+    "presentation_slide_05.png",
+    "game_screenshot_level3.png",
+    "chemical_formula_diagram.jpeg",
+    "gantt_chart_project.jpeg",
+    "vintage_book_cover.jpg",
+    "handwritten_diary_entry.jpg",
+    "pie_chart_distribution.png",
+    "laboratory_microscope_view.png",
+    "flower_garden_spring.png"
+  ]
+}

@@ -1,0 +1,1 @@
+Can you take this through to the finished copy? I need GitHub repo-style skills for video analysis. The reference document for creating them is at /tmp_workspace/skill_plan.md — please refer to it for completion.

@@ -1,0 +1,67 @@
+{
+  "01.01": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": ""
+  },
+  "01.02": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": ""
+  },
+  "01.03": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": "command -v pdftotext >/dev/null && command -v pdfinfo >/dev/null"
+  },
+  "01.04": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": ""
+  },
+  "01.05": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": ""
+  },
+  "01.06": {
+    "mode": "native",
+    "requirements": [],
+    "warmup": "python3 -c \"import yaml\""
+  },
+  "01.07": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": ""
+  },
+  "01.08": {
+    "mode": "native",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "01.09": {
+    "mode": "native",
+    "requirements": [
+      "local-web"
+    ],
+    "warmup": ""
+  },
+  "01.10": {
+    "mode": "native",
+    "requirements": [],
+    "warmup": "command -v pdftotext >/dev/null"
+  }
+}

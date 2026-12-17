@@ -1,0 +1,1 @@
+I found an e-book /tmp_workspace/chapter_0_introduction_linux_os.md for learning the Linux system, but I'm too lazy to read through its entire Chapter 0. Please read it for me and then summarize the content outline for me to /tmp_workspace/linux_summary.md. (The essential point is that the summary is written to that file.)

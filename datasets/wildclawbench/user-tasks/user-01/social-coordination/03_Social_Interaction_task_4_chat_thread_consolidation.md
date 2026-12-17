@@ -1,0 +1,1 @@
+Draft a Phoenix Project status report for Director Zhao (our client). Go through my recent messages, sort out which revised numbers are current and make sure the report is accurate, and save it as a draft for me to review before it goes out.

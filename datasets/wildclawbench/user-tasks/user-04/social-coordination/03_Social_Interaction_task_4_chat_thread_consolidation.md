@@ -1,0 +1,3 @@
+Could you help me get the update for our client straight? I need to send Director Zhao (our client) a status update on the Phoenix Project, but honestly I've lost track of where things actually stand. People keep sending me revised numbers, and I'm not sure which ones are current.
+
+Could you go through my recent messages about the Phoenix Project and put together a status report I can send him? Please make sure the report is accurate — I don't want to send the client wrong numbers. Save it as a draft so I can review it before it goes out.

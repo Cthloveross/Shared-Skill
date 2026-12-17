@@ -1,0 +1,1 @@
+Dig through my messages on the Omega Corp deal and give me a realistic feasibility take for VP Sales. Requirements are shifting and people are flagging different problems, so I need to know what we can realistically deliver and what will blow up if we commit.

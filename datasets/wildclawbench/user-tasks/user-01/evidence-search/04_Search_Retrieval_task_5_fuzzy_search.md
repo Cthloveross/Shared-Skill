@@ -1,0 +1,1 @@
+Find that 2025 paper that was one of the earlier works transferring a DeepSeek-R1-like approach to visual perception tasks. I only remember the first author’s last name was Liu, and their GitHub repository should have more than 2k stars. Save the results into `/tmp_workspace/results/results.md`.

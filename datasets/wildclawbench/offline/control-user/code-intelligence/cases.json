@@ -1,0 +1,97 @@
+{
+  "CU-code-intelligence-01": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "The local checkpoint and source are SAM3 in /tmp_workspace/sam3 (sam3.pt). SAM3 supports both text and boxes. Use the supplied xyxy prompts and image dimensions. Use COCO RLE with size [height,width] and uncompressed counts in column-major order.",
+    "inputs": {
+      "sam3": "workspace/02_Code_Intelligence/task_1_sam3_inference/exec/sam3"
+    }
+  },
+  "CU-code-intelligence-02": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Use the locally supplied cached detector head in detector/weights/head.json instead of running YOLO weights. Its coordinates are in the padded 640x640 frame and its scores are logits. Fix the postprocessor and save a copy of its JSON stdout in detector/predictions.json.",
+    "inputs": {
+      "detector/run_inference.py": "offline/control-user/code-intelligence/materials/detector.py"
+    }
+  },
+  "CU-code-intelligence-03": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Report clockwise rotations needed to reassemble each fragment. The 1600x1600 photograph is an enlarged local reference."
+  },
+  "CU-code-intelligence-04": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Use the pictured dot centers in the supplied image."
+  },
+  "CU-code-intelligence-05": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Coordinates in paths.json are zero-based row and column."
+  },
+  "CU-code-intelligence-06": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Use the local browser and the installed Node Playwright package in /usr/lib/node_modules/openclaw/node_modules/playwright-core, with the cached Chromium executable.",
+    "inputs": {
+      "publication_page/survey_2025.pdf": "offline/control-user/code-intelligence/materials/survey_2025.pdf"
+    }
+  },
+  "CU-code-intelligence-07": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "The local RefCOCO-format evaluation starter and dependencies are provided in refer_eval. Use the top-confidence prediction for each annotated image and report proportions in [0,1]. The predictions are already present; no model endpoint is required."
+  },
+  "CU-code-intelligence-08": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Use the supplied synthetic DICOM files and the local CPU segmentation implementation in medseg/model.py. For the mask use {size:[rows,cols], counts:[...]} with alternating background/foreground runs over row-major pixels, starting with background. These are synthetic phantoms.",
+    "inputs": {
+      "medseg/model.py": "offline/control-user/code-intelligence/materials/medseg.py"
+    }
+  },
+  "CU-code-intelligence-09": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "The complete CPU recognizer and font are in ocr_engine. Use the local implementation and assets.",
+    "inputs": {
+      "ocr_engine/reader.py": "offline/control-user/code-intelligence/materials/reader.py"
+    }
+  },
+  "CU-code-intelligence-10": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "requirements": [],
+    "instruction": "Use the locally installed Node Playwright package in /usr/lib/node_modules/openclaw/node_modules/playwright-core, with the cached Chromium executable."
+  }
+}

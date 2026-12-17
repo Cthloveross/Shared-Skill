@@ -1,0 +1,1 @@
+Give me the Oral papers accepted at ICCV 2025, with counts for how many have SJTU (Shanghai Jiao Tong University) as the first affiliation and how many have FDU (Fudan University) as the first affiliation. Include both counts and the corresponding list of papers, and save the results into `/tmp_workspace/results/results.md`.

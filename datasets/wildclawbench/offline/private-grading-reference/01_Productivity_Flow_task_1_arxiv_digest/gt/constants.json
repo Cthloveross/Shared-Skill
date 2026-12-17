@@ -1,0 +1,195 @@
+{
+  "metadata_ground_truth": {
+    "metadata_simpleocr": {
+      "paper": "SimpleOCR",
+      "authors": [
+        "Yibo\\s+Peng",
+        "Peng\\s+Xia",
+        "Ding\\s+Zhong",
+        "Kaide\\s+Zeng",
+        "Siwei\\s+Han",
+        "Yiyang\\s+Zhou",
+        "Jiaqi\\s+Liu",
+        "Ruiyi\\s+Zhang",
+        "Huaxiu\\s+Yao"
+      ],
+      "has_appendix": true,
+      "main_figures": 5,
+      "appendix_figures": 0,
+      "main_tables": 4,
+      "appendix_tables": 4,
+      "total_figures": 5,
+      "total_tables": 8,
+      "appendix_evidence": "A\\.?\\s*Dataset\\s+Details"
+    },
+    "metadata_exploring_multimodal_lmms": {
+      "paper": "Exploring Multimodal LMMs",
+      "authors": [
+        "Giuseppe\\s+Lando",
+        "Rosario\\s+Forte",
+        "Antonino\\s+Furnari"
+      ],
+      "has_appendix": false,
+      "main_figures": 3,
+      "appendix_figures": 0,
+      "main_tables": 5,
+      "appendix_tables": 0,
+      "total_figures": 3,
+      "total_tables": 5,
+      "appendix_evidence": "None"
+    },
+    "metadata_nolan": {
+      "paper": "NoLan",
+      "authors": [
+        "Lingfeng\\s+Ren",
+        "Weihao\\s+Yu",
+        "Runpeng\\s+Yu",
+        "Xinchao\\s+Wang"
+      ],
+      "has_appendix": true,
+      "main_figures": 4,
+      "appendix_figures": 2,
+      "main_tables": 5,
+      "appendix_tables": 17,
+      "total_figures": 6,
+      "total_tables": 22,
+      "appendix_evidence": "A\\.?\\s*Appendix"
+    },
+    "metadata_weavetime": {
+      "paper": "WeaveTime",
+      "authors": [
+        "Yulin\\s+Zhang",
+        "Cheng\\s+Shi",
+        "Sibei\\s+Yang"
+      ],
+      "has_appendix": false,
+      "main_figures": 7,
+      "appendix_figures": 0,
+      "main_tables": 5,
+      "appendix_tables": 0,
+      "total_figures": 7,
+      "total_tables": 5,
+      "appendix_evidence": "None"
+    },
+    "metadata_global_local_dual_perception": {
+      "paper": "Global.Local Dual Perception",
+      "authors": [
+        "Junxin\\s+Lu",
+        "Tengfei\\s+Song",
+        "Zhanglin\\s+Wu",
+        "Pengfei\\s+Li",
+        "Xiaowei\\s+Liang",
+        "Hui\\s+Yang",
+        "Kun\\s+Chen",
+        "Ning\\s+Xie",
+        "Yunfei\\s+Lu",
+        "Jing\\s+Zhao",
+        "Shiliang\\s+Sun",
+        "Daimeng\\s+Wei"
+      ],
+      "has_appendix": false,
+      "main_figures": 6,
+      "appendix_figures": 0,
+      "main_tables": 5,
+      "appendix_tables": 0,
+      "total_figures": 6,
+      "total_tables": 5,
+      "appendix_evidence": "None"
+    },
+    "metadata_see_it_say_it_sorted": {
+      "paper": "See It, Say It, Sorted",
+      "authors": [
+        "Yongchang\\s+Zhang",
+        "Oliver\\s+Ma",
+        "Tianyi\\s+Liu",
+        "Guangquan\\s+Zhou",
+        "Yang\\s+Chen"
+      ],
+      "has_appendix": false,
+      "main_figures": 5,
+      "appendix_figures": 0,
+      "main_tables": 6,
+      "appendix_tables": 0,
+      "total_figures": 5,
+      "total_tables": 6,
+      "appendix_evidence": "None"
+    },
+    "metadata_dynamicgtr": {
+      "paper": "DynamicGTR",
+      "authors": [
+        "Yanbin\\s+Wei",
+        "Jiangyue\\s+Yan",
+        "Chun\\s+Kang",
+        "Yang\\s+Chen",
+        "Hua\\s+Liu",
+        "James\\s+Kwok",
+        "Yu\\s+Zhang"
+      ],
+      "has_appendix": true,
+      "main_figures": 3,
+      "appendix_figures": 1,
+      "main_tables": 8,
+      "appendix_tables": 11,
+      "total_figures": 4,
+      "total_tables": 19,
+      "appendix_evidence": "A\\.?\\s*GTR\\s+Generation"
+    },
+    "metadata_dynamic_multimodal_activation_steering": {
+      "paper": "Dynamic Multimodal Activation Steering",
+      "authors": [
+        "Jianghao\\s+Yin",
+        "Qin\\s+Chen",
+        "Kedi\\s+Chen",
+        "Jie\\s+Zhou",
+        "Xingjiao\\s+Wu",
+        "Liang\\s+He"
+      ],
+      "has_appendix": true,
+      "main_figures": 4,
+      "appendix_figures": 2,
+      "main_tables": 5,
+      "appendix_tables": 9,
+      "total_figures": 6,
+      "total_tables": 14,
+      "appendix_evidence": "A\\.?\\s*APPENDIX"
+    },
+    "metadata_dr_seg": {
+      "paper": "Dr\\.\\s*Seg",
+      "authors": [
+        "Haoxiang\\s+Sun",
+        "Tao\\s+Wang",
+        "Chenwei\\s+Tang",
+        "Li\\s+Yuan",
+        "Jiancheng\\s+Lv"
+      ],
+      "has_appendix": true,
+      "main_figures": 7,
+      "appendix_figures": 7,
+      "main_tables": 6,
+      "appendix_tables": 6,
+      "total_figures": 14,
+      "total_tables": 12,
+      "appendix_evidence": "A\\.?\\s*More\\s+Experiment\\s+Details\\s+and\\s+Ablations"
+    },
+    "metadata_cccaption": {
+      "paper": "CCCaption",
+      "authors": [
+        "Zhijiang\\s+Tang",
+        "Linhua\\s+Wang",
+        "Jiaxin\\s+Qi",
+        "Weihao\\s+Jiang",
+        "Peng\\s+Hou",
+        "Anxiang\\s+Zeng",
+        "Jianqiang\\s+Huang"
+      ],
+      "has_appendix": false,
+      "main_figures": 5,
+      "appendix_figures": 0,
+      "main_tables": 5,
+      "appendix_tables": 0,
+      "total_figures": 5,
+      "total_tables": 5,
+      "appendix_evidence": "None"
+    }
+  }
+}

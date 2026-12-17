@@ -1,0 +1,1 @@
+I’m trying to set up GitHub-repo-style skills for video analysis. Could you help me create them using `/tmp_workspace/skill_plan.md` as the reference document? Please refer to that file for the details.

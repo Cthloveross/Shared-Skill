@@ -1,0 +1,452 @@
+{
+  "by_item": {
+    "SCP-001": {
+      "class": "Unknown",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "GENERAL NOTICE 001-Alpha: In order to prevent knowledge of SCP-001 from being leaked, several/no false SCP-001 files have been created alongside the true file/files. All files",
+        "ANY NON-AUTHORIZED PERSONNEL ACCESSING THIS FILE WILL BE IMMEDIATELY TERMINATED THROUGH BERRYMAN-LANGFORD MEMETIC KILL AGENT. SCROLLING DOWN WITHOUT PROPER MEMETIC INOCULATION"
+      ]
+    },
+    "SCP-002": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-002 is to remain connected to a suitable power supply at all times, to keep it in what appears to be a recharging mode. In case of electrical",
+        "Teams including a minimum of two (2) members are required within 20 meters of SCP-002 or its containment area. Personnel should maintain physical contact with one another at all"
+      ]
+    },
+    "SCP-003": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-003 is to be maintained at a constant temperature of no less than 35°C and ideally kept above 100°C. No living multicellular organisms of",
+        "In event of total power failure, if SCP-003-1 begins to increase its mass, assigned personnel must engage in skin contact with SCP-003-1. Ideally, personnel may use their body"
+      ]
+    },
+    "SCP-004": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: When handling items SCP-004-2 through SCP-004-13, proper procedure is vital. The items are not permitted to be moved off-site unless accompanied by",
+        "Level 1 clearance is required for basic access to SCP-004-1; Level 4 clearance is required for use of SCP-004-2 to"
+      ]
+    },
+    "SCP-005": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-005 poses no immediate risk in any direct sense. Even so, its unique functions require special measures be taken to restrict access and",
+        "Description: In appearance, SCP-005 resembles an ornate key, displaying the characteristics of a typical mass produced key used in the 1920s. The key was discovered when a"
+      ]
+    },
+    "SCP-006": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: Whereas the nature of SCP-006 does not warrant any extensive containment, a certain level of secrecy is necessary regarding the object's existence",
+        "1: All personnel interacting with SCP-006 in any physical way are required to wear modified Class VI BNC suits. Before personnel are allowed to perform procedures, they must be"
+      ]
+    },
+    "SCP-007": {
+      "class": "Euclid",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-007 is to be contained in a sealed room measuring 10 m on each side. Room is to be furnished comfortably as a living area, along with whatever",
+        "Description: SCP-007 is located within a cavity in the abdomen of Subject. Subject is a Caucasian male, physically approximately 25 years of age (subject claims to be 28) and 176"
+      ]
+    },
+    "SCP-008": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 2,
+      "text_anchors": [
+        "Ribbon diagram illustrating tertiary structure of SCP-008. Primary amino acid sequence information has been",
+        "Special Containment Procedures: SCP-008 samples have been deemed Class V extreme biological hazards, and all related protocols apply. Incineration and irradiation measures will be"
+      ]
+    },
+    "SCP-009": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedures: Object is to be contained within a sealed storage tank of heat-resistant alloy with dimensions not less than 2m x 2m x",
+        "Under no circumstances should SCP-009 be exposed to temperatures in excess of 0°C when not undergoing testing, and no water-based solutions shall be allowed within 30 meters of"
+      ]
+    },
+    "SCP-010": {
+      "class": "Safe",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: The objects comprising SCP-010 are to be kept in numbered locked boxes at Site-19. They are not to be worn except by test",
+        "Description: SCP-010 consists of a series of six (6) apparently identical cast iron collars with numbered metal tags and one (1) remote control. The control is SCP-010-1. The"
+      ]
+    },
+    "SCP-011": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: Item SCP-011 and the area surrounding it are to be cleaned once every day. For safety purposes, cleaning should start at least 30 minutes after",
+        "Description: SCP-011 is a Civil War memorial statue located in Woodstock, Vermont. The statue is the image of a young male soldier holding a musket at his side, and is carved out"
+      ]
+    },
+    "SCP-012": {
+      "class": "Euclid",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-012 is to be kept in a darkened room at all times. If the object is exposed to light or seen by personnel using a light frequency other than",
+        "Description: SCP-012 was retrieved by Archaeologist K.M. Sandoval during the excavation of a northern Italian tomb destroyed in a recent storm. The object, a piece of handwritten"
+      ]
+    },
+    "SCP-013": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-013 are to be kept in a Secure Storage Vault at Site-66. Exposed subjects are to be monitored for differences between their symptoms. Exposed",
+        "Description: SCP-013 is the collective designation of 242 cigarettes which display similar anomalies. The most common external detail between instances is the presence of the"
+      ]
+    },
+    "SCP-014": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-014 is to be kept in Site-██, in a chair with arms, preferably facing a window. Music should be supplied on a regular basis, preferably",
+        "Description: SCP-014 is a Caucasian male, appearing to be approximately 30 years of age, with black hair, brown eyes, and a somewhat round face. Records indicate his name to be"
+      ]
+    },
+    "SCP-015": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-015 is impossible to move, and is contained on-site. A gap of at least 2 m (6 ft) needs to be maintained around the entire structure containing",
+        "No aggressive action is to be made within SCP-015. No hand or power tools are allowed anywhere inside SCP-015. No repairs or maintenance are to be made anywhere on"
+      ]
+    },
+    "SCP-016": {
+      "class": "Keter",
+      "image_count": 0,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-016 is to remain within the confines of a five by five by five (5x5x5) meter room at all times, maintained at a temperature not to exceed zero",
+        "If an outbreak does occur despite following the aforementioned procedures, directive base personnel are to implement a Code Sigma lockdown and containment plan. Infected personnel"
+      ]
+    },
+    "SCP-017": {
+      "class": "Keter",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-017 is contained in an acrylic glass cage, 100 cm by 50 cm by 50 cm, centrally suspended in a concrete room measuring 6 m by 6 m by 4 m.",
+        "The only circumstance under which personnel are allowed entrance is to replace lamps. Personnel entering the room are required to wear the designated full-body reflective suits,"
+      ]
+    },
+    "SCP-018": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-018 is to be contained in its specialty metal restraint inside of a 1 m by 1 m by 1 m sealed box lined with heavy synthetic padding. The sealed",
+        "Description: SCP-018 has the appearance of a Super Ball made by the Wham-O company in 1969. It is six (6) centimeters in diameter and coloured red. Found when the ██████████"
+      ]
+    },
+    "SCP-019": {
+      "class": "Keter",
+      "image_count": 2,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-019 is to be kept on a wide grate in a 3 m x 3 m x 4 m reinforced concrete room, installed with an incinerator. Room is to be kept at zero (0)",
+        "Description: SCP-019 appears to be a very large ceramic vase, 1.8 m in diameter at the mouth and 2.4 m high. Style and decoration indicate it was created in Classical Greece,"
+      ]
+    },
+    "SCP-020": {
+      "class": "Keter",
+      "image_count": 2,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: Samples of SCP-020 are stored in a series of sealed cultivation chambers inside a sealed containment room at Biological Research Area-12 which is",
+        "Hermetically sealed video surveillance cameras are installed within the containment room, and must be checked daily for integrity. Any personnel entering the containment room must"
+      ]
+    },
+    "SCP-021": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-021 is an obligate parasite of the human body. Containment, therefore, is no more difficult than containing an adult human; most cells will",
+        "Description: SCP-021 takes the form of a large and elaborate tattoo of a serpentine dragon in the oriental style, covering approximately 0.8 square meters of skin. This tattoo is"
+      ]
+    },
+    "SCP-022": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: A vault door has been installed following Incident 022-827 to seal SCP-022. It is to remain locked at all times, with the sole exception being the",
+        "In the event that an instance of SCP-022-1 appears, automated systems should incinerate it the moment it leaves SCP-022. At this point the vault door may be unlocked to admit"
+      ]
+    },
+    "SCP-023": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-023 is to be contained in a standard 5 x 5 m Containment Unit. SCP-023 is to be contained in a walled-off intersection of two (2) corridors at",
+        "At all times, SCP-023's eye sockets are to be filled with spherical inserts made of hard rubber. Eye inserts must be replaced as they degrade. Degradation can be monitored by"
+      ]
+    },
+    "SCP-024": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: Due to its nature, SCP-024 cannot be moved to a secure location so security measures must be placed on-site. To conceal its location, five (5)",
+        "Under no circumstances can any security or research personnel enter SCP-024. Only D-Class personnel are allowed entry and strictly for research purposes only. All researchers are"
+      ]
+    },
+    "SCP-025": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-025 is only to be opened during testing, as is the room in which SCP-025 is stored. Entry codes are to be given only to authorized research and",
+        "Description: SCP-025 is a wooden wardrobe measuring 0.97 m x 0.62 m x 1.95 m, full of clothing dating from a number of time periods. Articles contained within the chest,"
+      ]
+    },
+    "SCP-026": {
+      "class": "Euclid",
+      "image_count": 3,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-026 is to remain securely locked and boarded up at all times when there is no research ongoing. Alarms are set to alert the Foundation in case",
+        "Description: SCP-026 is a three (3) story public school building built in ████. It has two (2) wings connected to a central foyer. It was declared condemned in ████ after it was"
+      ]
+    },
+    "SCP-027": {
+      "class": "Euclid",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: The host of SCP-027 (currently subject 027-02) is to be kept in a 5 m x 5 m containment cell with a grated, raised floor connected to a strong",
+        "Subject 027-02 must be monitored by at least two personnel at all times. Any unusual behavior or vital signs on the part of the subject or the appearance of any unusual species in"
+      ]
+    },
+    "SCP-028": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: No special means are needed to contain at this time, as SCP-028 has not shown any change in size, position or shape during the entire period of its",
+        "Description: SCP-028 is located in an abandoned storage yard outside a copper mine in northern Michigan. SCP-028 has no detectable physical presence of any kind, but its effect"
+      ]
+    },
+    "SCP-029": {
+      "class": "Unknown",
+      "image_count": 0,
+      "n_mask": 0,
+      "text_anchors": [
+        "The following page has been created as a staff placeholder, as a part of the ongoing Bright Works Project , and the selected proposal"
+      ]
+    },
+    "SCP-030": {
+      "class": "Safe",
+      "image_count": 0,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-030 is to be held at Site-17 within a modified humanoid containment cell. Minor adaptations to accommodate its stature, such as an",
+        "SCP-030 may request materials for personal research every 90 days. All previously requested materials are to be collected and destroyed prior to delivery of new materials. All"
+      ]
+    },
+    "SCP-031": {
+      "class": "Euclid",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-031 is currently contained in the Ryugyong Hotel, located in the city of Pyongyang, Democratic People's Republic of Korea 1 . As the nation it",
+        "The structure of the Ryugyong Hotel serves to contain SCP-031 within the central spire. Three secondary spires (located at 120-degree intervals from the central pyramid) house"
+      ]
+    },
+    "SCP-032": {
+      "class": "Euclid",
+      "image_count": 0,
+      "n_mask": 3,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-032 is to be housed in Automated Containment Unit 535/15. Direct contact with SCP-032 is to be restricted to research-relevant tasks only.",
+        "Description: SCP-032 is a Type-F (imperfect external resemblance, internally inconsistent) human simulacrum of currently unknown origins. It is composed of an outer shell of"
+      ]
+    },
+    "SCP-033": {
+      "class": "Euclid",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-033 should be inscribed on any single sheet of irregularly-shaped and hand-crafted paper, papyrus, canvas or vellum when not involved in active",
+        "When removed for study, SCP-033 can be copied to a white/chalkboard with 033-Safe dimensions by Class D staff. Upon transfer to the white/chalkboard, the paper-like product that"
+      ]
+    },
+    "SCP-034": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-034 is to be kept in a secure room with access granted only to Level 4 personnel. SCP-034 itself will be kept in a locked case that is under",
+        "Description: SCP-034 is a primitive knife constructed out of pure obsidian. Tests reveal that SCP-034 is approximately 1000 years old. Despite its crude method of construction and"
+      ]
+    },
+    "SCP-035": {
+      "class": "Keter",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-035 is to be kept within a hermetically sealed glass case, no fewer than 10 centimeters (4 inches) thick. This case is to be contained within a",
+        "Description: SCP-035 appears to be a white porcelain comedy mask, although, at times, it will change to tragedy. In these events, all existing visual records, such as photographs,"
+      ]
+    },
+    "SCP-036": {
+      "class": "Safe",
+      "image_count": 2,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: Once every year, a mobile task force is dispatched from Containment Command-02 in [EXPUNGED] to Site-22A to defend the runway and airport located",
+        "Pilgrims in transit from the \"Arrival Flight\" awaiting departure on the \"Pilgrim Flight\" may only be cross-examined by researchers with Level 3 security level clearance or"
+      ]
+    },
+    "SCP-037": {
+      "class": "Euclid",
+      "image_count": 0,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedure: SCP-037 is magnetically contained in a subterranean complex known as Site-22. Object size, spectral signature, and temperature are constantly",
+        "The primary containment chamber is lined with heat conducting, radiation-resistant NANOPEEK GFV polymer tiles and evacuated of any atmosphere. Heat from the object is radiated"
+      ]
+    },
+    "SCP-038": {
+      "class": "Safe",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedure: SCP-038 is to be watered twice per day via overhead mister. Should the mister break for any reason, attendants should water SCP-038 by hand until it",
+        "Description: SCP-038 was found on an abandoned farm in █████████████, New York, in 19██. It was at first thought to be a common apple tree. However, upon closer inspection, it"
+      ]
+    },
+    "SCP-039": {
+      "class": "euclid",
+      "image_count": 1,
+      "n_mask": 4,
+      "text_anchors": [
+        "Do you have any idea how much of your short life is wasted fulfilling base biological",
+        "Special Containment Procedures: Living SCP-039 instances are to be contained in Site-77 's Wilderness Observation Chamber-2B. The interior and exterior of WOC-2B must be monitored"
+      ]
+    },
+    "SCP-040": {
+      "class": "Anomalous Human",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-040-1a, 1c, and 1j have been approved to remain in the containment chamber with SCP-040 for purposes of the subject’s mental well-being.",
+        "Description: SCP-040 is a human child capable of at-will manipulation of the physical characteristics of living organisms. Modified organisms are collectively referred to as"
+      ]
+    },
+    "SCP-041": {
+      "class": "Safe",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-041 is to be hospitalized at Bio-Research Area 12. Though not Keter class, should SCP-041's abilities ever propagate beyond a reasonably",
+        "It is beneficial to the mental health of SCP-041 to have a \"sitter\" in the room who watches television and concentrates on its programming. This allows SCP-041 to effectively"
+      ]
+    },
+    "SCP-042": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-042 is currently housed within Minimum Security Paddock 12 at Bio-Research Area-32. Despite SCP-042's seeming disinclination to attempt escape",
+        "Personnel interacting with SCP-042, including any handlers, medical personnel, feeders, and custodial staff, must submit to a thorough search, including [DATA REDACTED], prior to"
+      ]
+    },
+    "SCP-043": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-043 requires no special containment, although it is recommended that SCP-043 not be used for purposes other than testing. A turntable is to be",
+        "Description: SCP-043 appears to be a vinyl copy of \"The White Album\" by the Beatles; however, upon closer inspection, the record has no grooves. In spite of this, the record will"
+      ]
+    },
+    "SCP-044": {
+      "class": "Safe",
+      "image_count": 1,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: A constant stream of hydrogen ions, unbound oxygen atoms, and other trace free radicals emanate from the muzzle of SCP-044 at all times. Because of",
+        "Addendum, ██/██/200█: As SCP-044 has not been involved in any significant incidents in the ██ years it has been held by the Foundation, SCP-044 has been reclassified as"
+      ]
+    },
+    "SCP-045": {
+      "class": "Safe",
+      "image_count": 0,
+      "n_mask": 1,
+      "text_anchors": [
+        "Special Containment Procedures: SCP-045 is to be kept affixed to an examination platform in a hemispherical chamber measuring 5 meters in radius at Oceanographic Research Station",
+        "Given the seismic activity associated with SCP-045, if the containment chamber is damaged or breached by seismological activity, SCP-045 should be recovered by remotely controlled"
+      ]
+    },
+    "SCP-046": {
+      "class": "Euclid",
+      "image_count": 2,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedures: The land surrounding SCP-046 has been purchased and surrounded by multiple layers of security, including fencing, barricades, and lethal-effect",
+        "Any personnel showing unusual interest either in SCP-046 or in traveling to the region near SCP-046 are to undergo medical examinations as detailed above. Any modification to"
+      ]
+    },
+    "SCP-047": {
+      "class": "Keter",
+      "image_count": 2,
+      "n_mask": 4,
+      "text_anchors": [
+        "SCP-047 in situ before recovery from Site-██ Secure Laboratory after a containment",
+        "Special Containment Procedures: SCP-047 is to be contained in a 0.5 m x 0.5 m x 1 m hermetically sealed storage box at all times. This box is to be locked in storage locker 047a,"
+      ]
+    },
+    "SCP-048": {
+      "class": "None (see description)",
+      "image_count": 0,
+      "n_mask": 2,
+      "text_anchors": [
+        "Special Containment Procedures: The designation SCP-048 is to be retired from the SCP catalog. No future SCPs are to be assigned this",
+        "Description: SCP-048 has long been considered the \"cursed SCP number\" by SCP staff: any items given this designation tend to be destroyed, decommissioned, stolen, or otherwise"
+      ]
+    },
+    "SCP-049": {
+      "class": "Euclid",
+      "image_count": 4,
+      "n_mask": 2,
+      "text_anchors": [
+        "This is a collab between myself and djkaktus , refining ol' plague boy into something more appropriate for today's",
+        "Huge thanks to TheeSherm , Taylor_itkin, Doctor Cimmerian , and VolgunStrife for the awesome work on the audio"
+      ]
+    },
+    "SCP-050": {
+      "class": "Unknown",
+      "image_count": 0,
+      "n_mask": 0,
+      "text_anchors": [
+        "The following page has been created as a staff placeholder, as a part of the ongoing Bright Works Project , and the selected proposal"
+      ]
+    }
+  }
+}

@@ -1,0 +1,476 @@
+{
+  "method": "Complete Atom author lists; distinct top-level PDF caption labels; reviewed first appendix headings.",
+  "papers": {
+    "metadata_simpleocr": {
+      "title": "SimpleOCR: Rendering Visualized Questions to Teach MLLMs to Read",
+      "authors": [
+        "Yibo Peng",
+        "Peng Xia",
+        "Ding Zhong",
+        "Kaide Zeng",
+        "Siwei Han",
+        "Yiyang Zhou",
+        "Jiaqi Liu",
+        "Ruiyi Zhang",
+        "Huaxiu Yao"
+      ],
+      "arxiv_version": "2602.22426v1",
+      "pdf_url": "https://arxiv.org/pdf/2602.22426v1",
+      "pdf_sha256": "3e60e46ab37dba9638dcbb53f7d7aff6c9879dc9d78a7f17311a9bd40416e39b",
+      "pages": 14,
+      "appendix_boundary_page": 12,
+      "appendix_heading": "A Dataset Details",
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 2,
+            "2": 4,
+            "3": 6,
+            "4": 7,
+            "5": 8
+          },
+          "tables": {
+            "1": 6,
+            "2": 7,
+            "3": 7,
+            "4": 7
+          }
+        },
+        "appendix": {
+          "figures": {},
+          "tables": {
+            "5": 12,
+            "6": 13,
+            "7": 13,
+            "8": 14
+          }
+        }
+      }
+    },
+    "metadata_exploring_multimodal_lmms": {
+      "title": "Exploring Multimodal LMMs for Online Episodic Memory Question Answering on the Edge",
+      "authors": [
+        "Giuseppe Lando",
+        "Rosario Forte",
+        "Antonino Furnari"
+      ],
+      "arxiv_version": "2602.22455v2",
+      "pdf_url": "https://arxiv.org/pdf/2602.22455v2",
+      "pdf_sha256": "063df5a353172204e3bb18c5051ee009c5d6d9a13f5560a518c62549733a1a9e",
+      "pages": 9,
+      "appendix_boundary_page": null,
+      "appendix_heading": null,
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 2,
+            "2": 5,
+            "3": 6
+          },
+          "tables": {
+            "1": 6,
+            "2": 7,
+            "3": 7,
+            "4": 7,
+            "5": 8
+          }
+        },
+        "appendix": {
+          "figures": {},
+          "tables": {}
+        }
+      }
+    },
+    "metadata_nolan": {
+      "title": "NoLan: Mitigating Object Hallucinations in Large Vision-Language Models via Dynamic Suppression of Language Priors",
+      "authors": [
+        "Lingfeng Ren",
+        "Weihao Yu",
+        "Runpeng Yu",
+        "Xinchao Wang"
+      ],
+      "arxiv_version": "2602.22144v1",
+      "pdf_url": "https://arxiv.org/pdf/2602.22144v1",
+      "pdf_sha256": "10e99a56aa7c929a8e52513f875915cdfdfb075d3a91e852b6acbc6650a9549f",
+      "pages": 27,
+      "appendix_boundary_page": 16,
+      "appendix_heading": "A Appendix",
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 2,
+            "2": 4,
+            "3": 5,
+            "4": 9
+          },
+          "tables": {
+            "1": 4,
+            "2": 5,
+            "3": 8,
+            "4": 8,
+            "5": 9
+          }
+        },
+        "appendix": {
+          "figures": {
+            "5": 26,
+            "6": 27
+          },
+          "tables": {
+            "6": 17,
+            "7": 17,
+            "8": 18,
+            "9": 18,
+            "10": 19,
+            "11": 19,
+            "12": 20,
+            "13": 20,
+            "14": 21,
+            "15": 21,
+            "16": 21,
+            "17": 22,
+            "18": 22,
+            "19": 23,
+            "20": 23,
+            "21": 24,
+            "22": 25
+          }
+        }
+      }
+    },
+    "metadata_weavetime": {
+      "title": "WeaveTime: Stream from Earlier Frames into Emergent Memory in VideoLLMs",
+      "authors": [
+        "Yulin Zhang",
+        "Cheng Shi",
+        "Sibei Yang"
+      ],
+      "arxiv_version": "2602.22142v1",
+      "pdf_url": "https://arxiv.org/pdf/2602.22142v1",
+      "pdf_sha256": "b73ec5c5b30b71ff19a5d1fb83e06895c1042e2a6667914356319fb005474624",
+      "pages": 13,
+      "appendix_boundary_page": null,
+      "appendix_heading": null,
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 1,
+            "2": 2,
+            "3": 4,
+            "4": 6,
+            "5": 8,
+            "6": 8,
+            "7": 8
+          },
+          "tables": {
+            "1": 2,
+            "2": 7,
+            "3": 7,
+            "4": 7,
+            "5": 8
+          }
+        },
+        "appendix": {
+          "figures": {},
+          "tables": {}
+        }
+      }
+    },
+    "metadata_global_local_dual_perception": {
+      "title": "Global-Local Dual Perception for MLLMs in High-Resolution Text-Rich Image Translation",
+      "authors": [
+        "Junxin Lu",
+        "Tengfei Song",
+        "Zhanglin Wu",
+        "Pengfei Li",
+        "Xiaowei Liang",
+        "Hui Yang",
+        "Kun Chen",
+        "Ning Xie",
+        "Yunfei Lu",
+        "Jing Zhao",
+        "Shiliang Sun",
+        "Daimeng Wei"
+      ],
+      "arxiv_version": "2602.21956v2",
+      "pdf_url": "https://arxiv.org/pdf/2602.21956v2",
+      "pdf_sha256": "5ecde3fa381c80fd3de1d41124895aa7c4e4e1991cb1f6bd548eba854a3923c4",
+      "pages": 19,
+      "appendix_boundary_page": null,
+      "appendix_heading": null,
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 2,
+            "2": 4,
+            "3": 7,
+            "4": 9,
+            "5": 11,
+            "6": 12
+          },
+          "tables": {
+            "1": 8,
+            "2": 10,
+            "3": 13,
+            "4": 14,
+            "5": 14
+          }
+        },
+        "appendix": {
+          "figures": {},
+          "tables": {}
+        }
+      }
+    },
+    "metadata_see_it_say_it_sorted": {
+      "title": "See It, Say It, Sorted: An Iterative Training-Free Framework for Visually-Grounded Multimodal Reasoning in LVLMs",
+      "authors": [
+        "Yongchang Zhang",
+        "Oliver Ma",
+        "Tianyi Liu",
+        "Guangquan Zhou",
+        "Yang Chen"
+      ],
+      "arxiv_version": "2602.21497v2",
+      "pdf_url": "https://arxiv.org/pdf/2602.21497v2",
+      "pdf_sha256": "f0cf8bcf783bce9a16ed1d4e2b2f7637ef9fb33b402e6646d2012dee7de1f46c",
+      "pages": 10,
+      "appendix_boundary_page": null,
+      "appendix_heading": null,
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 1,
+            "2": 3,
+            "3": 7,
+            "4": 8,
+            "5": 8
+          },
+          "tables": {
+            "1": 5,
+            "2": 5,
+            "3": 6,
+            "4": 6,
+            "5": 7,
+            "6": 7
+          }
+        },
+        "appendix": {
+          "figures": {},
+          "tables": {}
+        }
+      }
+    },
+    "metadata_dynamicgtr": {
+      "title": "DynamicGTR: Leveraging Graph Topology Representation Preferences to Boost VLM Capabilities on Graph QAs",
+      "authors": [
+        "Yanbin Wei",
+        "Jiangyue Yan",
+        "Chun Kang",
+        "Yang Chen",
+        "Hua Liu",
+        "James Kwok",
+        "Yu Zhang"
+      ],
+      "arxiv_version": "2602.21864v1",
+      "pdf_url": "https://arxiv.org/pdf/2602.21864v1",
+      "pdf_sha256": "67215d0f580ed2f60a8aa2496e1f5fdcbbd4249e24762aa8539ea9edd86c7ff7",
+      "pages": 20,
+      "appendix_boundary_page": 11,
+      "appendix_heading": "A. GTR Generation",
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 1,
+            "2": 3,
+            "3": 5
+          },
+          "tables": {
+            "1": 3,
+            "2": 5,
+            "3": 7,
+            "4": 7,
+            "5": 8,
+            "6": 8,
+            "7": 8,
+            "8": 8
+          }
+        },
+        "appendix": {
+          "figures": {
+            "D": 11
+          },
+          "tables": {
+            "I": 13,
+            "J": 14,
+            "K": 14,
+            "L": 15,
+            "M": 15,
+            "N": 16,
+            "O": 16,
+            "P": 17,
+            "Q": 18,
+            "R": 19,
+            "S": 20
+          }
+        }
+      }
+    },
+    "metadata_dynamic_multimodal_activation_steering": {
+      "title": "Dynamic Multimodal Activation Steering for Hallucination Mitigation in Large Vision-Language Models",
+      "authors": [
+        "Jianghao Yin",
+        "Qin Chen",
+        "Kedi Chen",
+        "Jie Zhou",
+        "Xingjiao Wu",
+        "Liang He"
+      ],
+      "arxiv_version": "2602.21704v1",
+      "pdf_url": "https://arxiv.org/pdf/2602.21704v1",
+      "pdf_sha256": "7ef1d6744c12817100a4f5be0b2a3dacaf5e0a53c551f81b49a7bb2a626a968e",
+      "pages": 18,
+      "appendix_boundary_page": 14,
+      "appendix_heading": "A APPENDIX",
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 3,
+            "2": 4,
+            "3": 8,
+            "4": 9
+          },
+          "tables": {
+            "1": 6,
+            "2": 7,
+            "3": 8,
+            "4": 8,
+            "5": 9
+          }
+        },
+        "appendix": {
+          "figures": {
+            "5": 15,
+            "6": 16
+          },
+          "tables": {
+            "6": 14,
+            "7": 15,
+            "8": 15,
+            "9": 16,
+            "10": 17,
+            "11": 17,
+            "12": 18,
+            "13": 18,
+            "14": 18
+          }
+        }
+      }
+    },
+    "metadata_dr_seg": {
+      "title": "Dr. Seg: Revisiting GRPO Training for Visual Large Language Models through Perception-Oriented Design",
+      "authors": [
+        "Haoxiang Sun",
+        "Tao Wang",
+        "Chenwei Tang",
+        "Li Yuan",
+        "Jiancheng Lv"
+      ],
+      "arxiv_version": "2603.00152v2",
+      "pdf_url": "https://arxiv.org/pdf/2603.00152v2",
+      "pdf_sha256": "34bb02b8571bec85e8abcd3b462d6f1a68f47c596caab6df9c1ccbe6e2dd44d5",
+      "pages": 18,
+      "appendix_boundary_page": 12,
+      "appendix_heading": "A. More Experiment Details and Ablations",
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 1,
+            "2": 3,
+            "3": 3,
+            "4": 4,
+            "5": 5,
+            "6": 5,
+            "7": 8
+          },
+          "tables": {
+            "1": 4,
+            "2": 7,
+            "3": 7,
+            "4": 7,
+            "5": 8,
+            "6": 8
+          }
+        },
+        "appendix": {
+          "figures": {
+            "8": 13,
+            "9": 14,
+            "10": 14,
+            "11": 15,
+            "12": 16,
+            "13": 17,
+            "14": 18
+          },
+          "tables": {
+            "7": 12,
+            "8": 12,
+            "9": 12,
+            "10": 13,
+            "11": 14,
+            "12": 15
+          }
+        }
+      }
+    },
+    "metadata_cccaption": {
+      "title": "CCCaption: Dual-Reward Reinforcement Learning for Complete and Correct Image Captioning",
+      "authors": [
+        "Zhijiang Tang",
+        "Linhua Wang",
+        "Jiaxin Qi",
+        "Weihao Jiang",
+        "Peng Hou",
+        "Anxiang Zeng",
+        "Jianqiang Huang"
+      ],
+      "arxiv_version": "2602.21655v2",
+      "pdf_url": "https://arxiv.org/pdf/2602.21655v2",
+      "pdf_sha256": "149acbc04974553e2cdb509feeeb9d3044bbbbaedf2dd2f969fd9a4e2526230b",
+      "pages": 11,
+      "appendix_boundary_page": null,
+      "appendix_heading": null,
+      "caption_labels_and_pages": {
+        "main": {
+          "figures": {
+            "1": 1,
+            "2": 4,
+            "3": 7,
+            "4": 7,
+            "5": 8
+          },
+          "tables": {
+            "1": 4,
+            "2": 6,
+            "3": 6,
+            "4": 8,
+            "5": 8
+          }
+        },
+        "appendix": {
+          "figures": {},
+          "tables": {}
+        }
+      }
+    }
+  },
+  "unchanged_benchmark_check": {
+    "source": "https://arxiv.org/pdf/2602.21655v2",
+    "page": 6,
+    "table": "Table 2, Prism evaluation",
+    "CapRL-3B Avg": 51.07,
+    "CCCaption-2B Avg": 52.8,
+    "CapRL-3B InfoVQA": 55.94,
+    "CharXiv_column": true
+  }
+}

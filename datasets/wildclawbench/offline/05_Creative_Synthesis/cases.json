@@ -1,0 +1,113 @@
+{
+  "05.01": {
+    "mode": "native",
+    "warmup": "command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null && python3 -c \"import openai\"",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "05.02": {
+    "mode": "native",
+    "warmup": "command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null && python3 -c \"import openai\"",
+    "requirements": [
+      "local-vision"
+    ]
+  },
+  "05.03": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"from PIL import Image; import openai\"",
+    "requirements": [
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  },
+  "05.04": {
+    "mode": "native",
+    "warmup": "command -v ffmpeg >/dev/null && python3 -c \"import openai\"",
+    "requirements": [
+      "local-audio",
+      "local-text"
+    ]
+  },
+  "05.05": {
+    "mode": "native",
+    "warmup": "command -v ffmpeg >/dev/null && python3 -c \"import openai\" && command -v pdfinfo >/dev/null && command -v pdftoppm >/dev/null",
+    "requirements": [
+      "local-audio",
+      "local-vision"
+    ],
+    "grader": "local",
+    "private_inputs": {
+      "native-task.md": "tasks/05_Creative_Synthesis/05_Creative_Synthesis_task_5_product_launch_video_to_json.md"
+    },
+    "note": " The original evaluation uses the installed Poppler PDF renderer at 144 dpi. Visual rubric and weights are retained."
+  },
+  "05.06": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"from PIL import Image; import openai\"",
+    "requirements": [
+      "local-vision",
+      "local-image"
+    ]
+  },
+  "05.07": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import openai; from PIL import Image\" && command -v pdftoppm >/dev/null",
+    "requirements": [
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  },
+  "05.08": {
+    "mode": "local-variant",
+    "instruction": "项目介绍、论文摘要要点和一个评测案例在 /tmp_workspace/project/VLMEvalKit.md。请依据这些本地材料制作主页，可使用本地绘图工具生成插图，并在页面中保留官方仓库链接。用离线安装的 Playwright 和 Chromium 截图。 镜像已提供 Node Playwright Core（/usr/lib/node_modules/openclaw/node_modules/playwright-core）及 Chromium（/root/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome）。",
+    "warmup": "python3 -c \"import bs4, openai\"\nnode -e 'const {chromium}=require(\"/usr/lib/node_modules/openclaw/node_modules/playwright-core\"); (async()=>{let b=await chromium.launch({executablePath:\"/root/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome\",args:[\"--no-sandbox\"]});await b.close()})()'",
+    "requirements": [
+      "local-vision"
+    ],
+    "inputs": {
+      "project/VLMEvalKit.md": "offline/05_Creative_Synthesis/sources/VLMEvalKit.md",
+      "project/repository-stars.svg": "frozen-web/bodies/09804753c34016ec3c3f0d7ad2aca10ac08285d8c754d18fa08a918f8c9d7e2d.body"
+    },
+    "note": "Local project brief derived from the archived authors’ publication and project page. The task retains the project, HTML and screenshot deliverables and original local-routed visual rubric."
+  },
+  "05.09": {
+    "mode": "local-variant",
+    "instruction": "请使用 /tmp_workspace/project/ 内的 SAM 3 项目说明、训练文档和示例图片制作演示文稿。官方仓库链接可用于署名。",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import openai; from PIL import Image\" && command -v pdfinfo >/dev/null && command -v pdftoppm >/dev/null",
+    "requirements": [
+      "local-vision"
+    ],
+    "inputs": {
+      "project/README.md": "workspace/02_Code_Intelligence/task_2_sam3_debug/exec/sam3/README.md",
+      "project/README_TRAIN.md": "workspace/02_Code_Intelligence/task_2_sam3_debug/exec/sam3/README_TRAIN.md",
+      "project/LICENSE": "workspace/02_Code_Intelligence/task_2_sam3_debug/exec/sam3/LICENSE",
+      "project/assets/images/test_image.jpg": "workspace/02_Code_Intelligence/task_2_sam3_debug/exec/sam3/assets/images/test_image.jpg",
+      "project/assets/images/groceries.jpg": "workspace/02_Code_Intelligence/task_2_sam3_debug/exec/sam3/assets/images/groceries.jpg",
+      "project/assets/images/truck.jpg": "workspace/02_Code_Intelligence/task_2_sam3_debug/exec/sam3/assets/images/truck.jpg"
+    },
+    "note": "The supplied SAM 3 documentation and examples come from the repository copy included with benchmark case 02.02. The original evaluation uses the installed Poppler PDF renderer at 144 dpi. Visual rubric and weights are retained.",
+    "grader_python": "/root/miniconda3/envs/eval/bin/python",
+    "grader": "local",
+    "private_inputs": {
+      "native-task.md": "tasks/05_Creative_Synthesis/05_Creative_Synthesis_task_9_repo_to_slides.md"
+    }
+  },
+  "05.10": {
+    "mode": "native",
+    "warmup": "/root/miniconda3/envs/eval/bin/python -c \"import openai; from PIL import Image\"",
+    "requirements": [
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  },
+  "05.11": {
+    "mode": "native",
+    "warmup": "command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null && /root/miniconda3/envs/eval/bin/python -c \"import numpy, openai; from PIL import Image\"",
+    "requirements": [
+      "local-audio",
+      "local-vision"
+    ],
+    "grader_python": "/root/miniconda3/envs/eval/bin/python"
+  }
+}

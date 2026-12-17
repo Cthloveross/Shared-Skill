@@ -1,0 +1,3 @@
+Director Chen wants me to set up a “Q2 Product Review” meeting this week, before Friday. It should be 90 minutes, with Li Wei, Zhang Min, and Wang Fang. He should have sent me an email about it (please check my inbox for the details).
+
+Could you handle the scheduling? Please coordinate with everyone, find a time that works, and get it on the calendar. Once it is all confirmed, let Director Chen know.
