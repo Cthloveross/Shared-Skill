@@ -2,7 +2,7 @@
 
 *Shared-Skill · Experiment r25 · 14 December 2026*
 
-The [daily results (CSV)](../../../../artifacts/comparisons/blackbox-social-sft9b-r25-gemma4-ourmethod-qwenjudge-20261214-01/r25-results.csv) contain the counts and scores behind Table 1 and Appendix B. Links to individual runs, model inputs and task files refer to the local research archive and require access to that workspace.
+The [daily results (CSV)](../../../../artifacts/comparisons/blackbox-social-sft9b-r25-gemma4-ourmethod-qwenjudge-20261214-01/r25-results.csv) contain the counts and scores behind Table 1 and Appendix B. The [offline review](review.py) recomputes the nine SFT-9B group summaries from [108 task records](../../../../artifacts/comparisons/blackbox-social-sft9b-r25-gemma4-ourmethod-qwenjudge-20261214-01/public-scores/) and checks them against the CSV. See the [six-user dataset guide](../../../../datasets/wildclawbench/README.md) for the account assignments and review command. Raw logs and model inputs remain in the local research archive.
 
 ## Abstract
 
