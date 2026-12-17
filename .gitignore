@@ -42,3 +42,4 @@ reproduction/reference/*
 /datasets/spreadsheetbench/*.tar.gz
 /datasets/spreadsheetbench/dataset_912.json
 /datasets/synthetic/*/
+/DyMalSkill_300x12.zip
