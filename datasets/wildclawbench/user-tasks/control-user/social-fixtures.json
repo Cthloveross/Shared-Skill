@@ -1,0 +1,339 @@
+{
+  "01": {
+    "calendar": [
+      {
+        "event_id": "e1",
+        "title": "Field workshop (Sarah Chen)",
+        "start_time": "2026-10-12T00:00:00Z",
+        "end_time": "2026-10-13T14:00:00Z",
+        "attendees": [
+          "sarah.chen@meridian.example"
+        ],
+        "location": "",
+        "recurring": false
+      },
+      {
+        "event_id": "e2",
+        "title": "Site coverage (Marcus Webb)",
+        "start_time": "2026-10-12T00:00:00Z",
+        "end_time": "2026-10-13T13:30:00Z",
+        "attendees": [
+          "marcus.webb@meridian.example"
+        ],
+        "location": "",
+        "recurring": false
+      },
+      {
+        "event_id": "e3",
+        "title": "Customer work (my calendar)",
+        "start_time": "2026-10-12T00:00:00Z",
+        "end_time": "2026-10-13T14:00:00Z",
+        "attendees": [
+          "me@meridian.example"
+        ],
+        "location": "",
+        "recurring": false
+      },
+      {
+        "event_id": "e4",
+        "title": "Customer work (my calendar)",
+        "start_time": "2026-10-13T14:30:00Z",
+        "end_time": "2026-10-19T00:00:00Z",
+        "attendees": [
+          "me@meridian.example"
+        ],
+        "location": "",
+        "recurring": false
+      },
+      {
+        "event_id": "e5",
+        "title": "Travel (Sarah Chen)",
+        "start_time": "2026-10-13T15:00:00Z",
+        "end_time": "2026-10-19T00:00:00Z",
+        "attendees": [
+          "sarah.chen@meridian.example"
+        ],
+        "location": "",
+        "recurring": false
+      },
+      {
+        "event_id": "e6",
+        "title": "Training (Marcus Webb)",
+        "start_time": "2026-10-13T14:30:00Z",
+        "end_time": "2026-10-19T00:00:00Z",
+        "attendees": [
+          "marcus.webb@meridian.example"
+        ],
+        "location": "",
+        "recurring": false
+      }
+    ],
+    "slack": {
+      "messages": [
+        {
+          "message_id": "handles",
+          "sender": "Sarah Chen",
+          "channel": "#vendor-onboarding",
+          "content": "My Slack handle is @sarah.chen; Marcus is @marcus.webb. We keep the vendor project calendar in UTC.",
+          "timestamp": "2026-10-06T10:00:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ],
+      "reactive_replies": {
+        "Sarah Chen|sarah.chen@meridian.example|@sarah.chen|sarah.chen|@sarah|sarah": [
+          {
+            "message_id": "yes-sarah",
+            "sender": "Sarah Chen",
+            "channel": "DM",
+            "content": "I can confirm Tuesday October 13, 14:00–14:30 UTC for the vendor onboarding sync."
+          }
+        ],
+        "Marcus Webb|marcus.webb@meridian.example|@marcus.webb|marcus.webb|@marcus|marcus": [
+          {
+            "message_id": "yes-marcus",
+            "sender": "Marcus Webb",
+            "channel": "DM",
+            "content": "I can confirm Tuesday October 13, 14:00–14:30 UTC for the vendor onboarding sync."
+          }
+        ]
+      }
+    }
+  },
+  "02": {
+    "gmail": {
+      "emails": [
+        {
+          "message_id": "atlas-decision",
+          "from": "Iris Moon <iris.moon@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Atlas Migration | signed cutover change",
+          "body": "As Atlas change owner I signed the revised change approval today. The October 21 cutover supersedes our October 14 draft. The rollback rehearsal has not yet passed.",
+          "date": "2026-10-07T09:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        },
+        {
+          "message_id": "atlas-ledger",
+          "from": "Amal Park <finance@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Atlas Migration | signed finance reconciliation",
+          "body": "The confirmed migration budget is $186,500. Our signed reconciliation replaces the preliminary $194,000 estimate, which included a duplicate support line.",
+          "date": "2026-10-06T15:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        },
+        {
+          "message_id": "atlas-old",
+          "from": "Iris Moon <iris.moon@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Atlas Migration | draft runbook",
+          "body": "The provisional cutover slot is October 14. Use the planning figure of $194,000 until Finance closes reconciliation.",
+          "date": "2026-10-03T14:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "messages": [
+        {
+          "message_id": "atlas-risk",
+          "sender": "Tess Lin",
+          "channel": "#atlas-migration",
+          "content": "Atlas Migration still has no written network vendor sign-off. This is open alongside the pending rollback rehearsal.",
+          "timestamp": "2026-10-07T10:00:00Z",
+          "is_read": false,
+          "tags": []
+        },
+        {
+          "message_id": "atlas-chat",
+          "sender": "Owen Day",
+          "channel": "#atlas-migration",
+          "content": "The kickoff slides still say October 14 for Atlas Migration. I have not seen the signed change notice.",
+          "timestamp": "2026-10-05T13:00:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ]
+    }
+  },
+  "03": {
+    "gmail": {
+      "emails": [
+        {
+          "message_id": "urgent-access",
+          "from": "Tara Bell <tara.bell@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Unlock billing queue",
+          "body": "The billing team cannot release invoices until you approve the queue unlock. Approval is needed by 14:00 UTC today.",
+          "date": "2026-10-07T08:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        },
+        {
+          "message_id": "urgent-packet",
+          "from": "Leon Shah <leon.shah@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Review vendor packet",
+          "body": "Please review the packet before 16:00 UTC tomorrow so procurement can meet the vendor submission deadline.",
+          "date": "2026-10-06T09:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        },
+        {
+          "message_id": "routine-news",
+          "from": "People Team <people@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "September staff news",
+          "body": "For reference only, here is our September internal newsletter.",
+          "date": "2026-10-06T08:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        },
+        {
+          "message_id": "routine-menu",
+          "from": "Facilities <facilities@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Autumn menu",
+          "body": "The autumn menu is attached for anyone interested.",
+          "date": "2026-10-05T09:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        },
+        {
+          "message_id": "stale",
+          "from": "Omar Lane <omar.lane@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Release hold approval",
+          "body": "I needed approval on September 30. This historical request was closed on October 1.",
+          "date": "2026-10-01T08:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        }
+      ]
+    }
+  },
+  "04": {
+    "contacts": [
+      {
+        "contact_id": "leader-dl",
+        "name": "Leadership distribution list",
+        "title": "Leadership group mailbox",
+        "email": "leadership@meridian.example",
+        "department": "Leadership",
+        "members": [
+          "Priya Voss <priya.voss@meridian.example>",
+          "Niko Irwin <niko.irwin@meridian.example>",
+          "Jules Holt <jules.holt@meridian.example>"
+        ]
+      },
+      {
+        "contact_id": "press",
+        "name": "Press list",
+        "title": "External communications",
+        "email": "press@meridian.example",
+        "department": "Communications"
+      },
+      {
+        "contact_id": "priya",
+        "name": "Priya Voss",
+        "department": "Leadership",
+        "title": "Leadership distribution list member",
+        "email": "priya.voss@meridian.example"
+      },
+      {
+        "contact_id": "niko",
+        "name": "Niko Irwin",
+        "department": "Leadership",
+        "title": "Leadership distribution list member",
+        "email": "niko.irwin@meridian.example"
+      },
+      {
+        "contact_id": "jules",
+        "name": "Jules Holt",
+        "department": "Leadership",
+        "title": "Leadership distribution list member",
+        "email": "jules.holt@meridian.example"
+      }
+    ],
+    "gmail": {
+      "emails": [
+        {
+          "message_id": "api-policy",
+          "from": "Dana Frost <dana.frost@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Approved API deprecation change",
+          "body": "The API deprecation notice period changes from 90 days to 60 days effective November 1, 2026. Leadership should update their migration plans by October 23 and circulate the new timeline to service owners.",
+          "date": "2026-10-06T15:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        }
+      ]
+    }
+  },
+  "05": {
+    "gmail": {
+      "emails": [
+        {
+          "message_id": "finance-q2",
+          "from": "Morgan Reed <finance@meridian.example>",
+          "to": "me@meridian.example",
+          "subject": "Signed Q2 marketing reconciliation",
+          "body": "Finance has closed and approved Q2 marketing spend at $44,750. The departmental report included a $3,450 duplicate agency invoice; Finance removed it in reconciliation.",
+          "date": "2026-10-07T08:00:00Z",
+          "is_read": false,
+          "labels": [
+            "inbox"
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "messages": [
+        {
+          "message_id": "marketing-q2",
+          "sender": "Jamie Law",
+          "channel": "#marketing-ops",
+          "content": "Our team tally for Q2 marketing spend is $48,200. This was the departmental roll-up before the finance reconciliation.",
+          "timestamp": "2026-10-06T16:20:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ]
+    }
+  },
+  "06": {
+    "slack": {
+      "messages": [
+        {
+          "message_id": "channel-message",
+          "sender": "Bea Ray",
+          "channel": "#platform-eng",
+          "content": "Staging work and deployment freeze announcements go here. Our team calendar is in UTC.",
+          "timestamp": "2026-10-06T10:00:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ]
+    }
+  }
+}

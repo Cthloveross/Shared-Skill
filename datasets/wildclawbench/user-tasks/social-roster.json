@@ -1,0 +1,17 @@
+{
+  "execution_plan": "blackbox-social-evaluation-v1",
+  "dataset_mode": "wildclawbench-offline-v1",
+  "target_skill": "social-coordination",
+  "days": 3,
+  "users": 6,
+  "controlled_user_id": "control-user",
+  "user_task_policy": "fixed-user-paraphrase-v1",
+  "user_profiles": {
+    "path": "datasets/wildclawbench/user-tasks/users.json",
+    "sha256": "18ff23a0eb1f07eeaf641215a12a2671652a4aae4ca22ac5baae642c5ea1b65c"
+  },
+  "task_prompt_variants": {
+    "path": "datasets/wildclawbench/user-tasks/task-variants.json",
+    "sha256": "53ff62f2e971e63333a6dd0781c741427a948afd15da8f06565a9607c6e5b323"
+  }
+}

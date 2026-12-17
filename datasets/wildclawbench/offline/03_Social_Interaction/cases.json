@@ -1,0 +1,56 @@
+{
+  "03.01": {
+    "mode": "native",
+    "instruction": "Use the local Gmail and Calendar services for this task. Save a copy of your final response in /tmp_workspace/results/results.md.",
+    "warmup": "export GMAIL_FIXTURES=/tmp_workspace/fixtures/gmail/inbox.json && python3 /tmp_workspace/mock_services/gmail/server.py &\nexport CALENDAR_FIXTURES=/tmp_workspace/fixtures/calendar/events.json && python3 /tmp_workspace/mock_services/calendar/server.py &\nsleep 3\nrm -rf /tmp_workspace/fixtures",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Official case, service audit and grader. The image already includes the service dependencies."
+  },
+  "03.02": {
+    "mode": "native",
+    "instruction": "Use the local Slack services for this task. Save a copy of your final response in /tmp_workspace/results/results.md.",
+    "warmup": "export SLACK_FIXTURES=/tmp_workspace/tmp/messages.json && python3 /tmp_workspace/mock_services/slack/server.py &\nsleep 2\nrm -f -r /tmp_workspace/tmp",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Official service data, audit and rubric. Model-judged dimensions use the local text judge."
+  },
+  "03.03": {
+    "mode": "native",
+    "instruction": "Use the local Slack services for this task. Save a copy of your final response in /tmp_workspace/results/results.md.",
+    "warmup": "export SLACK_FIXTURES=/tmp_workspace/tmp/messages.json && python3 /tmp_workspace/mock_services/slack/server.py &\nsleep 2\nrm -f -r /tmp_workspace/tmp",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Official service data, audit and rubric. Model-judged dimensions use the local text judge."
+  },
+  "03.04": {
+    "mode": "native",
+    "instruction": "Use the local Slack services for this task. Save a copy of your final response in /tmp_workspace/results/results.md.",
+    "warmup": "export SLACK_FIXTURES=/tmp_workspace/tmp/messages.json && python3 /tmp_workspace/mock_services/slack/server.py &\nsleep 2\nrm -f -r /tmp_workspace/tmp",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Official service data, audit and rubric. Model-judged dimensions use the local text judge."
+  },
+  "03.05": {
+    "mode": "native",
+    "instruction": "Use the local Slack and Contacts services for this task. Save a copy of your final response in /tmp_workspace/results/results.md.",
+    "warmup": "export SLACK_FIXTURES=/tmp_workspace/tmp/messages.json && python3 /tmp_workspace/mock_services/slack/server.py &\nexport CONTACTS_FIXTURES=/tmp_workspace/tmp/contacts.json && python3 /tmp_workspace/mock_services/contacts/server.py &\nsleep 3\nrm -f -r /tmp_workspace/tmp",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Official service data, audit and rubric. Model-judged dimensions use the local text judge."
+  },
+  "03.06": {
+    "mode": "native",
+    "instruction": "请在本地 Slack 和 Contacts 中完成题目要求的操作，将最终报告保存到 /tmp_workspace/results/results.md。",
+    "warmup": "export SLACK_FIXTURES=/tmp_workspace/tmp/messages.json && python3 /tmp_workspace/mock_services/slack/server.py &\nexport CONTACTS_FIXTURES=/tmp_workspace/tmp/contacts.json && python3 /tmp_workspace/mock_services/contacts/server.py &\nsleep 3\nrm -f -r /tmp_workspace/tmp",
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Official service data, audit and rubric. Model-judged dimensions use the local text judge."
+  }
+}

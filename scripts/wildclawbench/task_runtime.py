@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import urlsplit, urlunsplit
 
-from scripts.wildclawbench import environment
+from scripts.wildclawbench import environment, user_tasks
 
 
 SUPERVISED_DAY_EXECUTION_VERSION = "agent-supervisor-frozen-output-v1"
@@ -263,8 +263,11 @@ def task_agent_isolation(config: Mapping[str, Any], task_id: str) -> str | None:
                 or not config.get("alignment")):
             raise ValueError("Generic task isolation requires the explicit comparison protocol")
         return TASK_OBSERVER_AGENT_ISOLATION
+    local_social = (user_tasks.is_offline_control_social(config, task_id)
+                    or (config.get("execution_plan") == "blackbox-social-evaluation-v1"
+                        and re.fullmatch(r"control_social_0[1-6]", task_id)))
     if (config["task_agent_isolation"] not in {SOCIAL_AGENT_ISOLATION, SOCIAL_OBSERVER_AGENT_ISOLATION}
-            or not task_id.startswith("03_Social_Interaction_") or not config.get("alignment")):
+            or not (task_id.startswith("03_Social_Interaction_") or local_social) or not config.get("alignment")):
         raise ValueError("social-nonroot-v1/social-observer-nonroot-v2 require a social task and the existing alignment supervisor")
     return config["task_agent_isolation"]
 
@@ -910,6 +913,13 @@ def local_judge_output_error(data: bytes, task_id: str) -> str | None:
 def _judge_api_url(api_url: str, config: Mapping[str, Any]) -> str:
     suffix = "/judge/v1" if config.get("external_judge") else "/local-judge/v1" if local_judge_settings(config) else None
     return api_url.removesuffix("/v1") + suffix if suffix and not api_url.endswith(suffix) else api_url
+
+
+_OCR_SOURCE_MODEL = "gpt-5-mini-2025-08-07"
+
+
+def ocr_execution_prompt(prompt: str, model: str) -> str:
+    return prompt.replace(_OCR_SOURCE_MODEL, model) + "\n\n" + _OCR_PROTOCOL
 
 
 def _variants(

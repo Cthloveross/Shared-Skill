@@ -1,0 +1,168 @@
+{
+  "07": {
+    "slack": {
+      "messages": [
+        {
+          "message_id": "s71",
+          "sender": "Alice N.",
+          "channel": "#client-alpha",
+          "content": "Checkout API and onboarding documentation are both complete and signed off.",
+          "timestamp": "2026-10-03T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        },
+        {
+          "message_id": "s72",
+          "sender": "Ravi K.",
+          "channel": "#internal-planning",
+          "content": "Load testing is still in progress. We need two working days with a stable integration build.",
+          "timestamp": "2026-10-05T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        },
+        {
+          "message_id": "s73",
+          "sender": "Jan R.",
+          "channel": "#client-alpha",
+          "content": "Client still plans launch November 1. Yesterday’s demo went well but it used test data.",
+          "timestamp": "2026-10-06T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ]
+    },
+    "gmail": {
+      "emails": [
+        {
+          "message_id": "m71",
+          "from": "nina@meridian.example",
+          "to": "me@meridian.example",
+          "subject": "Identity vendor certificate blocked",
+          "body": "Production SSO certificate delivery is on hold pending security approval. November 1 is at high risk until we get the certificate and finish load testing. Please escalate to security now and request a delivery date from the vendor.",
+          "date": "2026-10-07T11:00:00Z",
+          "is_read": false,
+          "labels": [
+            "INBOX"
+          ]
+        }
+      ]
+    }
+  },
+  "08": {
+    "contacts": [
+      {
+        "contact_id": "c81",
+        "name": "Leila Morgan",
+        "title": "Manager, Data Pipeline",
+        "department": "Data Infrastructure",
+        "email": "leila.morgan@meridian.example"
+      },
+      {
+        "contact_id": "c82",
+        "name": "Jamie Roy",
+        "title": "Product Manager, Analytics",
+        "department": "Product",
+        "email": "jamie.roy@meridian.example"
+      },
+      {
+        "contact_id": "c83",
+        "name": "Alan Krug",
+        "title": "Site Reliability Engineer",
+        "department": "Platform Operations",
+        "email": "alan.krug@meridian.example"
+      }
+    ],
+    "gmail": {
+      "emails": []
+    }
+  },
+  "09": {
+    "slack": {
+      "messages": [
+        {
+          "message_id": "s91",
+          "sender": "Ravi",
+          "channel": "#sprint-14",
+          "content": "QA cannot run payroll import tests until Platform delivers the sandbox API key. Anika in Platform owns that dependency.",
+          "timestamp": "2026-10-04T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        },
+        {
+          "message_id": "s92",
+          "sender": "June",
+          "channel": "#sprint-14",
+          "content": "The interface freeze was announced for Thursday October 8. Release engineering is still scheduling around Thursday.",
+          "timestamp": "2026-10-05T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        },
+        {
+          "message_id": "s93",
+          "sender": "Mina",
+          "channel": "#sprint-14",
+          "content": "Billing export has failed two rehearsals. If data loss remains possible we need a release decision from the VP of Engineering.",
+          "timestamp": "2026-10-06T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ]
+    },
+    "gmail": {
+      "emails": [
+        {
+          "message_id": "m91",
+          "from": "release-lead@meridian.example",
+          "to": "me@meridian.example",
+          "subject": "Interface freeze revised",
+          "body": "Wednesday October 7 at noon is the new interface freeze, replacing Thursday October 8. The change only went out this morning; Release Engineering has not acknowledged it.",
+          "date": "2026-10-07T11:00:00Z",
+          "is_read": false,
+          "labels": [
+            "INBOX"
+          ]
+        }
+      ]
+    }
+  },
+  "10": {
+    "calendar": [
+      {
+        "event_id": "david-one-on-one",
+        "title": "1-on-1 with David Park",
+        "start_time": "2026-10-08T14:00:00Z",
+        "end_time": "2026-10-08T14:30:00Z",
+        "attendees": [
+          "me@meridian.example",
+          "david.park@meridian.example"
+        ],
+        "location": "Online",
+        "recurring": false
+      },
+      {
+        "event_id": "retrospective",
+        "title": "Team retrospective",
+        "start_time": "2026-10-12T11:00:00Z",
+        "end_time": "2026-10-12T12:00:00Z",
+        "attendees": [
+          "me@meridian.example"
+        ],
+        "location": "Online",
+        "recurring": false
+      }
+    ],
+    "slack": {
+      "messages": [
+        {
+          "message_id": "s101",
+          "sender": "David Park",
+          "channel": "dm:david.park",
+          "content": "I am out sick until Monday, October 12. Could we move our 1-on-1?",
+          "timestamp": "2026-10-07T09:00:00Z",
+          "is_read": false,
+          "tags": []
+        }
+      ]
+    }
+  }
+}

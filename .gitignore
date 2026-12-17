@@ -34,5 +34,11 @@ reproduction/reference/*
 !reproduction/reference/source-manifest.json
 !reproduction/reference/wildclawbench-source-manifest.json
 
-# Local generated training datasets
+# Local benchmark payloads; checked-in catalogs and input provenance remain visible.
+/datasets/wildclawbench/workspace/
+/datasets/wildclawbench/frozen-web/
+/datasets/wildclawbench/workspace-file-manifest.json
+/datasets/spreadsheetbench/spreadsheetbench_100/
+/datasets/spreadsheetbench/*.tar.gz
+/datasets/spreadsheetbench/dataset_912.json
 /datasets/synthetic/*/

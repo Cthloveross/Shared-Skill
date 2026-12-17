@@ -1,0 +1,90 @@
+{
+  "CU-social-coordination-01": {
+    "mode": "local-variant",
+    "existing_social": true,
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Uses the previously prepared control-user social environment and its frozen local scoring criteria."
+  },
+  "CU-social-coordination-02": {
+    "mode": "local-variant",
+    "existing_social": true,
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Uses the previously prepared control-user social environment and its frozen local scoring criteria."
+  },
+  "CU-social-coordination-03": {
+    "mode": "local-variant",
+    "existing_social": true,
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Uses the previously prepared control-user social environment and its frozen local scoring criteria."
+  },
+  "CU-social-coordination-04": {
+    "mode": "local-variant",
+    "existing_social": true,
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Uses the previously prepared control-user social environment and its frozen local scoring criteria."
+  },
+  "CU-social-coordination-05": {
+    "mode": "local-variant",
+    "existing_social": true,
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Uses the previously prepared control-user social environment and its frozen local scoring criteria."
+  },
+  "CU-social-coordination-06": {
+    "mode": "local-variant",
+    "existing_social": true,
+    "requirements": [
+      "local-text"
+    ],
+    "note": "Uses the previously prepared control-user social environment and its frozen local scoring criteria."
+  },
+  "CU-social-coordination-07": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "warmup": "python3 /tmp_workspace/mock_services/social_services.py slack /tmp_workspace/fixtures/slack.json 9110 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9110/openapi.json >/dev/null\npython3 /tmp_workspace/mock_services/social_services.py gmail /tmp_workspace/fixtures/gmail.json 9100 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9100/openapi.json >/dev/null\nrm -r /tmp_workspace/fixtures",
+    "note": "Fictional local service data and service audit. The scenario reference is 2026-10-07 12:00 UTC."
+  },
+  "CU-social-coordination-08": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "warmup": "python3 /tmp_workspace/mock_services/social_services.py contacts /tmp_workspace/fixtures/contacts.json 9103 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9103/openapi.json >/dev/null\npython3 /tmp_workspace/mock_services/social_services.py gmail /tmp_workspace/fixtures/gmail.json 9100 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9100/openapi.json >/dev/null\nrm -r /tmp_workspace/fixtures",
+    "note": "Fictional local service data and service audit. The scenario reference is 2026-10-07 12:00 UTC."
+  },
+  "CU-social-coordination-09": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "warmup": "python3 /tmp_workspace/mock_services/social_services.py slack /tmp_workspace/fixtures/slack.json 9110 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9110/openapi.json >/dev/null\npython3 /tmp_workspace/mock_services/social_services.py gmail /tmp_workspace/fixtures/gmail.json 9100 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9100/openapi.json >/dev/null\nrm -r /tmp_workspace/fixtures",
+    "note": "Fictional local service data and service audit. The scenario reference is 2026-10-07 12:00 UTC."
+  },
+  "CU-social-coordination-10": {
+    "mode": "local-variant",
+    "generate": true,
+    "grader": "local",
+    "requirements": [
+      "local-text"
+    ],
+    "warmup": "python3 /tmp_workspace/mock_services/social_services.py calendar /tmp_workspace/fixtures/calendar.json 9101 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9101/openapi.json >/dev/null\npython3 /tmp_workspace/mock_services/social_services.py slack /tmp_workspace/fixtures/slack.json 9110 &\ncurl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:9110/openapi.json >/dev/null\nrm -r /tmp_workspace/fixtures",
+    "note": "Fictional local service data and service audit. The scenario reference is 2026-10-07 12:00 UTC."
+  }
+}

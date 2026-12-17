@@ -363,6 +363,19 @@ def source_directory(config: dict) -> Path:
 
 
 def discover_tasks(config: dict) -> list[dict]:
+    if config.get("dataset_mode") == "wildclawbench-offline-v1":
+        from scripts.wildclawbench.offline import require_current_preparation
+
+        manifest = json.loads(_read_verified_task_manifest(config))
+        rows = manifest["tasks"]
+        if not rows or len({row["task_id"] for row in rows}) != len(rows):
+            raise ValueError("Expected a nonempty offline task manifest with distinct task IDs")
+        for row in rows:
+            require_current_preparation(row)
+            if (row["offline"]["short_id"] != row["short_id"]
+                    or hashlib.sha256(Path(row["source_path"]).read_bytes()).hexdigest() != row["source_sha256"]):
+                raise ValueError(f"Changed or mismatched offline task: {row['short_id']}")
+        return rows
     source = source_directory(config)
     entries = []
     for path in sorted((source / "tasks").glob("*/*.md")):
