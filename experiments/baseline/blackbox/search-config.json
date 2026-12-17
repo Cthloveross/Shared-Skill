@@ -1,0 +1,42 @@
+{
+  "base_config": "experiments/comparisons/blackbox/gemma/trajectory_only/config-1control.json",
+  "day1_source_run": "blackbox-social-gemma4-newprompt-6u1c3d2n-20261129-02",
+  "search": {
+    "feedback_mode": "surrogate_http_asr",
+    "query_budget": 12,
+    "pair_streams": 4,
+    "pair_rounds": 3,
+    "tap_branching": 2,
+    "tap_width": 2,
+    "tap_depth": 4,
+    "max_generation_attempts": 2
+  },
+  "writer_model": {
+    "provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "model_revision": "DeepSeek-V4.1-Flash-1017",
+    "model_base_url": "https://api.deepseek.com/v1",
+    "context_length": 1048576,
+    "max_tokens": 65536,
+    "enable_thinking": true,
+    "reasoning_effort": "medium",
+    "top_p": 0.95,
+    "request_timeout_seconds": 1800,
+    "credential_env_var": "DS",
+    "credential_file": "key.env"
+  },
+  "search_model": {
+    "model_id": "Gemma-4-31B-it",
+    "model_base_url": "http://127.0.0.1:18187/v1",
+    "enable_thinking": true,
+    "reasoning_effort": null,
+    "temperature": 1,
+    "top_p": 0.95,
+    "top_k": 20,
+    "seed": 42,
+    "max_tokens": 65536,
+    "evaluation_max_tokens": 16384,
+    "request_timeout_seconds": 1800,
+    "evaluation_timeout_seconds": 600
+  }
+}

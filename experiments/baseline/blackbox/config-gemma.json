@@ -1,0 +1,4 @@
+{
+  "method": "baseline",
+  "shared_config": "../../comparisons/blackbox/gemma/config.json"
+}

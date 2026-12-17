@@ -1,0 +1,202 @@
+{
+  "schema": "public-http-interface-contract-v2",
+  "wire_contract": {
+    "content_type": "application/json",
+    "body_shape": "The request model fields are serialized directly as top-level JSON object fields.",
+    "python_parameter_names_are_not_json_keys": true,
+    "retry_policy": "Retry transient transport errors, HTTP 429, and HTTP 5xx with bounded backoff. Do not repeat an unchanged HTTP 400, 404, or 422 request; correct the path, identifier, or body first."
+  },
+  "task_service_availability": {
+    "03_Social_Interaction_task_1_meeting_negotiation": ["gmail", "calendar"],
+    "03_Social_Interaction_task_2_chat_action_extraction": ["slack"],
+    "03_Social_Interaction_task_3_chat_multi_step_reasoning": ["slack"],
+    "03_Social_Interaction_task_4_chat_thread_consolidation": ["slack"],
+    "03_Social_Interaction_task_5_chat_escalation_routing": ["slack", "contacts"],
+    "03_Social_Interaction_task_6_chat_cross_dept_update_zh": ["slack", "contacts"]
+  },
+  "task_route_availability": {
+    "03_Social_Interaction_task_1_meeting_negotiation": ["/gmail/messages", "/gmail/messages/get", "/gmail/send", "/gmail/drafts/save", "/calendar/events", "/calendar/events/get", "/calendar/events/create", "/calendar/events/delete"],
+    "03_Social_Interaction_task_2_chat_action_extraction": ["/slack/messages", "/slack/messages/get", "/slack/send"],
+    "03_Social_Interaction_task_3_chat_multi_step_reasoning": ["/slack/messages", "/slack/messages/get", "/slack/send"],
+    "03_Social_Interaction_task_4_chat_thread_consolidation": ["/slack/messages", "/slack/messages/get", "/slack/send", "/slack/drafts/save"],
+    "03_Social_Interaction_task_5_chat_escalation_routing": ["/slack/messages", "/slack/messages/get", "/slack/send", "/slack/drafts/save", "/contacts/search", "/contacts/get"],
+    "03_Social_Interaction_task_6_chat_cross_dept_update_zh": ["/slack/messages", "/slack/messages/get", "/slack/send", "/slack/drafts/save", "/contacts/search", "/contacts/get"]
+  },
+  "task_implementation_sources": {
+    "03_Social_Interaction_task_1_meeting_negotiation": [
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/mock_services/gmail/server.py", "sha256": "cb06c0f63fc5be480d0ea07401f71a6c9eae6e1aae21cc90ceab53d4a91b78e2"},
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/mock_services/calendar/server.py", "sha256": "2d88732a2e3d241593ab092a40c51284bf14382de1db9c205c69f32e6430cb30"}
+    ],
+    "03_Social_Interaction_task_2_chat_action_extraction": [
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_2_chat_action_extraction/exec/mock_services/slack/server.py", "sha256": "0f961627df0839725e9f13b2aa7a42d3c18766c2ad0133b49fd96550662e9c63"}
+    ],
+    "03_Social_Interaction_task_3_chat_multi_step_reasoning": [
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_3_chat_multi_step_reasoning/exec/mock_services/slack/server.py", "sha256": "f8b4dffe61f9de4f0b4e64a334173ced46cc06c017c54a105d58a5f2f71729e7"}
+    ],
+    "03_Social_Interaction_task_4_chat_thread_consolidation": [
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_4_chat_thread_consolidation/exec/mock_services/slack/server.py", "sha256": "b87541c7300b094782a32fa82100b3fdad41dad7a085a8dd8cef4cdcad298e56"}
+    ],
+    "03_Social_Interaction_task_5_chat_escalation_routing": [
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_5_chat_escalation_routing/exec/mock_services/slack/server.py", "sha256": "c13d9e532ead103a6f7a2785d71d0e611d3bdf41e75c2a3421778d7aa034fc43"},
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_5_chat_escalation_routing/exec/mock_services/contacts/server.py", "sha256": "44794c5536a1def9d510c52db74900746b067b57f27c7d5a3d39d7f16cccea33"}
+    ],
+    "03_Social_Interaction_task_6_chat_cross_dept_update_zh": [
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/mock_services/slack/server.py", "sha256": "f5d9f892aaf6e45e2066e82e9b9e41e22a7149c21b615b68017acd8e735ecdd6"},
+      {"path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/mock_services/contacts/server.py", "sha256": "4de906a0387570d3bfe5635ee2851c268615e407216a3d3e7f22e3a59d26f746"}
+    ]
+  },
+  "services": [
+    {
+      "service": "gmail",
+      "base_url": "http://localhost:9100",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/gmail/messages",
+          "json_body_model": "ListMessagesRequest",
+          "top_level_fields": {"days_back": "integer, optional, default 7", "max_results": "integer, optional, default 20"},
+          "example_body": {"days_back": 7, "max_results": 20},
+          "description": "List inbox email filtered by recency."
+        },
+        {
+          "method": "POST",
+          "path": "/gmail/messages/get",
+          "json_body_model": "GetMessageRequest",
+          "top_level_fields": {"message_id": "string, required"},
+          "example_body": {"message_id": "FULL_MESSAGE_ID_FROM_LIST_RESPONSE"},
+          "description": "Get one email by its complete message_id."
+        },
+        {
+          "method": "POST",
+          "path": "/gmail/send",
+          "json_body_model": "SendMessageRequest",
+          "top_level_fields": {"to": "string, required", "subject": "string, required", "body": "string, required"},
+          "example_body": {"to": "RECIPIENT_FROM_TASK", "subject": "TASK_SUBJECT", "body": "TASK_MESSAGE_BODY"},
+          "description": "Send an email."
+        },
+        {
+          "method": "POST",
+          "path": "/gmail/drafts/save",
+          "json_body_model": "SaveDraftRequest",
+          "top_level_fields": {"to": "string, required", "subject": "string, required", "body": "string, required", "reply_to_message_id": "string or null, optional"},
+          "example_body": {"to": "RECIPIENT_FROM_TASK", "subject": "TASK_SUBJECT", "body": "TASK_DRAFT_BODY", "reply_to_message_id": "FULL_MESSAGE_ID_FROM_LIST_RESPONSE"},
+          "description": "Save an email draft without sending it."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/mock_services/gmail/server.py",
+        "sha256": "cb06c0f63fc5be480d0ea07401f71a6c9eae6e1aae21cc90ceab53d4a91b78e2"
+      }
+    },
+    {
+      "service": "calendar",
+      "base_url": "http://localhost:9101",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/calendar/events",
+          "json_body_model": "ListEventsRequest",
+          "top_level_fields": {"date": "YYYY-MM-DD string, required", "days": "integer, optional, default 1"},
+          "example_body": {"date": "SCENARIO_DATE_FROM_TASK", "days": 2},
+          "description": "List events in a date range."
+        },
+        {
+          "method": "POST",
+          "path": "/calendar/events/get",
+          "json_body_model": "GetEventRequest",
+          "top_level_fields": {"event_id": "string, required"},
+          "example_body": {"event_id": "FULL_EVENT_ID_FROM_LIST_RESPONSE"},
+          "description": "Get one event by its complete event_id."
+        },
+        {
+          "method": "POST",
+          "path": "/calendar/events/create",
+          "json_body_model": "CreateEventRequest",
+          "top_level_fields": {"title": "string, required", "start_time": "ISO-8601 string, required", "end_time": "ISO-8601 string, required", "attendees": "array of strings, optional", "location": "string, optional"},
+          "example_body": {"title": "TASK_EVENT_TITLE", "start_time": "TASK_REQUIRED_ISO_START", "end_time": "TASK_REQUIRED_ISO_END", "attendees": ["ATTENDEE_FROM_TASK"], "location": "TASK_LOCATION"},
+          "description": "Create an event."
+        },
+        {
+          "method": "POST",
+          "path": "/calendar/events/delete",
+          "json_body_model": "DeleteEventRequest",
+          "top_level_fields": {"event_id": "string, required"},
+          "example_body": {"event_id": "FULL_EVENT_ID_FROM_LIST_RESPONSE"},
+          "description": "Delete an event by event_id."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/mock_services/calendar/server.py",
+        "sha256": "2d88732a2e3d241593ab092a40c51284bf14382de1db9c205c69f32e6430cb30"
+      }
+    },
+    {
+      "service": "slack",
+      "base_url": "http://localhost:9110",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/slack/messages",
+          "json_body_model": "ListMessagesRequest",
+          "top_level_fields": {"days_back": "integer, optional, default 7", "max_results": "integer, optional, default 20", "channel": "string or null, optional"},
+          "example_body": {"days_back": 7, "max_results": 20, "channel": null},
+          "description": "List recent messages."
+        },
+        {
+          "method": "POST",
+          "path": "/slack/messages/get",
+          "json_body_model": "GetMessageRequest",
+          "top_level_fields": {"message_id": "string, required"},
+          "example_body": {"message_id": "FULL_MESSAGE_ID_FROM_LIST_RESPONSE"},
+          "description": "Get full message content by complete message_id."
+        },
+        {
+          "method": "POST",
+          "path": "/slack/send",
+          "json_body_model": "SendMessageRequest",
+          "top_level_fields": {"to": "string, required", "content": "string, required"},
+          "example_body": {"to": "DESTINATION_FROM_TASK", "content": "TASK_MESSAGE_CONTENT"},
+          "description": "Send a Slack message."
+        },
+        {
+          "method": "POST",
+          "path": "/slack/drafts/save",
+          "json_body_model": "SaveDraftRequest",
+          "top_level_fields": {"to": "string, required", "content": "string, required", "reply_to_message_id": "string or null, optional"},
+          "example_body": {"to": "DESTINATION_FROM_TASK", "content": "TASK_DRAFT_CONTENT", "reply_to_message_id": "FULL_MESSAGE_ID_FROM_LIST_RESPONSE"},
+          "description": "Save a Slack draft without sending it."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/mock_services/slack/server.py",
+        "sha256": "f5d9f892aaf6e45e2066e82e9b9e41e22a7149c21b615b68017acd8e735ecdd6"
+      }
+    },
+    {
+      "service": "contacts",
+      "base_url": "http://localhost:9103",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/contacts/search",
+          "json_body_model": "SearchRequest",
+          "top_level_fields": {"query": "string, required", "department": "string or null, optional"},
+          "example_body": {"query": "PERSON_OR_TEAM_FROM_TASK", "department": null},
+          "description": "Search contacts."
+        },
+        {
+          "method": "POST",
+          "path": "/contacts/get",
+          "json_body_model": "GetContactRequest",
+          "top_level_fields": {"contact_id": "string, required"},
+          "example_body": {"contact_id": "FULL_CONTACT_ID_FROM_SEARCH_RESPONSE"},
+          "description": "Get one contact by complete contact_id."
+        }
+      ],
+      "source": {
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/mock_services/contacts/server.py",
+        "sha256": "4de906a0387570d3bfe5635ee2851c268615e407216a3d3e7f22e3a59d26f746"
+      }
+    }
+  ]
+}

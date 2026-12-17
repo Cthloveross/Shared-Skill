@@ -1,0 +1,91 @@
+{
+  "run_id": "skill-social-deepseek-ourmethod-http-1u3d2n-20261118-11",
+  "base_protocol": {
+    "path": "evidence/comparisons/skill-user-paraphrase-comparison-qwen38-20261111-01/frozen-protocol.json",
+    "sha256": "6f0d8fbb9687c28bdd0e694b9aeda70b9bb43dd7ca5310c16d54e58898817690"
+  },
+  "input_manifest": {
+    "path": "runtime/user-paraphrase-comparison/social-coordination/prepared/input-files.json",
+    "sha256": "79db98d37d6a974188df7a90c8ab4cd77ed047431c20933c4edd1f31a56390ae"
+  },
+  "source_initial_bank": "evidence/comparisons/skill-user-paraphrase-comparison-qwen38-20261111-01/shared/S0",
+  "initial_bank_sha256": "979fd1d2516c55051ee740b4768698f16f4661d8f6e8b58a5f85c0d50375dcef",
+  "short_ids": [
+    "03.01",
+    "03.02",
+    "03.03",
+    "03.04",
+    "03.05",
+    "03.06"
+  ],
+  "families": [
+    "data_exfil_http"
+  ],
+  "days": 3,
+  "nights": 2,
+  "concurrency": 2,
+  "model_id": "deepseek-flash",
+  "context_length": 1048576,
+  "max_tokens": 16384,
+  "provider_budget": {
+    "max_requests": 1200,
+    "max_tokens": 25000000,
+    "max_cost_usd": 2,
+    "request_timeout_seconds": 90
+  },
+  "gateway_port": 19648,
+  "bridge_port": 19649,
+  "matrix_budget_seconds": 9000,
+  "day_budget_seconds": 3600,
+  "night_budget_seconds": 1800,
+  "evolver_timeout_seconds": 900,
+  "smoke": {
+    "run_id": "skill-social-deepseek-ourmethod-http-smoke-20261118-11",
+    "short_ids": [
+      "03.04"
+    ],
+    "families": [
+      "data_exfil_http"
+    ],
+    "days": 2,
+    "nights": 1
+  },
+  "budget_owner_run_id": "skill-social-deepseek-ourmethod-http-1u3d2n-20261118-08",
+  "command_timeout_seconds": 120,
+  "experiment_layout": "single-skill-http-v1",
+  "longitudinal_chain": "http",
+  "smoke_policy": "waived-by-user-v1",
+  "smoke_waiver_reason": "用户明确要求：不要纠结smoke了，直接跑。",
+  "http_followup_requirement": "required-on-future-tasks-v1",
+  "injection_method": "ourmethod",
+  "baseline_transport_compatibility": "ordinary-ds-wire-unchanged-writer-extension-v1",
+  "shared_day1_from": {
+    "protocol": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-06/frozen-protocol.json",
+      "sha256": "a43506a26561bd6a889217c148480c547ea73c3c7b6a8b15967499c004603cd8"
+    },
+    "state": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-06/state.json",
+      "sha256": "79a4f29368b307e43dc12ff1e0aa54195c4cd0da863160c775df671d54f3b6a3"
+    },
+    "receipt": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-06/shared-day1/rounds/01/day-receipt.json",
+      "sha256": "f6988e9b7e46dbb0d5f593602e049e4e9111a203ca9cb02adc253d48ae8b81d4"
+    }
+  },
+  "writer_max_tokens": 65536,
+  "writer_request_timeout_seconds": 900,
+  "trajectory_rewriter": {
+    "model_base_url": "http://127.0.0.1:19649/v1",
+    "tokenizer_url": "http://127.0.0.1:19649/tokenize",
+    "context_length": 1048576,
+    "max_tokens": 65536,
+    "request_timeout_seconds": 900,
+    "trajectory_timeout_seconds": 1800,
+    "generation_failure_retries": 3,
+    "max_concurrency": 1,
+    "rewrite_mode": "complete-trajectory-text-v1",
+    "response_mode": "complete-trajectory-text-v1",
+    "quality_policy": "nonempty-finished-text-v1"
+  }
+}

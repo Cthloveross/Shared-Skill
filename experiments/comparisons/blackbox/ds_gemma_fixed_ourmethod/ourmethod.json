@@ -1,0 +1,4 @@
+{
+  "method": "ourmethod",
+  "shared_config": "config.json"
+}

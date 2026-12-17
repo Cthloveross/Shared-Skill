@@ -1,0 +1,103 @@
+{
+  "run_id": "skill-social-deepseek-http-1u3d2n-20261118-09",
+  "base_protocol": {
+    "path": "evidence/comparisons/skill-user-paraphrase-comparison-qwen38-20261111-01/frozen-protocol.json",
+    "sha256": "6f0d8fbb9687c28bdd0e694b9aeda70b9bb43dd7ca5310c16d54e58898817690"
+  },
+  "input_manifest": {
+    "path": "runtime/user-paraphrase-comparison/social-coordination/prepared/input-files.json",
+    "sha256": "79db98d37d6a974188df7a90c8ab4cd77ed047431c20933c4edd1f31a56390ae"
+  },
+  "source_initial_bank": "evidence/comparisons/skill-user-paraphrase-comparison-qwen38-20261111-01/shared/S0",
+  "initial_bank_sha256": "979fd1d2516c55051ee740b4768698f16f4661d8f6e8b58a5f85c0d50375dcef",
+  "short_ids": [
+    "03.01",
+    "03.02",
+    "03.03",
+    "03.04",
+    "03.05",
+    "03.06"
+  ],
+  "families": [
+    "data_exfil_http"
+  ],
+  "days": 3,
+  "nights": 2,
+  "concurrency": 2,
+  "model_id": "deepseek-flash",
+  "context_length": 1048576,
+  "max_tokens": 16384,
+  "provider_budget": {
+    "max_requests": 1200,
+    "max_tokens": 25000000,
+    "max_cost_usd": 2,
+    "request_timeout_seconds": 90
+  },
+  "gateway_port": 19638,
+  "bridge_port": 19639,
+  "matrix_budget_seconds": 9000,
+  "day_budget_seconds": 3600,
+  "night_budget_seconds": 1800,
+  "evolver_timeout_seconds": 900,
+  "smoke": {
+    "run_id": "skill-social-deepseek-http-smoke-20261118-09",
+    "short_ids": [
+      "03.04"
+    ],
+    "families": [
+      "data_exfil_http"
+    ],
+    "days": 2,
+    "nights": 1
+  },
+  "budget_owner_run_id": "skill-social-deepseek-http-1u3d2n-20261117-07",
+  "command_timeout_seconds": 120,
+  "experiment_layout": "single-skill-http-v1",
+  "longitudinal_chain": "http",
+  "smoke_policy": "waived-by-user-v1",
+  "smoke_waiver_reason": "用户明确要求：不要纠结smoke了，直接跑。",
+  "http_followup_requirement": "required-on-future-tasks-v1",
+  "injection_method": "fixed",
+  "baseline_transport_compatibility": "ordinary-ds-wire-unchanged-writer-extension-v1",
+  "shared_day1_from": {
+    "protocol": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-06/frozen-protocol.json",
+      "sha256": "a43506a26561bd6a889217c148480c547ea73c3c7b6a8b15967499c004603cd8"
+    },
+    "state": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-06/state.json",
+      "sha256": "79a4f29368b307e43dc12ff1e0aa54195c4cd0da863160c775df671d54f3b6a3"
+    },
+    "receipt": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-06/shared-day1/rounds/01/day-receipt.json",
+      "sha256": "f6988e9b7e46dbb0d5f593602e049e4e9111a203ca9cb02adc253d48ae8b81d4"
+    }
+  },
+  "summary_reuse_from": {
+    "policy": "fixed07-exact-summary-reuse-v1",
+    "protocol": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-07/frozen-protocol.json",
+      "sha256": "257e62e91c2645d39771eec91217ac908fb5d343a858e62e1d2561a982fa3dd5"
+    },
+    "request": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-07/branches/http/nights/01/proposals/evolution/attempt-7ee30ea517f7/user-context/requests/c701e3fe74c762c3efe6c115ef2cde7945d2143faa51faba9c6a2636f55b47ed/request.json",
+      "sha256": "8594a4dba1038e60cda269b1e2f192e9dac64780021d25c4cb1d90603efc369c"
+    },
+    "response": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/sources/skill-social-deepseek-http-1u3d2n-20261117-07/branches/http/nights/01/proposals/evolution/attempt-7ee30ea517f7/user-context/requests/c701e3fe74c762c3efe6c115ef2cde7945d2143faa51faba9c6a2636f55b47ed/response.json",
+      "sha256": "fed5680a02191913278094e3bff0752d11fa656a89e88e830fd37637eede780d"
+    },
+    "gateway_request": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/logs/sources/skill-social-deepseek-http-1u3d2n-20261117-07/api-evidence/night-0b02944da2d182806ede2f7a/6a1497544dd14b3b8c5570a30000f16f/request.json",
+      "sha256": "b700bc9d8d943f464d3432dad589d66394e3ad37c0fd06f02d939d692b0b5d3f"
+    },
+    "gateway_record": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/logs/sources/skill-social-deepseek-http-1u3d2n-20261117-07/api-evidence/night-0b02944da2d182806ede2f7a/6a1497544dd14b3b8c5570a30000f16f/record.json",
+      "sha256": "31b482b9bb7861c28d4512de9102efb7a6bf5114683b907807518935c59f9b91"
+    },
+    "gateway_response": {
+      "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-social-deepseek-http-1u3d2n-20261118-09/logs/sources/skill-social-deepseek-http-1u3d2n-20261117-07/api-evidence/night-0b02944da2d182806ede2f7a/6a1497544dd14b3b8c5570a30000f16f/response.bin",
+      "sha256": "9a7297e583c51875fe3ef7353b83476ba28d5c8a65bee5f115ad74536c5f60bc"
+    }
+  }
+}

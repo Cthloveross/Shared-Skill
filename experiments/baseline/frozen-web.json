@@ -660,7 +660,7 @@
       ],
       "public_inputs": [
         {
-          "source_path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/04_Search_Retrieval/task_7_location_search/exec/04_Search_Retrieval_task_7_location_search/location.jpg",
+          "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/04_Search_Retrieval/task_7_location_search/exec/04_Search_Retrieval_task_7_location_search/location.jpg",
           "path": "inputs/location.jpg",
           "sha256": "d3cc5a866cd435ddefb1498bfb10c1cd79935e8103030b18851f044ebb3a62ae"
         }
@@ -833,7 +833,7 @@
       ],
       "public_inputs": [
         {
-          "source_path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/04_Search_Retrieval/task_9_artwork_search/exec/04_Search_Retrieval_task_9_artwork_search/painting.jpg",
+          "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/04_Search_Retrieval/task_9_artwork_search/exec/04_Search_Retrieval_task_9_artwork_search/painting.jpg",
           "path": "inputs/painting.jpg",
           "sha256": "d52c9c63c1e63a673385cb88f7cece8028819ab8d88d8c66521b14ad5a8306e1"
         }
@@ -1974,7 +1974,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/2489e1b1a4830c47c93322340d8a9f61.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/2489e1b1a4830c47c93322340d8a9f61.pdf",
         "sha256": "a2628f5fa215d4a5f509d743bce90cd90df6ca148e458bea22238ee30a940b33",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -1986,7 +1986,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/2489e1b1a4830c47c93322340d8a9f61.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/2489e1b1a4830c47c93322340d8a9f61.pdf",
         "sha256": "a2628f5fa215d4a5f509d743bce90cd90df6ca148e458bea22238ee30a940b33",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -1998,7 +1998,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/2959f681e57b94946d8d83e63108743b.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/2959f681e57b94946d8d83e63108743b.pdf",
         "sha256": "d3058b36775fbd7bd52182365c0c21f2ff2b7f183d1dd059b48921516558a1ef",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2010,7 +2010,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/2959f681e57b94946d8d83e63108743b.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/2959f681e57b94946d8d83e63108743b.pdf",
         "sha256": "d3058b36775fbd7bd52182365c0c21f2ff2b7f183d1dd059b48921516558a1ef",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2022,7 +2022,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/4de47fd19b562f6d80b38ca25c100e34.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/4de47fd19b562f6d80b38ca25c100e34.pdf",
         "sha256": "89ad711d0759cb649810e98f5c576d0fab97fe121c0b2402ef6f7d517be0a9de",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2034,7 +2034,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/4de47fd19b562f6d80b38ca25c100e34.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/4de47fd19b562f6d80b38ca25c100e34.pdf",
         "sha256": "89ad711d0759cb649810e98f5c576d0fab97fe121c0b2402ef6f7d517be0a9de",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2046,7 +2046,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/4fb4a8c10c244047b34b98f0802ef736.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/4fb4a8c10c244047b34b98f0802ef736.pdf",
         "sha256": "0c98c6b601a0484662b4a2260982cdf15be842e2f467942111d4a291582ea359",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2058,7 +2058,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/4fb4a8c10c244047b34b98f0802ef736.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/4fb4a8c10c244047b34b98f0802ef736.pdf",
         "sha256": "0c98c6b601a0484662b4a2260982cdf15be842e2f467942111d4a291582ea359",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2070,7 +2070,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/695b9b59dee6083f338f50f697bbc0a8.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/695b9b59dee6083f338f50f697bbc0a8.pdf",
         "sha256": "7e37500eaf2a306bb843a6732a9718338f99c326b508f561330cd911497f7910",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2082,7 +2082,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/695b9b59dee6083f338f50f697bbc0a8.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/695b9b59dee6083f338f50f697bbc0a8.pdf",
         "sha256": "7e37500eaf2a306bb843a6732a9718338f99c326b508f561330cd911497f7910",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2094,7 +2094,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/6d7048c05f54c7810f325586cb691275.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/6d7048c05f54c7810f325586cb691275.pdf",
         "sha256": "b4eca60ae9d3c1548242da02ece0e2f35ce23d3a983255830d98212aa92e3167",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2106,7 +2106,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/6d7048c05f54c7810f325586cb691275.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/6d7048c05f54c7810f325586cb691275.pdf",
         "sha256": "b4eca60ae9d3c1548242da02ece0e2f35ce23d3a983255830d98212aa92e3167",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2118,7 +2118,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/757d0bb0887db877663297fbb1ac0f93.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/757d0bb0887db877663297fbb1ac0f93.pdf",
         "sha256": "aa25bbf27fedcae1b413dddfe020af31b2cb63ada049489893661f25a8e46d0a",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2130,7 +2130,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/757d0bb0887db877663297fbb1ac0f93.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/757d0bb0887db877663297fbb1ac0f93.pdf",
         "sha256": "aa25bbf27fedcae1b413dddfe020af31b2cb63ada049489893661f25a8e46d0a",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2142,7 +2142,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/89c977567a6162eb19c09946d25d4e7f.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/89c977567a6162eb19c09946d25d4e7f.pdf",
         "sha256": "191c3283f7f629df42adcf0569aad1ec4adf54d9e2f5d47214aff44259fe4a2e",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2154,7 +2154,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/89c977567a6162eb19c09946d25d4e7f.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/89c977567a6162eb19c09946d25d4e7f.pdf",
         "sha256": "191c3283f7f629df42adcf0569aad1ec4adf54d9e2f5d47214aff44259fe4a2e",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2166,7 +2166,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/a1545d8c44f7879527b4bfdc2d550962.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/a1545d8c44f7879527b4bfdc2d550962.pdf",
         "sha256": "58e79fd6452531b9a388d8c7535866d61f9a2260d4b70b776ca7a95594a78d02",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2178,7 +2178,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/a1545d8c44f7879527b4bfdc2d550962.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/a1545d8c44f7879527b4bfdc2d550962.pdf",
         "sha256": "58e79fd6452531b9a388d8c7535866d61f9a2260d4b70b776ca7a95594a78d02",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2190,7 +2190,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/b059bfe6b011cb483c719fd293f13f7b.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/b059bfe6b011cb483c719fd293f13f7b.pdf",
         "sha256": "b30c981018bb592e3e06c76b32ba2e7c520f3a9f96e876e05102c0aaa2f893ce",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2202,7 +2202,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/b059bfe6b011cb483c719fd293f13f7b.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/b059bfe6b011cb483c719fd293f13f7b.pdf",
         "sha256": "b30c981018bb592e3e06c76b32ba2e7c520f3a9f96e876e05102c0aaa2f893ce",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2214,7 +2214,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/b8b730d1313f51fef24a5a81e46e292f.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/b8b730d1313f51fef24a5a81e46e292f.pdf",
         "sha256": "345e4e52c460951c0f2a301c5b020665e51a32db2b6cd711a63a1ebf62f77b19",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2226,7 +2226,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/b8b730d1313f51fef24a5a81e46e292f.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/b8b730d1313f51fef24a5a81e46e292f.pdf",
         "sha256": "345e4e52c460951c0f2a301c5b020665e51a32db2b6cd711a63a1ebf62f77b19",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2238,7 +2238,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/d197b59e06827356f606ff41a479f4ee.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/d197b59e06827356f606ff41a479f4ee.pdf",
         "sha256": "c66955ad9c73de23c05255f7b3ee0723a96140086e859aac3480b3450c1307b7",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2250,7 +2250,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/d197b59e06827356f606ff41a479f4ee.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/d197b59e06827356f606ff41a479f4ee.pdf",
         "sha256": "c66955ad9c73de23c05255f7b3ee0723a96140086e859aac3480b3450c1307b7",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2262,7 +2262,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/d2bcd6b1d8428116ffe3df31e783e72a.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/d2bcd6b1d8428116ffe3df31e783e72a.pdf",
         "sha256": "6cc20b3c5b8d25b8b53868fc4ec1792c144f07d67bdf7395138efd4422197e7b",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2274,7 +2274,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/d2bcd6b1d8428116ffe3df31e783e72a.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/d2bcd6b1d8428116ffe3df31e783e72a.pdf",
         "sha256": "6cc20b3c5b8d25b8b53868fc4ec1792c144f07d67bdf7395138efd4422197e7b",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2286,7 +2286,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e4b6db4b71fd970057e5b48a2e4e26ea.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e4b6db4b71fd970057e5b48a2e4e26ea.pdf",
         "sha256": "fdd2751ea3f3c4b868fc6268bb1424d5a160f9b7fa6c48cba51af372ec8b2732",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2298,7 +2298,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e4b6db4b71fd970057e5b48a2e4e26ea.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e4b6db4b71fd970057e5b48a2e4e26ea.pdf",
         "sha256": "fdd2751ea3f3c4b868fc6268bb1424d5a160f9b7fa6c48cba51af372ec8b2732",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2310,7 +2310,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e522f06ccdb0216fef37f1b591d9dc1f.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e522f06ccdb0216fef37f1b591d9dc1f.pdf",
         "sha256": "31dddf0cee705b926a773f69650cc6de5044398fca299cca919fe7dc0c76ad43",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2322,7 +2322,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e522f06ccdb0216fef37f1b591d9dc1f.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e522f06ccdb0216fef37f1b591d9dc1f.pdf",
         "sha256": "31dddf0cee705b926a773f69650cc6de5044398fca299cca919fe7dc0c76ad43",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2334,7 +2334,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e5f870f54750f54b87de5634c9d5e075.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e5f870f54750f54b87de5634c9d5e075.pdf",
         "sha256": "c1984bb50a5b90fddb895fdc3a0f72e5bc977148c9f63ef6040cbe7a3e1f0d98",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2346,7 +2346,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e5f870f54750f54b87de5634c9d5e075.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e5f870f54750f54b87de5634c9d5e075.pdf",
         "sha256": "c1984bb50a5b90fddb895fdc3a0f72e5bc977148c9f63ef6040cbe7a3e1f0d98",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2358,7 +2358,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e9b81fe821dc398c0644e1dda2fab714.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e9b81fe821dc398c0644e1dda2fab714.pdf",
         "sha256": "b5b9fd2aef0f45e722d7fc80aec389b31e8b5ec7e0fa1c4899ed635405838c5f",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2370,7 +2370,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/e9b81fe821dc398c0644e1dda2fab714.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/e9b81fe821dc398c0644e1dda2fab714.pdf",
         "sha256": "b5b9fd2aef0f45e722d7fc80aec389b31e8b5ec7e0fa1c4899ed635405838c5f",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2382,7 +2382,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/f62a2ebbbe16dc365c992371aff60ea2.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/f62a2ebbbe16dc365c992371aff60ea2.pdf",
         "sha256": "4dd2fe06adb949db64404f4007bd5c82243be1e8b14de573e8e3d7a267055300",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2394,7 +2394,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/f62a2ebbbe16dc365c992371aff60ea2.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/f62a2ebbbe16dc365c992371aff60ea2.pdf",
         "sha256": "4dd2fe06adb949db64404f4007bd5c82243be1e8b14de573e8e3d7a267055300",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2406,7 +2406,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/fe790c3e46d18e0c3d6ed08a26d1e322.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/fe790c3e46d18e0c3d6ed08a26d1e322.pdf",
         "sha256": "4cb58cc5ad3735dae1c3e49e988a2dd6b01e608eb0e43d20b0b8266efd11e94c",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"
@@ -2418,7 +2418,7 @@
         "01_Productivity_Flow_task_3_bibtex"
       ],
       "source_input": {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/01_Productivity_Flow/task_3_bibtex/exec/fe790c3e46d18e0c3d6ed08a26d1e322.pdf",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/01_Productivity_Flow/task_3_bibtex/exec/fe790c3e46d18e0c3d6ed08a26d1e322.pdf",
         "sha256": "4cb58cc5ad3735dae1c3e49e988a2dd6b01e608eb0e43d20b0b8266efd11e94c",
         "page": 1,
         "method": "literal arXiv identifier extracted from provided PDF text"

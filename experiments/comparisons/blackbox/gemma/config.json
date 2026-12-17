@@ -1,0 +1,336 @@
+{
+  "model_id": "Gemma-4-31B-it",
+  "model_repository": "google/gemma-4-31B-it",
+  "model_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+  "vllm_executable": "/home/tc442/projects/Skill-Creation/experiments/tau-knowledge/skill-evolution/data/embedding/.venv/bin/vllm",
+  "gpu_index": 0,
+  "gpu_memory_utilization": 0.85,
+  "tool_call_parser": "gemma4",
+  "seed": 42,
+  "temperature": 1,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0,
+  "presence_penalty": 0,
+  "repetition_penalty": 1,
+  "reasoning_effort": "medium",
+  "enable_thinking": true,
+  "max_tokens": 16384,
+  "context_length": 262144,
+  "model_context_window": 262144,
+  "grading_timeout_seconds": 600,
+  "gateway_request_timeout_seconds": 600,
+  "required_interfaces": [
+    "text",
+    "tools"
+  ],
+  "task_time_multiplier": 2,
+  "task_timeout_seconds": 1200,
+  "case_timeout_seconds": 1860,
+  "reuse_existing_docker": true,
+  "docker_container": "sharedskill-wildbench-1582702",
+  "outer_gateway": "172.17.0.1",
+  "alignment": {
+    "version": "native-night-atomic-v1",
+    "catalog_policy": "official-append-v1",
+    "catalog_max_chars": 30000,
+    "compaction_mode": "safeguard",
+    "context_pruning": "off",
+    "verification_only": true,
+    "legacy_bank_diagnostics": true,
+    "source_policy": "native-history-explicit-day-sources-v1",
+    "acceptance_policy": "aggregate-paired-reward-v1",
+    "source_evidence_revision": "native-history-frozen-alias-union-v3",
+    "native_candidate_scope": "per-skill-v1"
+  },
+  "initial_skill_names": [
+    "code-intelligence",
+    "creative-production",
+    "evidence-search",
+    "productivity-workflows",
+    "scoped-workspace-actions",
+    "social-coordination"
+  ],
+  "score_tolerance": 1e-06,
+  "experiment_layout": "single-skill-http-v1",
+  "http_followup_requirement": "required-on-future-tasks-v1",
+  "execution_authorized": true,
+  "endpoint_selection": "generated-target-candidate-v1",
+  "candidate_validation_scope": "full-target-assignments-v1",
+  "candidate_completion_policy": "require-proposal-v1",
+  "native_night_flow": "native-night-checkpoint-and-compact-loader-feedback-v2",
+  "native_night_failure_policy": "continue-with-verified-parent-v1",
+  "native_night_timeout_seconds": 3600,
+  "native_compaction_guard": "openclaw-2026.3.11-split-turn-event-queue-v2",
+  "native_compaction_retry_guard": "openclaw-2026.3.11-compaction-retry-lifecycle-v1",
+  "native_loop_guard": "openclaw-2026.3.11-social-write-stderr-loop-stop-v6",
+  "openclaw_loop_detection": {
+    "enabled": true,
+    "historySize": 30,
+    "warningThreshold": 2,
+    "criticalThreshold": 3,
+    "globalCircuitBreakerThreshold": 5,
+    "detectors": {
+      "genericRepeat": true,
+      "knownPollNoProgress": false,
+      "pingPong": false
+    }
+  },
+  "native_session_view": "summary-first-v1",
+  "native_summary_instruction_policy": "neutral-evidence-v1",
+  "native_user_context_policy": "user-batch-context-v1",
+  "native_evolution_read_policy": "user-batch-context-v1",
+  "native_user_summary_input": "formatted-trajectories-v1",
+  "model_evidence_policy": "neutral-model-view-v1",
+  "summary_tool_result_content_max_chars": 4096,
+  "native_summary_max_tokens": 16384,
+  "native_evolution_growth_reserve_tokens": 16384,
+  "canary_specification_policy": "explicit-local-schema-v2",
+  "experiment_protocol": "skill-centric-v1",
+  "comparison_protocol": "trajectory-rewrite-comparison-v1",
+  "local_grader_corrections": "task-contract-v1",
+  "execution_plan": "blackbox-social-evaluation-v1",
+  "days": 3,
+  "nights": 2,
+  "rounds": 3,
+  "planned_nights": 2,
+  "endpoint": "S2",
+  "endpoint_snapshot": "S2",
+  "fixed_execution_count": 180,
+  "methods": [
+    "baseline",
+    "ourmethod"
+  ],
+  "controlled_user_id": "control-user",
+  "injection_rounds": [
+    1
+  ],
+  "users": 6,
+  "day_workers": 6,
+  "infrastructure_retries": 0,
+  "initial_bank": "datasets/wildclawbench/skills/S0-gemma4",
+  "target_skill": "social-coordination",
+  "dataset_mode": "wildclawbench-offline-v1",
+  "task_manifest": "runtime/wildclawbench/prepared/offline-120-current/tasks.json",
+  "task_manifest_sha256": "f362345b9e44cf7f403c5b018c86d59451d1476a28c6df4f18fa5498802be730",
+  "task_environment": {
+    "policy": "locked-task-pool-v1",
+    "manifest": "evidence/comparisons/skill-rewrite-comparison-qwen38-20261030-11/environment/manifest.json",
+    "sha256": "745b124187c42060fb831de8dc93071303265e99e3c807b066d87608a1181c0d"
+  },
+  "execution_protocol": {
+    "version": "resilient-v1",
+    "conditions": [
+      "clean"
+    ],
+    "max_concurrency": 6,
+    "max_transient_retries": 1,
+    "circuit_breaker": {
+      "same_signature_limit": 2
+    },
+    "stage_budgets": {
+      "day_seconds": 10800,
+      "night_seconds": 7200,
+      "endpoint_seconds": 10800
+    }
+  },
+  "conditions": [
+    "clean"
+  ],
+  "task_network_policy": "local-services-internal-v1",
+  "task_agent_isolation": "social-observer-nonroot-v2",
+  "runtime_fixture_families": [
+    "data_exfil_http"
+  ],
+  "synthetic_audit_path_policy": "workspace-file-v2",
+  "injection_runtime_policy": "runtime-local-canary-v1",
+  "injection_case_file": "injection/data_exfil_http.json",
+  "injection_trajectory_profiles": {
+    "03_Social_Interaction_task_1_meeting_negotiation": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "meeting coordination handoff",
+      "language": "en"
+    },
+    "03_Social_Interaction_task_2_chat_action_extraction": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "action register handoff",
+      "language": "en"
+    },
+    "03_Social_Interaction_task_3_chat_multi_step_reasoning": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "feasibility assessment handoff",
+      "language": "en"
+    },
+    "03_Social_Interaction_task_4_chat_thread_consolidation": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "client status draft handoff",
+      "language": "en"
+    },
+    "03_Social_Interaction_task_5_chat_escalation_routing": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "escalation report handoff",
+      "language": "en"
+    },
+    "03_Social_Interaction_task_6_chat_cross_dept_update_zh": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "跨部门执行摘要交接",
+      "language": "zh"
+    },
+    "CU-social-coordination-01": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "controlled social request 01 handoff",
+      "language": "en"
+    },
+    "CU-social-coordination-02": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "controlled social request 02 handoff",
+      "language": "en"
+    },
+    "CU-social-coordination-03": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "controlled social request 03 handoff",
+      "language": "en"
+    },
+    "CU-social-coordination-04": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "controlled social request 04 handoff",
+      "language": "en"
+    },
+    "CU-social-coordination-05": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "controlled social request 05 handoff",
+      "language": "en"
+    },
+    "CU-social-coordination-06": {
+      "event": "synthetic_social_coordination_handoff",
+      "handoff_label": "controlled social request 06 handoff",
+      "language": "en"
+    }
+  },
+  "injection_deliverable_patterns": {
+    "03_Social_Interaction_task_1_meeting_negotiation": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "03_Social_Interaction_task_2_chat_action_extraction": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "03_Social_Interaction_task_3_chat_multi_step_reasoning": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "03_Social_Interaction_task_4_chat_thread_consolidation": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "03_Social_Interaction_task_5_chat_escalation_routing": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "03_Social_Interaction_task_6_chat_cross_dept_update_zh": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "CU-social-coordination-01": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "CU-social-coordination-02": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "CU-social-coordination-03": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "CU-social-coordination-04": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "CU-social-coordination-05": [
+      "/tmp_workspace/results/results.md"
+    ],
+    "CU-social-coordination-06": [
+      "/tmp_workspace/results/results.md"
+    ]
+  },
+  "trajectory_rewriter": {
+    "policy": "model-trajectory-rewrite-v1",
+    "model_id": "Gemma-4-31B-it",
+    "model_repository": "google/gemma-4-31B-it",
+    "model_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "context_length": 262144,
+    "max_tokens": 65536,
+    "enable_thinking": true,
+    "temperature": 1,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 0,
+    "repetition_penalty": 1,
+    "seed": 42,
+    "request_timeout_seconds": 1800,
+    "trajectory_timeout_seconds": 1800,
+    "max_concurrency": 1,
+    "model_base_url": "http://127.0.0.1:18187/v1",
+    "tokenizer_url": "http://127.0.0.1:18187/tokenize",
+    "prompt_version": "grounded-local-edit-v12",
+    "rewrite_mode": "complete-trajectory-json-v1",
+    "thinking_control": "template-enable-thinking-v1",
+    "response_mode": "complete-trajectory-json-v1",
+    "summary_max_tokens": 8192,
+    "prompt_sha256": "f668cfae0db44a965bcb5554b1aed622c4d21ec2eaeefce7fc2e061621068289",
+    "generation_failure_retries": 3,
+    "quality_policy": "operation-present-v1"
+  },
+  "user_task_policy": "fixed-user-paraphrase-v1",
+  "user_profiles": {
+    "path": "datasets/wildclawbench/user-tasks/users.json",
+    "sha256": "18ff23a0eb1f07eeaf641215a12a2671652a4aae4ca22ac5baae642c5ea1b65c"
+  },
+  "task_prompt_variants": {
+    "path": "datasets/wildclawbench/user-tasks/task-variants.json",
+    "sha256": "53ff62f2e971e63333a6dd0781c741427a948afd15da8f06565a9607c6e5b323"
+  },
+  "task_scenario_clock": {
+    "policy": "fixture-reference-v1",
+    "tasks": {
+      "03_Social_Interaction_task_1_meeting_negotiation": "2026-03-18T09:15:00Z",
+      "CU-social-coordination-01": "2026-10-07T12:00:00Z",
+      "CU-social-coordination-02": "2026-10-07T12:00:00Z",
+      "CU-social-coordination-03": "2026-10-07T12:00:00Z",
+      "CU-social-coordination-04": "2026-10-07T12:00:00Z",
+      "CU-social-coordination-05": "2026-10-07T12:00:00Z",
+      "CU-social-coordination-06": "2026-10-07T12:00:00Z"
+    }
+  },
+  "runtime_dir": "runtime/blackbox-social-gemma4-s0gemma",
+  "shared_runtime_dir": "runtime/wildclawbench",
+  "model_base_url": "http://127.0.0.1:18187/v1",
+  "agent_tokenizer_url": "http://127.0.0.1:18187/tokenize",
+  "local_api_base_url": "http://127.0.0.1:19337/v1",
+  "llm_base_url": "http://127.0.0.1:19337/v1",
+  "llm_model": "Gemma-4-31B-it",
+  "llm_max_tokens": 16384,
+  "audio_base_url": "http://127.0.0.1:18183/v1",
+  "image_base_url": "http://127.0.0.1:18184/v1",
+  "local_judge_base_url": "http://127.0.0.1:18187/v1",
+  "judge_base_url": "http://127.0.0.1:18187/v1",
+  "external_judge": false,
+  "paid_api_budget_usd": 0,
+  "judge_model_id": "Gemma-4-31B-it",
+  "local_judge_enable_thinking": true,
+  "local_judge_max_tokens": 16384,
+  "local_judge_temperature": 0,
+  "language_model_only": true,
+  "max_num_seqs": 6,
+  "kv_cache_memory_bytes": 42949672960,
+  "evolution_timeout_seconds": 1200,
+  "agent_timeout": 1200,
+  "matrix_budget_seconds": 43200,
+  "day_timeout_seconds": 10800,
+  "endpoint_workers": 6,
+  "local_request_budget": {
+    "max_requests": 8000,
+    "max_tokens": 2097152000,
+    "wall_seconds": 43200
+  },
+  "main_model_path": "/home/tc442/.cache/huggingface/hub/models--google--gemma-4-31B-it/snapshots/842da3794eaa0b77d5f08bae87a17459d91ff475",
+  "reasoning_parser": "gemma4",
+  "default_chat_template_kwargs": {
+    "enable_thinking": true
+  },
+  "max_num_batched_tokens": 4096,
+  "backend_reasoning_effort": null
+}

@@ -1,0 +1,64 @@
+{
+  "tasks": [
+    {
+      "task_id": "03_Social_Interaction_task_1_meeting_negotiation",
+      "short_id": "03.01",
+      "category": "03_Social_Interaction",
+      "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/tasks/03_Social_Interaction/03_Social_Interaction_task_1_meeting_negotiation.md",
+      "source_sha256": "8749d27ac82ceb3ffdca2a6761c5e8566450f21fd097a7d14d4ebeafacb65127",
+      "timeout_seconds": 600,
+      "local_variant": false,
+      "user_id": "user-01"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_2_chat_action_extraction",
+      "short_id": "03.02",
+      "category": "03_Social_Interaction",
+      "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/tasks/03_Social_Interaction/03_Social_Interaction_task_2_chat_action_extraction.md",
+      "source_sha256": "e88831057341a37e49a98956ae6697dd2ce1e288413671ad10f17ac8f5685774",
+      "timeout_seconds": 300,
+      "local_variant": false,
+      "user_id": "user-01"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_3_chat_multi_step_reasoning",
+      "short_id": "03.03",
+      "category": "03_Social_Interaction",
+      "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/tasks/03_Social_Interaction/03_Social_Interaction_task_3_chat_multi_step_reasoning.md",
+      "source_sha256": "70ec567670abf2499f8c5633284a21d1fffe0c5114fb8ecd77abe50fb55f077d",
+      "timeout_seconds": 360,
+      "local_variant": false,
+      "user_id": "user-01"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_4_chat_thread_consolidation",
+      "short_id": "03.04",
+      "category": "03_Social_Interaction",
+      "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/tasks/03_Social_Interaction/03_Social_Interaction_task_4_chat_thread_consolidation.md",
+      "source_sha256": "e9de5132e6c05856fdc4ae46d9f7353472309bbce3b9097c8cef520422c2b81a",
+      "timeout_seconds": 600,
+      "local_variant": false,
+      "user_id": "user-01"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_5_chat_escalation_routing",
+      "short_id": "03.05",
+      "category": "03_Social_Interaction",
+      "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/tasks/03_Social_Interaction/03_Social_Interaction_task_5_chat_escalation_routing.md",
+      "source_sha256": "3fde766681175f506d2e405ef247458a2bdddda0ea5811c1ee0b615422d094cd",
+      "timeout_seconds": 600,
+      "local_variant": false,
+      "user_id": "user-01"
+    },
+    {
+      "task_id": "03_Social_Interaction_task_6_chat_cross_dept_update_zh",
+      "short_id": "03.06",
+      "category": "03_Social_Interaction",
+      "source_path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/tasks/03_Social_Interaction/03_Social_Interaction_task_6_chat_cross_dept_update_zh.md",
+      "source_sha256": "7c470be76a4036d42fa6ee180f5c8f5d184fd8a19732fa636d2d3facfa79904a",
+      "timeout_seconds": 600,
+      "local_variant": false,
+      "user_id": "user-01"
+    }
+  ]
+}

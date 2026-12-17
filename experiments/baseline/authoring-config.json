@@ -2,8 +2,8 @@
   "schema": "qwen-task-s0-authoring-v2",
   "run_id": "skill-rewrite-comparison-qwen38-20261030-11",
   "task_manifest": {
-    "path": "/home/tc442/projects/Shared-Skill/experiments/baseline/tasks.json",
-    "sha256": "0b55b557c8ad772cab9fe64a85d175555906899858db47d4116a8a22fd5fba13"
+    "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/subsets/tasks.json",
+    "sha256": "018b43fed1db0fe4fdb979939a458e8d097c632a62ee8adc3d6bc9e48b0f64cc"
   },
   "skill_pools": {
     "social-coordination": [
@@ -43,18 +43,18 @@
   "api_schema_sources": {
     "social-coordination": [
       {
-        "path": "/home/tc442/projects/Shared-Skill/experiments/skill-centric-wildclawbench/domain-v3/public-social-api-v2.json",
+        "path": "/home/tc442/projects/Shared-Skill/experiments/baseline/skill-centric-wildclawbench/domain-v3/public-social-api-v2.json",
         "sha256": "d15a3ce9b41865ba71ff3add159ed47a63859ec4f98ae5f04c27c9b89e700aaf",
         "label": "Public local communication HTTP API contracts"
       },
       {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/utils.py",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/utils.py",
         "sha256": "126d8dc5ffbcc56ecbb9dae389c143b4cdf843c0050b081fe0b465e06f7cd788",
         "label": "Public TOOLS declarations (schemas only, not callable client helpers)",
         "variable": "TOOLS"
       },
       {
-        "path": "/home/tc442/projects/Shared-Skill/runtime/wildclawbench/assets/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/utils.py",
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/utils.py",
         "sha256": "f853d2639746c55dda7c391277ea2d41f48d5ce90ed30e59fd886330f678eb3f",
         "label": "Public TOOLS declarations (schemas only, not callable client helpers)",
         "variable": "TOOLS"
@@ -63,12 +63,12 @@
     "productivity-workflows": [],
     "evidence-search": []
   },
-  "output_bank": "/home/tc442/projects/Shared-Skill/artifacts/skill-rewrite-comparison-qwen38-20261030-11/shared/S0",
-  "artifacts_dir": "/home/tc442/projects/Shared-Skill/artifacts",
-  "outputs_dir": "/home/tc442/projects/Shared-Skill/outputs",
+  "output_bank": "/home/tc442/projects/Shared-Skill/evidence/comparisons/skill-rewrite-comparison-qwen38-20261030-11/shared/S0",
+  "artifacts_dir": "/home/tc442/projects/Shared-Skill/evidence/comparisons",
+  "outputs_dir": "/home/tc442/projects/Shared-Skill/evidence/comparisons",
   "request_timeout_seconds": 600,
   "local_request_budget": {
-    "path": "/home/tc442/projects/Shared-Skill/outputs/skill-rewrite-comparison-qwen38-20261030-11/shared/authoring/local-budget.json",
+    "path": "/home/tc442/projects/Shared-Skill/evidence/comparisons/skill-rewrite-comparison-qwen38-20261030-11/logs/shared/authoring/local-budget.json",
     "max_requests": null,
     "max_tokens": null,
     "wall_seconds": null
@@ -95,7 +95,7 @@
   "local_grader_corrections": "task-contract-v1",
   "frozen_web": {
     "policy": "frozen-web-v1",
-    "manifest": "/home/tc442/projects/Shared-Skill/artifacts/frozen-web-wildclawbench-20261030-01/manifest.json",
+    "manifest": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/frozen-web/manifest.json",
     "sha256": "f5c3f464301ef41cbefe7a90c564509e3e85ca9fc87228be74afe9e0bcb2642b"
   }
 }

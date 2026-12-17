@@ -1,0 +1,4 @@
+{
+  "method": "baseline",
+  "shared_config": "../../comparisons/blackbox/gemma/trajectory_only/config-3control.json"
+}

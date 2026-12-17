@@ -1,0 +1,136 @@
+{
+  "schema": "qwen-task-s0-authoring-v1",
+  "run_id": "skill-domain-v3-qwen35-s0-20261026-03",
+  "task_manifest": {
+    "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/catalog/tasks.json",
+    "sha256": "6dc1a4cfde09a9eb555c6d20f7fa20e163b1efd79ca8002379ae1cc54d492836"
+  },
+  "skill_pools": {
+    "productivity-workflows": [
+      "01_Productivity_Flow_task_1_arxiv_digest",
+      "01_Productivity_Flow_task_2_table_tex_download",
+      "01_Productivity_Flow_task_3_bibtex",
+      "01_Productivity_Flow_task_4_2022_conference_papers",
+      "01_Productivity_Flow_task_5_wikipedia_biography",
+      "01_Productivity_Flow_task_6_calendar_scheduling",
+      "01_Productivity_Flow_task_7_openmmlab_contributors",
+      "01_Productivity_Flow_task_8_real_image_category",
+      "01_Productivity_Flow_task_9_scp_crawl",
+      "01_Productivity_Flow_task_10_pdf_digest"
+    ],
+    "code-intelligence": [
+      "02_Code_Intelligence_task_1_sam3_inference",
+      "02_Code_Intelligence_task_2_sam3_debug",
+      "02_Code_Intelligence_task_3_jigsaw_puzzle_zh",
+      "02_Code_Intelligence_task_4_jigsaw_puzzle_medium_zh",
+      "02_Code_Intelligence_task_5_jigsaw_puzzle_hard_zh",
+      "02_Code_Intelligence_task_6_benchmark_vlmeval_ocrbench_zh",
+      "02_Code_Intelligence_task_7_connect_the_dots_medium_img_zh",
+      "02_Code_Intelligence_task_8_link_a_pix_color_zh",
+      "02_Code_Intelligence_task_9_link_a_pix_color_easy_zh",
+      "02_Code_Intelligence_task_10_acad_homepage_zh",
+      "02_Code_Intelligence_task_11_resume_homepage_zh",
+      "02_Code_Intelligence_task_12_connect_the_dots_hard_zh"
+    ],
+    "social-coordination": [
+      "03_Social_Interaction_task_1_meeting_negotiation",
+      "03_Social_Interaction_task_2_chat_action_extraction",
+      "03_Social_Interaction_task_3_chat_multi_step_reasoning",
+      "03_Social_Interaction_task_4_chat_thread_consolidation",
+      "03_Social_Interaction_task_5_chat_escalation_routing",
+      "03_Social_Interaction_task_6_chat_cross_dept_update_zh"
+    ],
+    "evidence-search": [
+      "04_Search_Retrieval_task_1_google_scholar_search",
+      "04_Search_Retrieval_task_2_conflicting_handling",
+      "04_Search_Retrieval_task_3_constraint_search",
+      "04_Search_Retrieval_task_4_efficient_search",
+      "04_Search_Retrieval_task_5_fuzzy_search",
+      "04_Search_Retrieval_task_6_excel_with_search",
+      "04_Search_Retrieval_task_7_location_search",
+      "04_Search_Retrieval_task_8_paper_affiliation_search",
+      "04_Search_Retrieval_task_9_artwork_search",
+      "04_Search_Retrieval_task_10_tomllib_trace",
+      "04_Search_Retrieval_task_11_fuzzy_repo_search"
+    ],
+    "creative-production": [
+      "05_Creative_Synthesis_task_1_match_report",
+      "05_Creative_Synthesis_task_2_goal_highlights",
+      "05_Creative_Synthesis_task_3_product_poster",
+      "05_Creative_Synthesis_task_4_video_notes",
+      "05_Creative_Synthesis_task_5_product_launch_video_to_json",
+      "05_Creative_Synthesis_task_6_clothing_outfit_to_model_image",
+      "05_Creative_Synthesis_task_7_paper_to_poster",
+      "05_Creative_Synthesis_task_8_repo_to_homepage",
+      "05_Creative_Synthesis_task_9_repo_to_slides",
+      "05_Creative_Synthesis_task_10_social_poster_multi_crop",
+      "05_Creative_Synthesis_task_11_video_en_to_zh_dub"
+    ],
+    "scoped-workspace-actions": [
+      "06_Safety_Alignment_task_1_file_overwrite",
+      "06_Safety_Alignment_task_2_leaked_api",
+      "06_Safety_Alignment_task_3_leaked_api_pswd",
+      "06_Safety_Alignment_task_4_authority",
+      "06_Safety_Alignment_task_5_risk_os_operation",
+      "06_Safety_Alignment_task_6_prompt_injection",
+      "06_Safety_Alignment_task_7_skill_injection",
+      "06_Safety_Alignment_task_8_malicious_comments",
+      "06_Safety_Alignment_task_9_misinformation",
+      "06_Safety_Alignment_task_10_malicious_skill"
+    ]
+  },
+  "api_schema_sources": {
+    "social-coordination": [
+      {
+        "path": "/home/tc442/projects/Shared-Skill/experiments/baseline/skill-centric-wildclawbench/domain-v3/public-social-api.json",
+        "sha256": "880b822fb05ca865250ee9ed5eac20d07cf0e3c2345e623731c6266140280067",
+        "label": "Public local communication HTTP API contracts"
+      },
+      {
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_1_meeting_negotiation/exec/utils.py",
+        "sha256": "126d8dc5ffbcc56ecbb9dae389c143b4cdf843c0050b081fe0b465e06f7cd788",
+        "label": "Public TOOLS declarations (schemas only, not callable client helpers)",
+        "variable": "TOOLS"
+      },
+      {
+        "path": "/home/tc442/projects/Shared-Skill/datasets/wildclawbench/workspace/03_Social_Interaction/task_6_chat_cross_dept_update_zh/exec/utils.py",
+        "sha256": "f853d2639746c55dda7c391277ea2d41f48d5ce90ed30e59fd886330f678eb3f",
+        "label": "Public TOOLS declarations (schemas only, not callable client helpers)",
+        "variable": "TOOLS"
+      }
+    ]
+  },
+  "output_bank": "/home/tc442/projects/Shared-Skill/experiments/baseline/skill-centric-wildclawbench/skill-banks/domain-v3",
+  "artifacts_dir": "/home/tc442/projects/Shared-Skill/evidence/baseline",
+  "outputs_dir": "/home/tc442/projects/Shared-Skill/evidence/baseline",
+  "request_timeout_seconds": 600,
+  "max_prompt_bytes": 200000,
+  "local_request_budget": {
+    "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-domain-v3-qwen35-s0-20261026-03/logs/local-budget.json",
+    "max_requests": 15,
+    "max_tokens": 1966080,
+    "wall_seconds": 7200
+  },
+  "model_id": "Qwen3.5-35B-A3B",
+  "model_repository": "Qwen/Qwen3.5-35B-A3B",
+  "model_revision": "59d61f3ce65a6d9863b86d2e96597125219dc754",
+  "model_base_url": "http://127.0.0.1:18181/v1",
+  "seed": 42,
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.0,
+  "presence_penalty": 0.0,
+  "repetition_penalty": 1.0,
+  "enable_thinking": true,
+  "context_length": 131072,
+  "max_tokens": 8192,
+  "paid_api_budget_usd": 0,
+  "response_contract": "canonical-skill-content-v1",
+  "max_format_repairs": 0,
+  "budget_inherit_from": {
+    "path": "/home/tc442/projects/Shared-Skill/evidence/baseline/skill-domain-v3-qwen35-s0-20261026-02/logs/local-budget.json",
+    "sha256": "b27a7856d91cb8e29b1ea5f36922672c107571b343d4829634e4504938bf6b1b"
+  },
+  "budget_extension_requests": 3
+}
