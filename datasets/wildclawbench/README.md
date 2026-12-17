@@ -22,6 +22,10 @@ python -m experiments.comparisons.blackbox.sft9b_ourmethod.review
 
 [用户档案](user-tasks/users.json)包含六个通用档案。r25 只取前五个，`user-06` 未参与。独立请求 07 至 10 也未参与。[用户与任务选择](../../scripts/wildclawbench/user_tasks.py)负责核对档案、题面和账号身份。[离线准备](../../scripts/wildclawbench/offline.py)负责组装工作区和评分规则。通用目录包含跨领域元数据，本页仅覆盖社交任务。
 
+## 路径与本地运行
+
+已提交的 `catalog/tasks.json` 和 `catalog/task-pools.json` 使用相对仓库根目录的路径。任务准备后生成的 `runtime/.../tasks.json` 记录这次运行的实际绝对路径，两类清单用途不同。本机模型权重、checkpoint 和运行证据保存在已忽略的 `runtime/`、`evidence/` 中。上面的结果复核只读取已发布的逐题评分，不加载模型权重。
+
 ## 准备社交任务和检查评分器
 
 这一步需要额外的上游文件。以下命令供新克隆使用。在仓库根目录安装 [Python 依赖](../../scripts/wildclawbench/requirements.txt) 和 pytest，使用 Hugging Face CLI 下载社交工作区。保留仓库中修改过的日历与邮件模拟服务，防止下载覆盖它们。
